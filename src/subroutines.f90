@@ -286,7 +286,7 @@ end if
 
 if(grafmag) then
   open(5*c,file='magnetization.plt')
-  write(5*c,*)'Variables="H","dH/dt","Mx","My","Mz","dMx","dMy","dMz","t"'
+  write(5*c,*)'Variables="Hx","Hy","Hz","Mx","My","Mz","t"'
   open(12*c, file="nematic_order.plt")
   write(12*c,*) 'Variables= "t", "mean_nematic_order","std_no", "n_nematic_x", "n_nematic_y","n_nematic_z","nH_align"'
 end if
@@ -1713,60 +1713,60 @@ subroutine periodic_interactions(k)
           if (d > dmax) d = dmax
           diferenca_interpol1 = (modrij - cof1(1,d))
 
-          !======================= HIDRODINAMIC INTERACTIONS (real space) =======================!
-          if (ligaih) then
-            if ( .not. cutoff ) then
-              if (modrij.gt.2.0) then
-                if (diferenca_interpol1.gt.0.0) then
-                  coeficiente1 = cof1(2,d) + ((modrij-cof1(1,d)) / (cof1(1,d+1)-cof1(1,d))) * (cof1(2,d+1)-cof1(2,d))
-                  coeficiente2 = cof2(2,d) + ((modrij-cof2(1,d)) / (cof2(1,d+1)-cof2(1,d))) * (cof2(2,d+1)-cof2(2,d))
-                else
-                  coeficiente1 = cof1(2,d-1) + ((modrij-cof1(1,d-1)) / (cof1(1,d)-cof1(1,d-1))) * (cof1(2,d)-cof1(2,d-1))
-                  coeficiente2 = cof2(2,d-1) + ((modrij-cof2(1,d-1)) / (cof2(1,d)-cof2(1,d-1))) * (cof2(2,d)-cof2(2,d-1))
-                end if
+!======================= HIDRODINAMIC INTERACTIONS (real space) =======================!
+ if (ligaih) then
+   if ( .not. cutoff ) then
+      if (modrij.gt.2.0) then
+        if (diferenca_interpol1.gt.0.0) then
+          coeficiente1 = cof1(2,d) + ((modrij-cof1(1,d)) / (cof1(1,d+1)-cof1(1,d))) * (cof1(2,d+1)-cof1(2,d))
+          coeficiente2 = cof2(2,d) + ((modrij-cof2(1,d)) / (cof2(1,d+1)-cof2(1,d))) * (cof2(2,d+1)-cof2(2,d))
+          else
+          coeficiente1 = cof1(2,d-1) + ((modrij-cof1(1,d-1)) / (cof1(1,d)-cof1(1,d-1))) * (cof1(2,d)-cof1(2,d-1))
+          coeficiente2 = cof2(2,d-1) + ((modrij-cof2(1,d-1)) / (cof2(1,d)-cof2(1,d-1))) * (cof2(2,d)-cof2(2,d-1))
+        end if
 
-                mobilidade1(1,1)=coeficiente1 + coeficiente2*(rn(1)*rn(1))
-                mobilidade1(1,2)=coeficiente2*(rn(1)*rn(2))
-                mobilidade1(1,3)=coeficiente2*(rn(1)*rn(3))
-                mobilidade1(2,1)=coeficiente2*(rn(2)*rn(1))
-                mobilidade1(2,2)=coeficiente1 + coeficiente2*(rn(2)*rn(2))
-                mobilidade1(2,3)=coeficiente2*(rn(2)*rn(3))
-                mobilidade1(3,1)=coeficiente2*(rn(3)*rn(1))
-                mobilidade1(3,2)=coeficiente2*(rn(3)*rn(2))
-                mobilidade1(3,3)=coeficiente1 + coeficiente2*(rn(3)*rn(3))
+          mobilidade1(1,1)=coeficiente1 + coeficiente2*(rn(1)*rn(1))
+          mobilidade1(1,2)=coeficiente2*(rn(1)*rn(2))
+          mobilidade1(1,3)=coeficiente2*(rn(1)*rn(3))
+          mobilidade1(2,1)=coeficiente2*(rn(2)*rn(1))
+          mobilidade1(2,2)=coeficiente1 + coeficiente2*(rn(2)*rn(2))
+          mobilidade1(2,3)=coeficiente2*(rn(2)*rn(3))
+          mobilidade1(3,1)=coeficiente2*(rn(3)*rn(1))
+          mobilidade1(3,2)=coeficiente2*(rn(3)*rn(2))
+          mobilidade1(3,3)=coeficiente1 + coeficiente2*(rn(3)*rn(3))
+ 
+          hidrodinamica_aux1(j,1)=mobilidade1(1,1)*FT(q,j,1)+mobilidade1(1,2)*FT(q,j,2)+mobilidade1(1,3)*FT(q,j,3)
+          hidrodinamica_aux1(j,2)=mobilidade1(2,1)*FT(q,j,1)+mobilidade1(2,2)*FT(q,j,2)+mobilidade1(2,3)*FT(q,j,3)
+          hidrodinamica_aux1(j,3)=mobilidade1(3,1)*FT(q,j,1)+mobilidade1(3,2)*FT(q,j,2)+mobilidade1(3,3)*FT(q,j,3)
+     end if
+     else
+      if (modrij.gt.2.0 .and. r2 <= rcut_h2) then
+        if (diferenca_interpol1.gt.0.0) then
+           coeficiente1 = cof1(2,d) + ((modrij-cof1(1,d)) / (cof1(1,d+1)-cof1(1,d))) * (cof1(2,d+1)-cof1(2,d))
+           coeficiente2 = cof2(2,d) + ((modrij-cof2(1,d)) / (cof2(1,d+1)-cof2(1,d))) * (cof2(2,d+1)-cof2(2,d))
+        else
+           coeficiente1 = cof1(2,d-1) + ((modrij-cof1(1,d-1)) / (cof1(1,d)-cof1(1,d-1))) * (cof1(2,d)-cof1(2,d-1))
+           coeficiente2 = cof2(2,d-1) + ((modrij-cof2(1,d-1)) / (cof2(1,d)-cof2(1,d-1))) * (cof2(2,d)-cof2(2,d-1))
+        end if
 
-                hidrodinamica_aux1(j,1)=mobilidade1(1,1)*FT(q,j,1)+mobilidade1(1,2)*FT(q,j,2)+mobilidade1(1,3)*FT(q,j,3)
-                hidrodinamica_aux1(j,2)=mobilidade1(2,1)*FT(q,j,1)+mobilidade1(2,2)*FT(q,j,2)+mobilidade1(2,3)*FT(q,j,3)
-                hidrodinamica_aux1(j,3)=mobilidade1(3,1)*FT(q,j,1)+mobilidade1(3,2)*FT(q,j,2)+mobilidade1(3,3)*FT(q,j,3)
-              end if
-            else
-              if (modrij.gt.2.0 .and. r2 <= rcut_h2) then
-                if (diferenca_interpol1.gt.0.0) then
-                  coeficiente1 = cof1(2,d) + ((modrij-cof1(1,d)) / (cof1(1,d+1)-cof1(1,d))) * (cof1(2,d+1)-cof1(2,d))
-                  coeficiente2 = cof2(2,d) + ((modrij-cof2(1,d)) / (cof2(1,d+1)-cof2(1,d))) * (cof2(2,d+1)-cof2(2,d))
-                else
-                  coeficiente1 = cof1(2,d-1) + ((modrij-cof1(1,d-1)) / (cof1(1,d)-cof1(1,d-1))) * (cof1(2,d)-cof1(2,d-1))
-                  coeficiente2 = cof2(2,d-1) + ((modrij-cof2(1,d-1)) / (cof2(1,d)-cof2(1,d-1))) * (cof2(2,d)-cof2(2,d-1))
-                end if
+         mobilidade1(1,1)=coeficiente1 + coeficiente2*(rn(1)*rn(1))
+         mobilidade1(1,2)=coeficiente2*(rn(1)*rn(2))
+         mobilidade1(1,3)=coeficiente2*(rn(1)*rn(3))
+         mobilidade1(2,1)=coeficiente2*(rn(2)*rn(1))
+         mobilidade1(2,2)=coeficiente1 + coeficiente2*(rn(2)*rn(2))
+         mobilidade1(2,3)=coeficiente2*(rn(2)*rn(3))
+         mobilidade1(3,1)=coeficiente2*(rn(3)*rn(1))
+         mobilidade1(3,2)=coeficiente2*(rn(3)*rn(2))
+         mobilidade1(3,3)=coeficiente1 + coeficiente2*(rn(3)*rn(3))
 
-                mobilidade1(1,1)=coeficiente1 + coeficiente2*(rn(1)*rn(1))
-                mobilidade1(1,2)=coeficiente2*(rn(1)*rn(2))
-                mobilidade1(1,3)=coeficiente2*(rn(1)*rn(3))
-                mobilidade1(2,1)=coeficiente2*(rn(2)*rn(1))
-                mobilidade1(2,2)=coeficiente1 + coeficiente2*(rn(2)*rn(2))
-                mobilidade1(2,3)=coeficiente2*(rn(2)*rn(3))
-                mobilidade1(3,1)=coeficiente2*(rn(3)*rn(1))
-                mobilidade1(3,2)=coeficiente2*(rn(3)*rn(2))
-                mobilidade1(3,3)=coeficiente1 + coeficiente2*(rn(3)*rn(3))
+        hidrodinamica_aux1(j,1)=mobilidade1(1,1)*FT(q,j,1)+mobilidade1(1,2)*FT(q,j,2)+mobilidade1(1,3)*FT(q,j,3)
+        hidrodinamica_aux1(j,2)=mobilidade1(2,1)*FT(q,j,1)+mobilidade1(2,2)*FT(q,j,2)+mobilidade1(2,3)*FT(q,j,3)
+        hidrodinamica_aux1(j,3)=mobilidade1(3,1)*FT(q,j,1)+mobilidade1(3,2)*FT(q,j,2)+mobilidade1(3,3)*FT(q,j,3)
+      end if
+    end if
+ end if
 
-                hidrodinamica_aux1(j,1)=mobilidade1(1,1)*FT(q,j,1)+mobilidade1(1,2)*FT(q,j,2)+mobilidade1(1,3)*FT(q,j,3)
-                hidrodinamica_aux1(j,2)=mobilidade1(2,1)*FT(q,j,1)+mobilidade1(2,2)*FT(q,j,2)+mobilidade1(2,3)*FT(q,j,3)
-                hidrodinamica_aux1(j,3)=mobilidade1(3,1)*FT(q,j,1)+mobilidade1(3,2)*FT(q,j,2)+mobilidade1(3,3)*FT(q,j,3)
-              end if
-            end if
-          end if
-
-          !======================= MAGNETIC TORQUES (real space) =======================!
+!======================= MAGNETIC TORQUES (real space) =======================!
           if (tmagper) then
             if ( .not. cutoff ) then
               if (modrij.gt.2.0) then
