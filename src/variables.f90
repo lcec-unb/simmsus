@@ -12,7 +12,7 @@ integer nfreq, contfreqinteiro1, contfreqinteiro2, multiplofreq
 
 ! REAL (NON ALLOCATABLE)
 real, parameter :: pi = acos(-1.0)
-real razao2, diferenca_interpol1, diferenca_interpol2
+real razao2
 real lambda, kreal, aux_real, bifmax
 real derivada1, derivada2, derivada3, intervalo
 real modulodipolo,kr2,dt,percentual,qsi, modk, kr
@@ -28,13 +28,10 @@ real n3, shearrate, St
 real UMEDIA(3),SIGMA(3), konda(3), knormal(3)
 real k1,k2,k3,k4,g1,g2,g3,g4
 real ILF(125,3), ILR(27,3)
-real hidro1(125,3), hidro2(27,3)
 real cof1(2,10000), cof2(2,10000)
 real cof3(2,10000), cof4(2,10000)
 real cof5(2,10000), cof6(2,10000)
 real cof7(2,10000), cof8(2,10000)
-real torquereal(125,3),torquereciproco(27,3)
-real forcareal(125,3),forcareciproca(27,3)
 real Smean , Sstd, ndir(3)
 real :: nH
 
@@ -47,10 +44,6 @@ real, allocatable :: trap(:)
 real, allocatable :: Di(:,:,:)
 real, allocatable :: centro_massa(:,:)
 real, allocatable :: aux1(:,:),aux2(:,:),aux3(:,:), aux4(:,:)
-real, allocatable :: auxt(:,:),auxf(:,:)
-real, allocatable :: contribuicao_self(:,:)
-real, allocatable :: contribuicao_fisico(:,:)
-real, allocatable :: contribuicao_reciproco(:,:)
 real, allocatable :: contribuicoes(:,:)
 real, allocatable :: FORCAS(:,:,:,:)
 real, allocatable :: TORQUES(:,:,:,:)
@@ -85,8 +78,6 @@ real, allocatable :: usistema(:,:)
 real, allocatable :: DIAM(:,:)
 real, allocatable :: auxflut(:,:,:)
 real, allocatable :: diarand(:)
-real, allocatable :: hidrodinamica_aux1(:,:)
-real, allocatable :: hidrodinamica_aux2(:,:)
 real, allocatable :: magtempo(:,:)
 real, allocatable :: beta(:,:)
 real, allocatable :: difusaoaux(:,:)

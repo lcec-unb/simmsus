@@ -50,18 +50,6 @@ subroutine main
   nr = 0.0
   FORCAS = 0.0
   FT = 0.0
-  hidrodinamica_aux1 = 0.0
-  hidrodinamica_aux2 = 0.0
-  hidro1 = 0.0
-  hidro2 = 0.0
-  contribuicao_self = 0.0
-  contribuicao_fisico = 0.0
-  contribuicao_reciproco = 0.0
-  if (tmagper) then
-    torquereal     = 0.0
-    torquereciproco= 0.0
-    auxt           = 0.0
-  end if
 
   ! Defining the size of the particles
   call particle_distribution
@@ -437,8 +425,6 @@ subroutine main
   deallocate(FORCAS, STAT = DeAllocateStatus)
   deallocate(FT, STAT = DeAllocateStatus)
   deallocate(nr, STAT = DeAllocateStatus)
-  deallocate(hidrodinamica_aux1, STAT = DeAllocateStatus)
-  deallocate(hidrodinamica_aux2, STAT = DeAllocateStatus)
   deallocate(XI, STAT = DeAllocateStatus)
   deallocate(Tt, STAT = DeAllocateStatus)
   deallocate(Di, STAT = DeAllocateStatus)
@@ -446,15 +432,6 @@ subroutine main
   deallocate(aux2, STAT = DeAllocateStatus)
   deallocate(aux3, STAT = DeAllocateStatus)
   deallocate(aux4, STAT = DeAllocateStatus)
-  deallocate(contribuicao_self, STAT = DeAllocateStatus)
-  deallocate(contribuicao_fisico, STAT = DeAllocateStatus)
-  deallocate(contribuicao_reciproco, STAT = DeAllocateStatus)
-  if (tmagper) then
-    deallocate(auxt, STAT = DeAllocateStatus)
-  end if
-  if (fmagper) then
-    deallocate(auxf, STAT = DeAllocateStatus)
-  end if
   deallocate(XI, STAT = DeAllocateStatus)
   if (leito) then
     deallocate(usistema, STAT = DeAllocateStatus)
