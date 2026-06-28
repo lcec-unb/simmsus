@@ -1,0 +1,4 @@
+src/build/
+src/*.ex
+validation/**/.gp_*.dat
+validation/**/.gp_*.txt
