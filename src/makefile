@@ -12,9 +12,16 @@ EXEC = simmsus.ex
 # Pastas de build
 OBJDIR := build/obj
 MODDIR := build/mod
+BUILDDIR := build
 
 # Fontes e objetos
-SRC = variables.f90 subroutines.f90 input.f90 statistics.f90 simmsus.f90 main.f90
+SRC = variables.f90 \
+      input.f90 \
+      subroutines.f90 \
+      periodic_interactions.f90 \
+      main.f90 \
+      statistics.f90 \
+      simmsus.f90
 OBJ = $(patsubst %.f90,$(OBJDIR)/%.o,$(SRC))
 
 .PHONY: all clean gfortran ifx dirs
@@ -55,5 +62,5 @@ $(OBJDIR)/main.o:        $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o $(OBJDIR)
 
 # Limpeza
 clean:
-	rm -rf $(OBJDIR) $(MODDIR) $(EXEC)
+	rm -rf $(BUILDDIR) $(EXEC)
 

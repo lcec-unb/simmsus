@@ -7,6 +7,8 @@
 subroutine main
   use variables
   use subroutines
+  use periodic_interactions_module
+  
   implicit none
 
  ! Local variables (not declared in module variables)
