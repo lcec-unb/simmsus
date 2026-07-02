@@ -96,5 +96,6 @@ logical duffing,bifurcation, bifshear, ovito,magpart
  character(23) linha1
  character(20) linha2
  character(25) linha3
+ character(20) parallel_mode
  
 end module variables

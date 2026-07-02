@@ -9,6 +9,7 @@ use variables
 505   FORMAT(1X,A40,1X,E11.4E2)
 507   FORMAT(1X,A40,1X,I6)
 508   FORMAT(1X,A40,L10)
+509   FORMAT(1X,A40,A20)
 
 open(3,file='simconfig.dat')
       READ (3,'(A)') texto
@@ -99,6 +100,7 @@ open(3,file='simconfig.dat')
       READ(3,505) texto,dt
       READ(3,507) texto,n2
       READ(3,507) texto,iter
+      READ(3,509) texto,parallel_mode
       READ (3,'(A)') texto
       READ (3,'(A)') texto
       READ (3,'(A)') texto
@@ -107,6 +109,8 @@ open(3,file='simconfig.dat')
       READ (3,508) texto,printphi
 n3=n2
  close(3)
+
+parallel_mode = trim(adjustl(parallel_mode))
 
 if(ligaih.or.fmagper.or.tmagper) then
 periodicidade=.TRUE.

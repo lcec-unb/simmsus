@@ -1,0 +1,2 @@
+rm *.plt
+rm *.txt

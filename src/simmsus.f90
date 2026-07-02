@@ -3,8 +3,8 @@ use variables
 use subroutines
 
 implicit none
-  real    :: ti, tf, tpros
-
+  real    :: tpros
+  integer :: ti, tf, count_rate
   
 print *,"*****************************************"
 print *,'*               SIMMSUS                 *'
@@ -38,7 +38,7 @@ print *,''
 call print_time_scale(ligaih, browniano, shear, gravidade, inertia)
 
 ! Start to count the simulation time
- call cpu_time(ti)
+ call system_clock(ti, count_rate)
  
 ! Calling the main subroutine responsible for executing the simulation
  call main
@@ -49,8 +49,8 @@ if(estatistica) then
 end if
 
 ! Stops counting the simulation time
- call cpu_time(tf)
- tpros=tf-ti
+ call system_clock(tf)
+ tpros=real(tf-ti)/real(count_rate)
  
 print *, 'TOTAL SIMULATION TIME:',tpros,'SECONDS'
 write(*,*) ''

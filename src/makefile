@@ -1,20 +1,22 @@
 #-----------------------------------------------------#
-# SIMMSUS - Makefile com perfis gfortran e ifx
-# Objetos em build/obj e módulos em build/mod
+# SIMMSUS - Makefile
+# Serial, OpenMP and OpenACC compilation profiles
 #-----------------------------------------------------#
 
-# Alvo padrão (pode ser sobrescrito via "make gfortran" ou "make ifx")
+# Default compiler/profile. These can be overwritten
+# by using the explicit targets below.
 FC      ?= gfortran
-FFLAGS  ?= -O2 -std=f2008 -fopenmp -fmax-stack-var-size=1073741824
+FFLAGS  ?= -O2 -std=f2008 -ffree-form -ffree-line-length-none \
+           -fmax-stack-var-size=1073741824 -J$(MODDIR) -I$(MODDIR)
 
 EXEC = simmsus.ex
 
-# Pastas de build
+# Build directories
 OBJDIR := build/obj
 MODDIR := build/mod
 BUILDDIR := build
 
-# Fontes e objetos
+# Source files and objects
 SRC = variables.f90 \
       input.f90 \
       subroutines.f90 \
@@ -22,13 +24,40 @@ SRC = variables.f90 \
       main.f90 \
       statistics.f90 \
       simmsus.f90
+
 OBJ = $(patsubst %.f90,$(OBJDIR)/%.o,$(SRC))
 
-.PHONY: all clean gfortran ifx dirs
+.PHONY: all clean gfortran ifx openmp openacc dirs
 
-# Perfis de compilação
-GFORTRAN_FLAGS = -O2 -std=f2008 -fopenmp -ffree-form -ffree-line-length-none -fmax-stack-var-size=1073741824 -J$(MODDIR) -I$(MODDIR)
-IFX_FLAGS      = -O2 -qopenmp -heap-arrays -module $(MODDIR) -I$(MODDIR)
+#-----------------------------------------------------#
+# Compilation profiles
+#-----------------------------------------------------#
+
+GFORTRAN_FLAGS = -O2 -std=f2008 -ffree-form -ffree-line-length-none \
+                 -fmax-stack-var-size=1073741824 \
+                 -J$(MODDIR) -I$(MODDIR)
+
+IFX_FLAGS = -O2 -heap-arrays \
+            -module $(MODDIR) -I$(MODDIR)
+
+# OpenMP default compiler: ifx
+# Use gfortran with: make openmp OPENMP_FC=gfortran
+OPENMP_FC ?= ifx
+
+ifeq ($(OPENMP_FC),gfortran)
+OPENMP_FLAGS = -O2 -std=f2008 -ffree-form -ffree-line-length-none \
+               -fopenmp -fmax-stack-var-size=1073741824 \
+               -J$(MODDIR) -I$(MODDIR)
+else
+OPENMP_FLAGS = -O2 -qopenmp -heap-arrays \
+               -module $(MODDIR) -I$(MODDIR)
+endif
+
+# OpenACC profile for NVIDIA GPUs.
+# The managed-memory option is intentional here: it simplifies
+# the first OpenACC implementation with module/global arrays.
+OPENACC_FLAGS = -O2 -acc -gpu=ccnative,mem:managed -Minfo=accel \
+                -Mfree -module $(MODDIR) -I$(MODDIR)
 
 gfortran:
 	$(MAKE) all FC=gfortran FFLAGS='$(GFORTRAN_FLAGS)'
@@ -36,31 +65,43 @@ gfortran:
 ifx:
 	$(MAKE) all FC=ifx FFLAGS='$(IFX_FLAGS)'
 
-# Alvo principal
+openmp:
+	$(MAKE) all FC=$(OPENMP_FC) FFLAGS='$(OPENMP_FLAGS)'
+
+openacc:
+	$(MAKE) all FC=nvfortran FFLAGS='$(OPENACC_FLAGS)'
+
+#-----------------------------------------------------#
+# Main target
+#-----------------------------------------------------#
+
 all: dirs $(EXEC)
 
-# Binário
 $(EXEC): $(OBJ)
 	$(FC) $(FFLAGS) -o $@ $(OBJ)
 
-# Garante criação das pastas de build
 dirs: $(OBJDIR) $(MODDIR)
 
 $(OBJDIR) $(MODDIR):
 	mkdir -p $@
 
-# Regra genérica de compilação (gera .o em OBJDIR e .mod em MODDIR)
 $(OBJDIR)/%.o: %.f90 | dirs
 	$(FC) $(FFLAGS) -c $< -o $@
 
-# Dependências entre módulos (garantem ordem correta)
-$(OBJDIR)/subroutines.o: $(OBJDIR)/variables.o
-$(OBJDIR)/input.o:       $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o
-$(OBJDIR)/statistics.o:  $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o
-$(OBJDIR)/simmsus.o:     $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o
-$(OBJDIR)/main.o:        $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o $(OBJDIR)/input.o $(OBJDIR)/statistics.o $(OBJDIR)/simmsus.o
+#-----------------------------------------------------#
+# Module dependencies
+#-----------------------------------------------------#
 
-# Limpeza
+$(OBJDIR)/subroutines.o:           $(OBJDIR)/variables.o
+$(OBJDIR)/input.o:                 $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o
+$(OBJDIR)/periodic_interactions.o: $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o
+$(OBJDIR)/statistics.o:            $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o
+$(OBJDIR)/simmsus.o:               $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o $(OBJDIR)/periodic_interactions.o
+$(OBJDIR)/main.o:                  $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o $(OBJDIR)/input.o $(OBJDIR)/statistics.o $(OBJDIR)/simmsus.o $(OBJDIR)/periodic_interactions.o
+
+#-----------------------------------------------------#
+# Cleaning
+#-----------------------------------------------------#
+
 clean:
 	rm -rf $(BUILDDIR) $(EXEC)
-
