@@ -57,7 +57,11 @@ subroutine periodic_interactions(k)
                              rcut_max, kcut_max, diag_caixa)
 
 !==================== REAL SPACE ====================
+!$acc update device(X, FT, ILF, Di, cof1, cof2, cof4, cof5, cof6)
+!$acc update device(ligaih, fmagper, tmagper, gravidade)
+!$acc update device(alpha2, Pe, pi)
  call periodic_real_space_kernel(k, cutoff, rcut_h2, rcut_m2, rcut_max, diag_caixa)
+!$acc update self(U, FORCAS, TORQUES)
 
 !================== FOURIER SPACE ===================
 
@@ -67,11 +71,15 @@ subroutine periodic_interactions(k)
                                      modk_s, coef3_s, coef7_s, coef8_s, &
                                      aux_periodico_s)
 
+!$acc update device(X, FT, ILF, Di, cof1, cof2, cof4, cof5, cof6)
+!$acc update device(ligaih, fmagper, tmagper, gravidade)
+!$acc update device(alpha2, Pe, pi)
  call periodic_reciprocal_space_kernel(cutoff, kcut_h, kcut_m, kcut_max, &
                                 konda_x_s, konda_y_s, konda_z_s, &
                                 knormal_x_s, knormal_y_s, knormal_z_s, &
                                 modk_s, coef3_s, coef7_s, coef8_s, &
                                 aux_periodico_s)
+!$acc update self(U, FORCAS, TORQUES)
   
 end subroutine periodic_interactions
 
@@ -130,72 +138,10 @@ end if ! End of the conditional (cutoff)
 
 end subroutine periodic_setup_cutoffs
 
-!====================================================
-! Real-space contribution.                          !
-!====================================================
 
-!***************************************************!
-! SIMMSUS                                           !
-! SUBROUTINE: periodic_real_space_kernel            !
-! Last update: 25/06/2026                           !
-!***************************************************!
-subroutine periodic_real_space_kernel(k, cutoff, rcut_h2, rcut_m2, rcut_max, diag_caixa)
- implicit none
- integer, intent(in) :: k
- logical, intent(in) :: cutoff
- real, intent(in) :: rcut_h2, rcut_m2, rcut_max, diag_caixa
-
-! local variables                                   !
- integer :: q, i
-
- select case (trim(adjustl(parallel_mode)))
-
- case ("SERIAL")
-
-do q=1,rea ! Beginning of the loop in "q"
-do i=1,N ! Beginning of the loop in "i"
-
- call periodic_real_space_qi(k, q, i, cutoff, rcut_h2, rcut_m2, rcut_max, diag_caixa)
-
-end do ! End of the loop in "i"
-end do ! End of the loop in "q"
-
- case ("OPENMP")
-
-!$omp parallel do collapse(2) private(q,i)
-do q=1,rea ! Beginning of the loop in "q"
-do i=1,N ! Beginning of the loop in "i"
-
- call periodic_real_space_qi(k, q, i, cutoff, rcut_h2, rcut_m2, rcut_max, diag_caixa)
-
-end do ! End of the loop in "i"
-end do ! End of the loop in "q"
-!$omp end parallel do
-
- case ("OPENACC")
-
-!$acc parallel loop collapse(2)
-do q=1,rea ! Beginning of the loop in "q"
-do i=1,N ! Beginning of the loop in "i"
-
- call periodic_real_space_qi(k, q, i, cutoff, rcut_h2, rcut_m2, rcut_max, diag_caixa)
-
-end do ! End of the loop in "i"
-end do ! End of the loop in "q"
-!$acc end parallel loop
-
- case default
-
-  print *, "Error: invalid parallel_mode in periodic_real_space_kernel: ", trim(parallel_mode)
-  stop
-
- end select
-
-end subroutine periodic_real_space_kernel
-
-!$acc routine seq
 subroutine periodic_real_space_qi(k, q, i, cutoff, rcut_h2, rcut_m2, rcut_max, diag_caixa)
  implicit none
+ !$acc routine seq
  integer, intent(in) :: k, q, i
  logical, intent(in) :: cutoff
  real, intent(in) :: rcut_h2, rcut_m2, rcut_max, diag_caixa
@@ -269,6 +215,7 @@ end if ! End of the conditional (cutoff)
  rijz = X(q,i,3) - (X(q,j,3) + Tz)
 
  r2 = rijx*rijx + rijy*rijy + rijz*rijz
+
  if (r2 <= 4.0) cycle         ! ignores internal sphere (r <= 2a)
 
  modrij = sqrt(r2)
@@ -294,6 +241,7 @@ end if ! End of the conditional (modrij .ge. eps)
  call periodic_magnetic_torques_real(q, i, j, cutoff, modrij, r2, rcut_m2, d, &
                                      diferenca_interpol1, rijx, rijy, rijz, &
                                      tx_real_local, ty_real_local, tz_real_local)
+
 
 !=========== MAGNETIC FORCES (real space) ===========
  call periodic_magnetic_forces_real(q, i, j, cutoff, modrij, r2, rcut_m2, d, &
@@ -321,6 +269,7 @@ if (tmagper) then ! Beginning of the conditional (tmagper)
  TORQUES(1,q,i,3)=tz_real_local
 end if ! End of the conditional (tmagper)
 
+
 end subroutine periodic_real_space_qi
 
 !====================================================
@@ -337,7 +286,7 @@ subroutine periodic_hydrodynamic_real(q, j, cutoff, modrij, r2, rcut_h2, d, &
                                       diferenca_interpol1, rn, &
                                       ux_real_local, uy_real_local, uz_real_local)
  implicit none
-!$acc routine seq
+ !$acc routine seq
  integer, intent(in) :: q, j, d
  logical, intent(in) :: cutoff
  real, intent(in) :: modrij, r2, rcut_h2, diferenca_interpol1
@@ -374,7 +323,7 @@ end subroutine periodic_hydrodynamic_real
 
 subroutine periodic_real_hydrodynamic_coefficients(d, modrij, diferenca_interpol1, coeficiente1, coeficiente2)
  implicit none
-!$acc routine seq
+ !$acc routine seq
  integer, intent(in) :: d
  real, intent(in) :: modrij, diferenca_interpol1
  real, intent(out) :: coeficiente1, coeficiente2
@@ -399,7 +348,7 @@ end subroutine periodic_real_hydrodynamic_coefficients
 subroutine periodic_real_hydrodynamic_accumulation(q, j, rn, coeficiente1, coeficiente2, &
                                                    ux_real_local, uy_real_local, uz_real_local)
  implicit none
-!$acc routine seq
+ !$acc routine seq
  integer, intent(in) :: q, j
  real, intent(in) :: rn(3), coeficiente1, coeficiente2
  real, intent(inout) :: ux_real_local, uy_real_local, uz_real_local
@@ -422,6 +371,42 @@ subroutine periodic_real_hydrodynamic_accumulation(q, j, rn, coeficiente1, coefi
 
 end subroutine periodic_real_hydrodynamic_accumulation
 
+!***************************************************!
+! SIMMSUS                                           !
+! SUBROUTINE: periodic_hydrodynamic_real_contrib    !
+! Last update: 06/07/2026                           !
+!***************************************************!
+! OPENACC EXPERIMENTAL: returns the elementary       !
+! (q,i,s,j) contribution dux,duy,duz instead of      !
+! accumulating in-place, so the caller can sum it    !
+! explicitly under an "!$acc loop vector reduction". !
+! Reuses periodic_hydrodynamic_real unchanged: the   !
+! local accumulator is zero-initialized here, so the !
+! inout increment performed inside equals exactly    !
+! the contribution of this single (s,j) pair -- no   !
+! physics is duplicated.                             !
+!***************************************************!
+
+subroutine periodic_hydrodynamic_real_contrib(q, j, cutoff, modrij, r2, rcut_h2, d, &
+                                              diferenca_interpol1, rn, &
+                                              dux, duy, duz)
+ implicit none
+ !$acc routine seq
+ integer, intent(in) :: q, j, d
+ logical, intent(in) :: cutoff
+ real, intent(in) :: modrij, r2, rcut_h2, diferenca_interpol1
+ real, intent(in) :: rn(3)
+ real, intent(out) :: dux, duy, duz
+
+ dux = 0.0
+ duy = 0.0
+ duz = 0.0
+
+ call periodic_hydrodynamic_real(q, j, cutoff, modrij, r2, rcut_h2, d, &
+                                 diferenca_interpol1, rn, dux, duy, duz)
+
+end subroutine periodic_hydrodynamic_real_contrib
+
 !====================================================
 ! Real-space magnetic torques.                      !
 !====================================================
@@ -436,7 +421,7 @@ subroutine periodic_magnetic_torques_real(q, i, j, cutoff, modrij, r2, rcut_m2, 
                                           diferenca_interpol1, rijx, rijy, rijz, &
                                           tx_real_local, ty_real_local, tz_real_local)
  implicit none
-!$acc routine seq
+ !$acc routine seq
  integer, intent(in) :: q, i, j, d
  logical, intent(in) :: cutoff
  real, intent(in) :: modrij, r2, rcut_m2, diferenca_interpol1
@@ -471,7 +456,7 @@ end subroutine periodic_magnetic_torques_real
 
 subroutine periodic_real_torque_coefficients(d, modrij, diferenca_interpol1, coeficiente4, coeficiente5)
  implicit none
-!$acc routine seq
+ !$acc routine seq
  integer, intent(in) :: d
  real, intent(in) :: modrij, diferenca_interpol1
  real, intent(out) :: coeficiente4, coeficiente5
@@ -495,7 +480,7 @@ end subroutine periodic_real_torque_coefficients
 subroutine periodic_real_torque_accumulation(q, i, j, rijx, rijy, rijz, coeficiente4, coeficiente5, &
                                              tx_real_local, ty_real_local, tz_real_local)
  implicit none
-!$acc routine seq
+ !$acc routine seq
  integer, intent(in) :: q, i, j
  real, intent(in) :: rijx, rijy, rijz, coeficiente4, coeficiente5
  real, intent(inout) :: tx_real_local, ty_real_local, tz_real_local
@@ -525,6 +510,39 @@ end if ! End of the conditional (gravidade)
 
 end subroutine periodic_real_torque_accumulation
 
+!***************************************************!
+! SIMMSUS                                           !
+! SUBROUTINE: periodic_magnetic_torques_real_contri !
+!             b                                     !
+! Last update: 06/07/2026                           !
+!***************************************************!
+! OPENACC EXPERIMENTAL: elementary (q,i,s,j) torque  !
+! contribution dtx,dty,dtz. Wraps                    !
+! periodic_magnetic_torques_real unchanged (see      !
+! periodic_hydrodynamic_real_contrib for rationale). !
+!***************************************************!
+
+subroutine periodic_magnetic_torques_real_contrib(q, i, j, cutoff, modrij, r2, rcut_m2, d, &
+                                                   diferenca_interpol1, rijx, rijy, rijz, &
+                                                   dtx, dty, dtz)
+ implicit none
+ !$acc routine seq
+ integer, intent(in) :: q, i, j, d
+ logical, intent(in) :: cutoff
+ real, intent(in) :: modrij, r2, rcut_m2, diferenca_interpol1
+ real, intent(in) :: rijx, rijy, rijz
+ real, intent(out) :: dtx, dty, dtz
+
+ dtx = 0.0
+ dty = 0.0
+ dtz = 0.0
+
+ call periodic_magnetic_torques_real(q, i, j, cutoff, modrij, r2, rcut_m2, d, &
+                                     diferenca_interpol1, rijx, rijy, rijz, &
+                                     dtx, dty, dtz)
+
+end subroutine periodic_magnetic_torques_real_contrib
+
 !====================================================
 ! Real-space magnetic forces.                       !
 !====================================================
@@ -539,7 +557,7 @@ subroutine periodic_magnetic_forces_real(q, i, j, cutoff, modrij, r2, rcut_m2, d
                                          diferenca_interpol1, rijx, rijy, rijz, &
                                          fx_real_local, fy_real_local, fz_real_local)
  implicit none
-!$acc routine seq
+ !$acc routine seq
  integer, intent(in) :: q, i, j, d
  logical, intent(in) :: cutoff
  real, intent(in) :: modrij, r2, rcut_m2, diferenca_interpol1
@@ -574,7 +592,7 @@ end subroutine periodic_magnetic_forces_real
 
 subroutine periodic_real_force_coefficients(d, modrij, diferenca_interpol1, coeficiente5, coeficiente6)
  implicit none
-!$acc routine seq
+ !$acc routine seq
  integer, intent(in) :: d
  real, intent(in) :: modrij, diferenca_interpol1
  real, intent(out) :: coeficiente5, coeficiente6
@@ -598,7 +616,7 @@ end subroutine periodic_real_force_coefficients
 subroutine periodic_real_force_accumulation(q, i, j, rijx, rijy, rijz, coeficiente5, coeficiente6, &
                                             fx_real_local, fy_real_local, fz_real_local)
  implicit none
-!$acc routine seq
+ !$acc routine seq
  integer, intent(in) :: q, i, j
  real, intent(in) :: rijx, rijy, rijz, coeficiente5, coeficiente6
  real, intent(inout) :: fx_real_local, fy_real_local, fz_real_local
@@ -642,6 +660,310 @@ end if ! End of the conditional (gravidade)
  fz_real_local = fz_real_local + lambda_local*( ((termo1+termo2+termo3)*coeficiente5) - termo4*coeficiente6 )
 
 end subroutine periodic_real_force_accumulation
+
+!***************************************************!
+! SIMMSUS                                           !
+! SUBROUTINE: periodic_magnetic_forces_real_contrib !
+! Last update: 06/07/2026                           !
+!***************************************************!
+! OPENACC EXPERIMENTAL: elementary (q,i,s,j) force   !
+! contribution dfx,dfy,dfz. Wraps                    !
+! periodic_magnetic_forces_real unchanged (see       !
+! periodic_hydrodynamic_real_contrib for rationale). !
+!***************************************************!
+
+subroutine periodic_magnetic_forces_real_contrib(q, i, j, cutoff, modrij, r2, rcut_m2, d, &
+                                                 diferenca_interpol1, rijx, rijy, rijz, &
+                                                 dfx, dfy, dfz)
+ implicit none
+ !$acc routine seq
+ integer, intent(in) :: q, i, j, d
+ logical, intent(in) :: cutoff
+ real, intent(in) :: modrij, r2, rcut_m2, diferenca_interpol1
+ real, intent(in) :: rijx, rijy, rijz
+ real, intent(out) :: dfx, dfy, dfz
+
+ dfx = 0.0
+ dfy = 0.0
+ dfz = 0.0
+
+ call periodic_magnetic_forces_real(q, i, j, cutoff, modrij, r2, rcut_m2, d, &
+                                    diferenca_interpol1, rijx, rijy, rijz, &
+                                    dfx, dfy, dfz)
+
+end subroutine periodic_magnetic_forces_real_contrib
+
+
+!====================================================
+! Real-space contribution.                          !
+!====================================================
+
+!***************************************************!
+! SIMMSUS                                           !
+! SUBROUTINE: periodic_real_space_kernel            !
+! Last update: 25/06/2026                           !
+!***************************************************!
+
+subroutine periodic_real_space_kernel(k, cutoff, rcut_h2, rcut_m2, rcut_max, diag_caixa)
+ implicit none
+ integer, intent(in) :: k
+ logical, intent(in) :: cutoff
+ real, intent(in) :: rcut_h2, rcut_m2, rcut_max, diag_caixa
+
+! local variables                                   !
+ integer :: q, i
+
+ select case (trim(adjustl(parallel_mode)))
+
+ case ("SERIAL")
+
+do q=1,rea ! Beginning of the loop in "q"
+do i=1,N ! Beginning of the loop in "i"
+
+ call periodic_real_space_qi(k, q, i, cutoff, rcut_h2, rcut_m2, rcut_max, diag_caixa)
+
+end do ! End of the loop in "i"
+end do ! End of the loop in "q"
+
+ case ("OPENMP")
+
+!$omp parallel do collapse(2) private(q,i)
+do q=1,rea ! Beginning of the loop in "q"
+do i=1,N ! Beginning of the loop in "i"
+
+ call periodic_real_space_qi(k, q, i, cutoff, rcut_h2, rcut_m2, rcut_max, diag_caixa)
+
+end do ! End of the loop in "i"
+end do ! End of the loop in "q"
+!$omp end parallel do
+
+ case ("OPENACC")
+
+!$acc update device(ligaih, fmagper, tmagper, gravidade)
+!$acc update device(shear, l, h, dt, shearrate)
+!$acc update device(N, Nb, qsi, pi, alpha2, Pe)
+!$acc update device(X, U, Di, FT, ILF)
+!$acc update device(cof1, cof2, cof4, cof5, cof6)
+
+! OPENACC EXPERIMENTAL: (q,i) gang + (s,j) vector    !
+! reduction. Replaces the previous (q,i)-only         !
+! parallelization, which left the (s,j) loops         !
+! sequential inside each GPU thread.                  !
+ call periodic_real_space_kernel_openacc(k, cutoff, rcut_h2, rcut_m2, rcut_max, diag_caixa)
+
+! --- Previous OpenACC implementation (fallback) -----
+! kept commented for reference / rollback. It relied  !
+! on periodic_real_space_qi running the (s,j) loops   !
+! sequentially per (q,i) GPU thread.                  !
+!
+!!$acc parallel loop collapse(2)
+!do q=1,rea ! Beginning of the loop in "q"
+!do i=1,N ! Beginning of the loop in "i"
+!
+! call periodic_real_space_qi(k, q, i, cutoff, rcut_h2, rcut_m2, rcut_max, diag_caixa)
+!
+!end do ! End of the loop in "i"
+!end do ! End of the loop in "q"
+!!$acc end parallel loop
+
+ case default
+
+  print *, "Error: invalid parallel_mode in periodic_real_space_kernel: ", trim(parallel_mode)
+  stop
+
+ end select
+
+end subroutine periodic_real_space_kernel
+
+!***************************************************!
+! SIMMSUS                                           !
+! SUBROUTINE: periodic_real_space_kernel_openacc    !
+! Last update: 06/07/2026                           !
+!***************************************************!
+! OPENACC EXPERIMENTAL: (q,i) gang + (s,j) vector    !
+! reduction kernel.                                  !
+!                                                    !
+! Physics is identical to periodic_real_space_qi;    !
+! only the parallelization strategy changes: the     !
+! (s,j) loops are collapsed and exposed to the GPU    !
+! vector lanes instead of running sequentially inside !
+! each (q,i) gang. Elementary per-(s,j) contributions !
+! are computed by the *_contrib routines and summed   !
+! explicitly via "reduction(+:...)", since the        !
+! original *_real routines accumulate by reference    !
+! (inout), which is not safe to use directly as an     !
+! OpenACC reduction target.                           !
+!                                                    !
+! U, FORCAS and TORQUES are written exactly once per  !
+! (q,i), after the (s,j) reduction completes, so there !
+! is no race condition on those arrays.               !
+!***************************************************!
+
+subroutine periodic_real_space_kernel_openacc(k, cutoff, rcut_h2, rcut_m2, rcut_max, diag_caixa)
+ implicit none
+ integer, intent(in) :: k
+ logical, intent(in) :: cutoff
+ real, intent(in) :: rcut_h2, rcut_m2, rcut_max, diag_caixa
+
+! local variables                                   !
+ integer :: q, i, s, j, a, d
+ integer, parameter :: dmin = 2, dmax = 9999
+ real    :: eps, diferenca_interpol1
+ real    :: mobilidade_self(3,3)
+ real    :: rn(3)
+ integer :: aux_periodico
+ real    :: rijx, rijy, rijz
+ real    :: Tx, Ty, Tz, T2, r2, modrij
+
+! per-(q,i) accumulators: private to the gang,       !
+! reduced across the (s,j) vector loop               !
+ real :: ux_real_local, uy_real_local, uz_real_local
+ real :: fx_real_local, fy_real_local, fz_real_local
+ real :: tx_real_local, ty_real_local, tz_real_local
+
+! per-(s,j) elementary contributions                 !
+ real :: dux, duy, duz
+ real :: dfx, dfy, dfz
+ real :: dtx, dty, dtz
+
+ eps = max(1.0e-12, tiny(1.0))
+
+!$acc parallel loop gang collapse(2) &
+!$acc private(mobilidade_self,a) &
+!$acc private(ux_real_local,uy_real_local,uz_real_local) &
+!$acc private(fx_real_local,fy_real_local,fz_real_local) &
+!$acc private(tx_real_local,ty_real_local,tz_real_local)
+do q=1,rea ! Beginning of the loop in "q"
+do i=1,N ! Beginning of the loop in "i"
+
+ ux_real_local = 0.0
+ uy_real_local = 0.0
+ uz_real_local = 0.0
+
+ fx_real_local = 0.0
+ fy_real_local = 0.0
+ fz_real_local = 0.0
+
+ tx_real_local = 0.0
+ ty_real_local = 0.0
+ tz_real_local = 0.0
+
+! Self-mobility (does not depend on j,s)             !
+if (ligaih) then ! Beginning of the conditional (ligaih)
+ mobilidade_self = 0.0
+do a=1,3 ! Beginning of the loop in "a"
+ mobilidade_self(a,a)= 1.0 - (6.0*(pi**(-0.5))*qsi) + ((40.0/3.0)*(pi**(-0.5))*(qsi**3.0))
+end do ! End of the loop in "a"
+end if ! End of the conditional (ligaih)
+
+!$acc loop vector collapse(2) &
+!$acc private(s,j,aux_periodico,Tx,Ty,Tz,T2,rijx,rijy,rijz,r2,modrij,rn,d,diferenca_interpol1) &
+!$acc private(dux,duy,duz,dfx,dfy,dfz,dtx,dty,dtz) &
+!$acc reduction(+:ux_real_local,uy_real_local,uz_real_local) &
+!$acc reduction(+:fx_real_local,fy_real_local,fz_real_local) &
+!$acc reduction(+:tx_real_local,ty_real_local,tz_real_local)
+do s=1,nb ! Beginning of the loop in "s"
+do j=1,N ! Beginning of the loop in "j"
+
+ aux_periodico = abs(ILF(s,1)) + abs(ILF(s,2)) + abs(ILF(s,3))
+
+! Periodic translations                             !
+if (.not. shear) then ! Beginning of the conditional (.not. shear)
+ Tx = ILF(s,1)*l
+ Ty = ILF(s,2)*l
+ Tz = ILF(s,3)*h
+else ! Alternative branch of the conditional (.not. shear)
+ Tx = ILF(s,1)*l
+ Ty = (ILF(s,2)*l) + (k*ILF(s,3)*shearrate*dt)
+ Tz = ILF(s,3)*h
+end if ! End of the conditional (.not. shear)
+
+ dux = 0.0; duy = 0.0; duz = 0.0
+ dfx = 0.0; dfy = 0.0; dfz = 0.0
+ dtx = 0.0; dty = 0.0; dtz = 0.0
+
+! Culling by image box: only when cutoff = true     !
+if (cutoff) then ! Beginning of the conditional (cutoff)
+ T2 = Tx*Tx + Ty*Ty + Tz*Tz
+ if (sqrt(T2) - diag_caixa > rcut_max) cycle
+end if ! End of the conditional (cutoff)
+
+! vector r_ij                                       !
+ rijx = X(q,i,1) - (X(q,j,1) + Tx)
+ rijy = X(q,i,2) - (X(q,j,2) + Ty)
+ rijz = X(q,i,3) - (X(q,j,3) + Tz)
+
+ r2 = rijx*rijx + rijy*rijy + rijz*rijz
+
+ if (r2 <= 4.0) cycle         ! ignores internal sphere (r <= 2a)
+
+ modrij = sqrt(r2)
+if (modrij .ge. eps) then ! Beginning of the conditional (modrij .ge. eps)
+ rn(1) = rijx/modrij
+ rn(2) = rijy/modrij
+ rn(3) = rijz/modrij
+else ! Alternative branch of the conditional (modrij .ge. eps)
+ rn = 0.0
+end if ! End of the conditional (modrij .ge. eps)
+
+ d = 1 + int(9999.0*(modrij-2.0)/((3.0**0.5)*l*(nb**(1.0/3.0))))
+ if (d < dmin) d = dmin
+ if (d > dmax) d = dmax
+ diferenca_interpol1 = (modrij - cof1(1,d))
+
+!====== HIDRODINAMIC INTERACTIONS (real space) ======
+ call periodic_hydrodynamic_real_contrib(q, j, cutoff, modrij, r2, rcut_h2, d, &
+                                         diferenca_interpol1, rn, &
+                                         dux, duy, duz)
+
+!========== MAGNETIC TORQUES (real space) ===========
+ call periodic_magnetic_torques_real_contrib(q, i, j, cutoff, modrij, r2, rcut_m2, d, &
+                                             diferenca_interpol1, rijx, rijy, rijz, &
+                                             dtx, dty, dtz)
+
+!=========== MAGNETIC FORCES (real space) ===========
+ call periodic_magnetic_forces_real_contrib(q, i, j, cutoff, modrij, r2, rcut_m2, d, &
+                                            diferenca_interpol1, rijx, rijy, rijz, &
+                                            dfx, dfy, dfz)
+
+ ux_real_local = ux_real_local + dux
+ uy_real_local = uy_real_local + duy
+ uz_real_local = uz_real_local + duz
+
+ fx_real_local = fx_real_local + dfx
+ fy_real_local = fy_real_local + dfy
+ fz_real_local = fz_real_local + dfz
+
+ tx_real_local = tx_real_local + dtx
+ ty_real_local = ty_real_local + dty
+ tz_real_local = tz_real_local + dtz
+
+end do ! End of the loop in "j"
+end do ! End of the loop in "s"
+
+! Realspace contributions -- written once per (q,i) -
+if (ligaih) then ! Beginning of the conditional (ligaih)
+ U(q,i,1)=mobilidade_self(1,1)*FT(q,i,1) + ux_real_local
+ U(q,i,2)=mobilidade_self(2,2)*FT(q,i,2) + uy_real_local
+ U(q,i,3)=mobilidade_self(3,3)*FT(q,i,3) + uz_real_local
+end if ! End of the conditional (ligaih)
+
+if (fmagper) then ! Beginning of the conditional (fmagper)
+ FORCAS(4,q,i,1)=fx_real_local
+ FORCAS(4,q,i,2)=fy_real_local
+ FORCAS(4,q,i,3)=fz_real_local
+end if ! End of the conditional (fmagper)
+if (tmagper) then ! Beginning of the conditional (tmagper)
+ TORQUES(1,q,i,1)=tx_real_local
+ TORQUES(1,q,i,2)=ty_real_local
+ TORQUES(1,q,i,3)=tz_real_local
+end if ! End of the conditional (tmagper)
+
+end do ! End of the loop in "i"
+end do ! End of the loop in "q"
+!$acc end parallel loop
+
+end subroutine periodic_real_space_kernel_openacc
 
 !====================================================
 ! Reciprocal-space preprocessing.                   !
@@ -699,89 +1021,7 @@ end do ! End of the precompute loop in "s"
 
 end subroutine periodic_precompute_reciprocal
 
-!====================================================
-! Reciprocal-space contribution.                    !
-!====================================================
 
-!***************************************************!
-! SIMMSUS                                           !
-! SUBROUTINE: periodic_reciprocal_space_kernel      !
-! Last update: 25/06/2026                           !
-!***************************************************!
-subroutine periodic_reciprocal_space_kernel(cutoff, kcut_h, kcut_m, kcut_max, &
-                                            konda_x_s, konda_y_s, konda_z_s, &
-                                            knormal_x_s, knormal_y_s, knormal_z_s, &
-                                            modk_s, coef3_s, coef7_s, coef8_s, &
-                                            aux_periodico_s)
- implicit none
- logical, intent(in) :: cutoff
- real, intent(in) :: kcut_h, kcut_m, kcut_max
- real, intent(in) :: konda_x_s(27), konda_y_s(27), konda_z_s(27)
- real, intent(in) :: knormal_x_s(27), knormal_y_s(27), knormal_z_s(27)
- real, intent(in) :: modk_s(27)
- real, intent(in) :: coef3_s(27), coef7_s(27), coef8_s(27)
- integer, intent(in) :: aux_periodico_s(27)
-
-! local variables                                   !
- integer :: q, i
-
- select case (trim(adjustl(parallel_mode)))
-
- case ("SERIAL")
-
-do q=1,rea ! Beginning of the loop in "q"
-do i=1,N ! Beginning of the loop in "i"
-
-!$acc routine seq
- call periodic_reciprocal_space_qi(q, i, cutoff, kcut_h, kcut_m, kcut_max, &
-                                   konda_x_s, konda_y_s, konda_z_s, &
-                                   knormal_x_s, knormal_y_s, knormal_z_s, &
-                                   modk_s, coef3_s, coef7_s, coef8_s, &
-                                   aux_periodico_s)
-
-end do ! End of the loop in "i"
-end do ! End of the loop in "q"
-
- case ("OPENMP")
-
-!$omp parallel do collapse(2) private(q,i)
-do q=1,rea ! Beginning of the loop in "q"
-do i=1,N ! Beginning of the loop in "i"
-
- call periodic_reciprocal_space_qi(q, i, cutoff, kcut_h, kcut_m, kcut_max, &
-                                   konda_x_s, konda_y_s, konda_z_s, &
-                                   knormal_x_s, knormal_y_s, knormal_z_s, &
-                                   modk_s, coef3_s, coef7_s, coef8_s, &
-                                   aux_periodico_s)
-
-end do ! End of the loop in "i"
-end do ! End of the loop in "q"
-!$omp end parallel do
-
- case ("OPENACC")
-
-!$acc parallel loop collapse(2)
-do q=1,rea ! Beginning of the loop in "q"
-do i=1,N ! Beginning of the loop in "i"
-
- call periodic_reciprocal_space_qi(q, i, cutoff, kcut_h, kcut_m, kcut_max, &
-                                   konda_x_s, konda_y_s, konda_z_s, &
-                                   knormal_x_s, knormal_y_s, knormal_z_s, &
-                                   modk_s, coef3_s, coef7_s, coef8_s, &
-                                   aux_periodico_s)
-
-end do ! End of the loop in "i"
-end do ! End of the loop in "q"
-!$acc end parallel loop
-
- case default
-
-  print *, "Error: invalid parallel_mode in periodic_reciprocal_space_kernel: ", trim(parallel_mode)
-  stop
-
- end select
-
-end subroutine periodic_reciprocal_space_kernel
 
 subroutine periodic_reciprocal_space_qi(q, i, cutoff, kcut_h, kcut_m, kcut_max, &
                                       konda_x_s, konda_y_s, konda_z_s, &
@@ -789,7 +1029,7 @@ subroutine periodic_reciprocal_space_qi(q, i, cutoff, kcut_h, kcut_m, kcut_max, 
                                       modk_s, coef3_s, coef7_s, coef8_s, &
                                       aux_periodico_s)
  implicit none
-!$acc routine seq
+ !$acc routine seq
  integer, intent(in) :: q, i
  logical, intent(in) :: cutoff
  real, intent(in) :: kcut_h, kcut_m, kcut_max
@@ -926,7 +1166,7 @@ subroutine periodic_hydrodynamic_reciprocal(q, j, cutoff, modk, kcut_h, &
                                             coeficiente3, &
                                             ux_recip_local, uy_recip_local, uz_recip_local)
  implicit none
-!$acc routine seq
+ !$acc routine seq
  integer, intent(in) :: q, j
  logical, intent(in) :: cutoff
  real, intent(in) :: modk, kcut_h
@@ -970,6 +1210,50 @@ end if ! End of the conditional (ligaih)
 
 end subroutine periodic_hydrodynamic_reciprocal
 
+!***************************************************!
+! SIMMSUS                                           !
+! SUBROUTINE: periodic_hydrodynamic_reciprocal_cont !
+!             rib                                   !
+! Last update: 06/07/2026                           !
+!***************************************************!
+! OPENACC EXPERIMENTAL: elementary (q,i,s,j)         !
+! reciprocal-space hydrodynamic contribution         !
+! dux,duy,duz. Wraps periodic_hydrodynamic_reciprocal !
+! unchanged (see periodic_hydrodynamic_real_contrib  !
+! for rationale).                                    !
+!***************************************************!
+
+subroutine periodic_hydrodynamic_reciprocal_contrib(q, j, cutoff, modk, kcut_h, &
+                                                     rijx, rijy, rijz, rn, &
+                                                     kondax, konday, kondaz, &
+                                                     knormalx, knormaly, knormalz, &
+                                                     coeficiente3, &
+                                                     dux, duy, duz)
+ implicit none
+ !$acc routine seq
+ integer, intent(in) :: q, j
+ logical, intent(in) :: cutoff
+ real, intent(in) :: modk, kcut_h
+ real, intent(in) :: rijx, rijy, rijz
+ real, intent(in) :: rn(3)
+ real, intent(in) :: kondax, konday, kondaz
+ real, intent(in) :: knormalx, knormaly, knormalz
+ real, intent(in) :: coeficiente3
+ real, intent(out) :: dux, duy, duz
+
+ dux = 0.0
+ duy = 0.0
+ duz = 0.0
+
+ call periodic_hydrodynamic_reciprocal(q, j, cutoff, modk, kcut_h, &
+                                       rijx, rijy, rijz, rn, &
+                                       kondax, konday, kondaz, &
+                                       knormalx, knormaly, knormalz, &
+                                       coeficiente3, &
+                                       dux, duy, duz)
+
+end subroutine periodic_hydrodynamic_reciprocal_contrib
+
 !====================================================
 ! Reciprocal-space magnetic torques.                !
 !====================================================
@@ -984,7 +1268,7 @@ subroutine periodic_magnetic_torques_reciprocal(q, i, j, cutoff, modk, kcut_m, &
                                                 kondax, konday, kondaz, coeficiente7, &
                                                 tx_recip_local, ty_recip_local, tz_recip_local)
  implicit none
-!$acc routine seq
+ !$acc routine seq
  integer, intent(in) :: q, i, j
  logical, intent(in) :: cutoff
  real, intent(in) :: modk, kcut_m
@@ -1018,6 +1302,40 @@ end if ! End of the conditional (tmagper)
 
 end subroutine periodic_magnetic_torques_reciprocal
 
+!***************************************************!
+! SIMMSUS                                           !
+! SUBROUTINE: periodic_magnetic_torques_reciprocal_ !
+!             contrib                               !
+! Last update: 06/07/2026                           !
+!***************************************************!
+! OPENACC EXPERIMENTAL: elementary (q,i,s,j)         !
+! reciprocal-space torque contribution dtx,dty,dtz.  !
+! Wraps periodic_magnetic_torques_reciprocal         !
+! unchanged (see periodic_hydrodynamic_real_contrib  !
+! for rationale).                                    !
+!***************************************************!
+
+subroutine periodic_magnetic_torques_reciprocal_contrib(q, i, j, cutoff, modk, kcut_m, &
+                                                        kondax, konday, kondaz, coeficiente7, &
+                                                        dtx, dty, dtz)
+ implicit none
+ !$acc routine seq
+ integer, intent(in) :: q, i, j
+ logical, intent(in) :: cutoff
+ real, intent(in) :: modk, kcut_m
+ real, intent(in) :: kondax, konday, kondaz, coeficiente7
+ real, intent(out) :: dtx, dty, dtz
+
+ dtx = 0.0
+ dty = 0.0
+ dtz = 0.0
+
+ call periodic_magnetic_torques_reciprocal(q, i, j, cutoff, modk, kcut_m, &
+                                           kondax, konday, kondaz, coeficiente7, &
+                                           dtx, dty, dtz)
+
+end subroutine periodic_magnetic_torques_reciprocal_contrib
+
 !====================================================
 ! Reciprocal-space magnetic forces.                 !
 !====================================================
@@ -1032,7 +1350,7 @@ subroutine periodic_magnetic_forces_reciprocal(q, i, j, cutoff, modk, kcut_m, &
                                                kondax, konday, kondaz, coeficiente8, &
                                                fx_recip_local, fy_recip_local, fz_recip_local)
  implicit none
-!$acc routine seq
+ !$acc routine seq
  integer, intent(in) :: q, i, j
  logical, intent(in) :: cutoff
  real, intent(in) :: modk, kcut_m
@@ -1063,5 +1381,326 @@ end if ! End of the conditional ( .not. cutoff .or. modk <= kcut_m )
 end if ! End of the conditional (fmagper)
 
 end subroutine periodic_magnetic_forces_reciprocal
+
+!***************************************************!
+! SIMMSUS                                           !
+! SUBROUTINE: periodic_magnetic_forces_reciprocal_c !
+!             ontrib                                !
+! Last update: 06/07/2026                           !
+!***************************************************!
+! OPENACC EXPERIMENTAL: elementary (q,i,s,j)         !
+! reciprocal-space force contribution dfx,dfy,dfz.   !
+! Wraps periodic_magnetic_forces_reciprocal          !
+! unchanged (see periodic_hydrodynamic_real_contrib  !
+! for rationale).                                    !
+!***************************************************!
+
+subroutine periodic_magnetic_forces_reciprocal_contrib(q, i, j, cutoff, modk, kcut_m, &
+                                                       kondax, konday, kondaz, coeficiente8, &
+                                                       dfx, dfy, dfz)
+ implicit none
+ !$acc routine seq
+ integer, intent(in) :: q, i, j
+ logical, intent(in) :: cutoff
+ real, intent(in) :: modk, kcut_m
+ real, intent(in) :: kondax, konday, kondaz, coeficiente8
+ real, intent(out) :: dfx, dfy, dfz
+
+ dfx = 0.0
+ dfy = 0.0
+ dfz = 0.0
+
+ call periodic_magnetic_forces_reciprocal(q, i, j, cutoff, modk, kcut_m, &
+                                          kondax, konday, kondaz, coeficiente8, &
+                                          dfx, dfy, dfz)
+
+end subroutine periodic_magnetic_forces_reciprocal_contrib
+
+!====================================================
+! Reciprocal-space contribution.                    !
+!====================================================
+
+!***************************************************!
+! SIMMSUS                                           !
+! SUBROUTINE: periodic_reciprocal_space_kernel      !
+! Last update: 25/06/2026                           !
+!***************************************************!
+subroutine periodic_reciprocal_space_kernel(cutoff, kcut_h, kcut_m, kcut_max, &
+                                            konda_x_s, konda_y_s, konda_z_s, &
+                                            knormal_x_s, knormal_y_s, knormal_z_s, &
+                                            modk_s, coef3_s, coef7_s, coef8_s, &
+                                            aux_periodico_s)
+ implicit none
+ logical, intent(in) :: cutoff
+ real, intent(in) :: kcut_h, kcut_m, kcut_max
+ real, intent(in) :: konda_x_s(27), konda_y_s(27), konda_z_s(27)
+ real, intent(in) :: knormal_x_s(27), knormal_y_s(27), knormal_z_s(27)
+ real, intent(in) :: modk_s(27)
+ real, intent(in) :: coef3_s(27), coef7_s(27), coef8_s(27)
+ integer, intent(in) :: aux_periodico_s(27)
+
+! local variables                                   !
+ integer :: q, i
+
+ select case (trim(adjustl(parallel_mode)))
+
+ case ("SERIAL")
+
+do q=1,rea ! Beginning of the loop in "q"
+do i=1,N ! Beginning of the loop in "i"
+
+ call periodic_reciprocal_space_qi(q, i, cutoff, kcut_h, kcut_m, kcut_max, &
+                                   konda_x_s, konda_y_s, konda_z_s, &
+                                   knormal_x_s, knormal_y_s, knormal_z_s, &
+                                   modk_s, coef3_s, coef7_s, coef8_s, &
+                                   aux_periodico_s)
+
+end do ! End of the loop in "i"
+end do ! End of the loop in "q"
+
+ case ("OPENMP")
+
+!$omp parallel do collapse(2) private(q,i)
+do q=1,rea ! Beginning of the loop in "q"
+do i=1,N ! Beginning of the loop in "i"
+
+ call periodic_reciprocal_space_qi(q, i, cutoff, kcut_h, kcut_m, kcut_max, &
+                                   konda_x_s, konda_y_s, konda_z_s, &
+                                   knormal_x_s, knormal_y_s, knormal_z_s, &
+                                   modk_s, coef3_s, coef7_s, coef8_s, &
+                                   aux_periodico_s)
+
+end do ! End of the loop in "i"
+end do ! End of the loop in "q"
+!$omp end parallel do
+
+ case ("OPENACC")
+
+!$acc update device(ligaih, fmagper, tmagper, gravidade)
+!$acc update device(n, nbr, alpha2, Pe, pi, qsi)
+!$acc update device(X, Di)
+!$acc update device(U, FORCAS, TORQUES)
+
+! OPENACC EXPERIMENTAL: (q,i) gang + (s,j) vector    !
+! reduction. Replaces the previous (q,i)-only         !
+! parallelization, which left the (s,j) loops         !
+! sequential inside each GPU thread.                  !
+ call periodic_reciprocal_space_kernel_openacc(cutoff, kcut_h, kcut_m, kcut_max, &
+                                   konda_x_s, konda_y_s, konda_z_s, &
+                                   knormal_x_s, knormal_y_s, knormal_z_s, &
+                                   modk_s, coef3_s, coef7_s, coef8_s, &
+                                   aux_periodico_s)
+
+! --- Previous OpenACC implementation (fallback) -----
+! kept commented for reference / rollback. It relied  !
+! on periodic_reciprocal_space_qi running the (s,j)   !
+! loops sequentially per (q,i) GPU thread.             !
+!
+!!$acc parallel loop collapse(2)
+!do q=1,rea ! Beginning of the loop in "q"
+!do i=1,N ! Beginning of the loop in "i"
+!
+! call periodic_reciprocal_space_qi(q, i, cutoff, kcut_h, kcut_m, kcut_max, &
+!                                   konda_x_s, konda_y_s, konda_z_s, &
+!                                   knormal_x_s, knormal_y_s, knormal_z_s, &
+!                                   modk_s, coef3_s, coef7_s, coef8_s, &
+!                                   aux_periodico_s)
+!
+!end do ! End of the loop in "i"
+!end do ! End of the loop in "q"
+!!$acc end parallel loop
+
+ case default
+
+  print *, "Error: invalid parallel_mode in periodic_reciprocal_space_kernel: ", trim(parallel_mode)
+  stop
+
+ end select
+
+end subroutine periodic_reciprocal_space_kernel
+
+!***************************************************!
+! SIMMSUS                                           !
+! SUBROUTINE: periodic_reciprocal_space_kernel_open !
+!             acc                                   !
+! Last update: 06/07/2026                           !
+!***************************************************!
+! OPENACC EXPERIMENTAL: (q,i) gang + (s,j) vector    !
+! reduction kernel.                                  !
+!                                                    !
+! Physics is identical to periodic_reciprocal_space_ !
+! qi; only the parallelization strategy changes: the !
+! (s,j) loops are collapsed and exposed to the GPU    !
+! vector lanes instead of running sequentially inside !
+! each (q,i) gang. Elementary per-(s,j) contributions !
+! are computed by the *_contrib routines and summed   !
+! explicitly via "reduction(+:...)".                  !
+!                                                    !
+! U, FORCAS and TORQUES are written exactly once per  !
+! (q,i), after the (s,j) reduction completes, so there !
+! is no race condition on those arrays.               !
+!***************************************************!
+
+subroutine periodic_reciprocal_space_kernel_openacc(cutoff, kcut_h, kcut_m, kcut_max, &
+                                            konda_x_s, konda_y_s, konda_z_s, &
+                                            knormal_x_s, knormal_y_s, knormal_z_s, &
+                                            modk_s, coef3_s, coef7_s, coef8_s, &
+                                            aux_periodico_s)
+ implicit none
+ logical, intent(in) :: cutoff
+ real, intent(in) :: kcut_h, kcut_m, kcut_max
+ real, intent(in) :: konda_x_s(27), konda_y_s(27), konda_z_s(27)
+ real, intent(in) :: knormal_x_s(27), knormal_y_s(27), knormal_z_s(27)
+ real, intent(in) :: modk_s(27)
+ real, intent(in) :: coef3_s(27), coef7_s(27), coef8_s(27)
+ integer, intent(in) :: aux_periodico_s(27)
+
+! local variables                                   !
+ integer :: q, i, s, j
+ real    :: rn(3)
+ integer :: aux_periodico
+ real    :: rijx, rijy, rijz
+ real    :: modrij, modk
+ real :: kondax, konday, kondaz
+ real :: knormalx, knormaly, knormalz
+ real :: coeficiente3, coeficiente7, coeficiente8
+
+! per-(q,i) accumulators: private to the gang,       !
+! reduced across the (s,j) vector loop               !
+ real :: ux_recip_local, uy_recip_local, uz_recip_local
+ real :: fx_recip_local, fy_recip_local, fz_recip_local
+ real :: tx_recip_local, ty_recip_local, tz_recip_local
+
+! per-(s,j) elementary contributions                 !
+ real :: dux, duy, duz
+ real :: dfx, dfy, dfz
+ real :: dtx, dty, dtz
+
+!$acc parallel loop gang collapse(2) &
+!$acc private(ux_recip_local,uy_recip_local,uz_recip_local) &
+!$acc private(fx_recip_local,fy_recip_local,fz_recip_local) &
+!$acc private(tx_recip_local,ty_recip_local,tz_recip_local)
+do q=1,rea ! Beginning of the loop in "q"
+do i=1,N ! Beginning of the loop in "i"
+
+ux_recip_local = 0.0
+uy_recip_local = 0.0
+uz_recip_local = 0.0
+
+fx_recip_local = 0.0
+fy_recip_local = 0.0
+fz_recip_local = 0.0
+
+tx_recip_local = 0.0
+ty_recip_local = 0.0
+tz_recip_local = 0.0
+
+!$acc loop vector collapse(2) &
+!$acc private(s,j,aux_periodico,rijx,rijy,rijz,modrij,rn) &
+!$acc private(kondax,konday,kondaz,modk,knormalx,knormaly,knormalz) &
+!$acc private(coeficiente3,coeficiente7,coeficiente8) &
+!$acc private(dux,duy,duz,dfx,dfy,dfz,dtx,dty,dtz) &
+!$acc reduction(+:ux_recip_local,uy_recip_local,uz_recip_local) &
+!$acc reduction(+:fx_recip_local,fy_recip_local,fz_recip_local) &
+!$acc reduction(+:tx_recip_local,ty_recip_local,tz_recip_local)
+do s=1,nbr ! Beginning of the loop in "s"
+do j=1,N ! Beginning of the loop in "j"
+
+aux_periodico = aux_periodico_s(s)
+if (aux_periodico.eq.0) cycle
+
+dux = 0.0; duy = 0.0; duz = 0.0
+dfx = 0.0; dfy = 0.0; dfz = 0.0
+dtx = 0.0; dty = 0.0; dtz = 0.0
+
+rijx = X(q,i,1) - X(q,j,1)
+rijy = X(q,i,2) - X(q,j,2)
+rijz = X(q,i,3) - X(q,j,3)
+
+modrij = sqrt(rijx*rijx + rijy*rijy + rijz*rijz)
+
+if (modrij .ne. 0.0) then
+ rn(1) = rijx/modrij
+ rn(2) = rijy/modrij
+ rn(3) = rijz/modrij
+else
+ rn = 0.0
+end if
+
+kondax = konda_x_s(s)
+konday = konda_y_s(s)
+kondaz = konda_z_s(s)
+
+modk = modk_s(s)
+if (modk == 0.0) cycle
+
+if (cutoff) then
+ if (modk > kcut_max) cycle
+end if
+
+knormalx = knormal_x_s(s)
+knormaly = knormal_y_s(s)
+knormalz = knormal_z_s(s)
+
+coeficiente3 = coef3_s(s)
+coeficiente7 = coef7_s(s)
+coeficiente8 = coef8_s(s)
+
+!--------- HIDRODYNAMICS (reciprocal space) ---------
+ call periodic_hydrodynamic_reciprocal_contrib(q, j, cutoff, modk, kcut_h, &
+                                               rijx, rijy, rijz, rn, &
+                                               kondax, konday, kondaz, &
+                                               knormalx, knormaly, knormalz, &
+                                               coeficiente3, &
+                                               dux, duy, duz)
+
+!------- MAGNETIC TORQUES  (reciprocal space) -------
+ call periodic_magnetic_torques_reciprocal_contrib(q, i, j, cutoff, modk, kcut_m, &
+                                                   kondax, konday, kondaz, coeficiente7, &
+                                                   dtx, dty, dtz)
+
+!------- MAGNETIC FORCES  (reciprocal space) --------
+ call periodic_magnetic_forces_reciprocal_contrib(q, i, j, cutoff, modk, kcut_m, &
+                                                  kondax, konday, kondaz, coeficiente8, &
+                                                  dfx, dfy, dfz)
+
+ux_recip_local = ux_recip_local + dux
+uy_recip_local = uy_recip_local + duy
+uz_recip_local = uz_recip_local + duz
+
+fx_recip_local = fx_recip_local + dfx
+fy_recip_local = fy_recip_local + dfy
+fz_recip_local = fz_recip_local + dfz
+
+tx_recip_local = tx_recip_local + dtx
+ty_recip_local = ty_recip_local + dty
+tz_recip_local = tz_recip_local + dtz
+
+end do ! End of the loop in "j"
+end do ! End of the loop in "s"
+
+! Reciprocal contributions -- written once per (q,i) -
+if (ligaih) then ! Beginning of the conditional (ligaih)
+ U(q,i,1)= U(q,i,1) + ux_recip_local
+ U(q,i,2)= U(q,i,2) + uy_recip_local
+ U(q,i,3)= U(q,i,3) + uz_recip_local
+end if ! End of the conditional (ligaih)
+
+if (fmagper) then ! Beginning of the conditional (fmagper)
+ FORCAS(4,q,i,1)=FORCAS(4,q,i,1) + fx_recip_local
+ FORCAS(4,q,i,2)=FORCAS(4,q,i,2) + fy_recip_local
+ FORCAS(4,q,i,3)=FORCAS(4,q,i,3) + fz_recip_local
+end if ! End of the conditional (fmagper)
+if (tmagper) then ! Beginning of the conditional (tmagper)
+ TORQUES(1,q,i,1)=TORQUES(1,q,i,1) + tx_recip_local
+ TORQUES(1,q,i,2)=TORQUES(1,q,i,2) + ty_recip_local
+ TORQUES(1,q,i,3)=TORQUES(1,q,i,3) + tz_recip_local
+end if ! End of the conditional (tmagper)
+
+end do ! End of the loop in "i"
+end do ! End of the loop in "q"
+!$acc end parallel loop
+
+end subroutine periodic_reciprocal_space_kernel_openacc
 
 end module periodic_interactions_module

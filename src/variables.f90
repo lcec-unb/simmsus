@@ -97,5 +97,16 @@ logical duffing,bifurcation, bifshear, ovito,magpart
  character(20) linha2
  character(25) linha3
  character(20) parallel_mode
+
+! Global variables used in openacc routines
+
+!$acc declare create(ligaih, pi, qsi, nb, N, nbr)
+!$acc declare create(ilf, shear, l, h, shearrate, dt)
+!$acc declare create(X, cof1, cof2, cof4, cof5, cof6)
+!$acc declare create(U, Ft, Di)
+!$acc declare create(fmagper, forcas)
+!$acc declare create(tmagper, torques)
+!$acc declare create(alpha2, Pe, gravidade)
+
  
 end module variables
