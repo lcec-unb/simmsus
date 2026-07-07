@@ -487,9 +487,11 @@ These excitations can be combined with shear flow in selected configurations.
 
 <center><img src="gallery/random_walk.png" width="340" height="320"></center>
 
-<center><img src="gallery/validation1.png" width="560" height="260"></center>
+<center><img src="gallery/openmp_scaling.png" width="340" height="300"></center>
 
-<center><img src="gallery/validation2.png" width="560" height="240"></center>
+<center><img src="gallery/validation1.png" width="560" height="220"></center>
+
+<center><img src="gallery/validation2.png" width="560" height="220"></center>
 
 <center><img src="gallery/example1.png" width="560" height="470"></center>
 
