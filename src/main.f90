@@ -8,6 +8,7 @@ subroutine main
   use variables
   use subroutines
   use periodic_interactions_module
+  use diagnostics
   
   implicit none
 
@@ -415,7 +416,12 @@ subroutine main
       tempototal(k) = k*dt
     end if  ! torque
 
+    ! Additional diagnostics (magnetization per realization, contacts, g(r))
+    call diagnostics_step(k)
+
   end do  ! k loop
+
+  call diagnostics_finalize
 
   ! Printing local volume fraction maps inside the simulation box
   if (printphi) then
