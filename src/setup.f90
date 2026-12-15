@@ -39,10 +39,10 @@ subroutine allocatevariables
   allocate(W(rea,N,3), stat=istat); if (istat/=0) goto 900
 
   if (allocated(FORCAS)) deallocate(FORCAS, stat=istat)
-  allocate(FORCAS(6,rea,N,3), stat=istat); if (istat/=0) goto 900
+  allocate(FORCAS(N_FORCE_SLOTS,rea,N,3), stat=istat); if (istat/=0) goto 900
 
   if (allocated(TORQUES)) deallocate(TORQUES, stat=istat)
-  allocate(TORQUES(3,rea,N,3), stat=istat); if (istat/=0) goto 900
+  allocate(TORQUES(N_TORQUE_SLOTS,rea,N,3), stat=istat); if (istat/=0) goto 900
 
   if (allocated(FT)) deallocate(FT, stat=istat)
   allocate(FT(rea,N,3), stat=istat); if (istat/=0) goto 900

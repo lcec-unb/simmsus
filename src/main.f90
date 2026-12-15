@@ -161,18 +161,10 @@ subroutine main
     end if
 
     ! Campo externo desativado aqui
-    FORCAS(5,:,:,:) = 0.0
+    FORCAS(F_EXTERNAL,:,:,:) = 0.0
 
     ! Soma de forças
-!$OMP PARALLEL DO
-    do j = 1, rea
-      do i = 1, N
-        FT(j,i,1) = FORCAS(1,j,i,1)+FORCAS(2,j,i,1)+FORCAS(3,j,i,1)+FORCAS(4,j,i,1)+FORCAS(5,j,i,1)+FORCAS(6,j,i,1)
-        FT(j,i,2) = FORCAS(1,j,i,2)+FORCAS(2,j,i,2)+FORCAS(3,j,i,2)+FORCAS(4,j,i,2)+FORCAS(5,j,i,2)+FORCAS(6,j,i,2)
-        FT(j,i,3) = FORCAS(1,j,i,3)+FORCAS(2,j,i,3)+FORCAS(3,j,i,3)+FORCAS(4,j,i,3)+FORCAS(5,j,i,3)+FORCAS(6,j,i,3)
-      end do
-    end do
-!$OMP END PARALLEL DO
+    call sum_forces
 
     ! Periodic interactions
     if (periodicidade) then
@@ -276,19 +268,7 @@ subroutine main
       end if
 
       ! Torque summation
-      do j = 1, rea
-        do i = 1, N
-          if (browniano) then
-            Tt(j,i,1) = TORQUES(1,j,i,1) + TORQUES(2,j,i,1) + TORQUES(3,j,i,1)
-            Tt(j,i,2) = TORQUES(1,j,i,2) + TORQUES(2,j,i,2) + TORQUES(3,j,i,2)
-            Tt(j,i,3) = TORQUES(1,j,i,3) + TORQUES(2,j,i,3) + TORQUES(3,j,i,3)
-          else
-            Tt(j,i,1) = TORQUES(1,j,i,1) + TORQUES(2,j,i,1)
-            Tt(j,i,2) = TORQUES(1,j,i,2) + TORQUES(2,j,i,2)
-            Tt(j,i,3) = TORQUES(1,j,i,3) + TORQUES(2,j,i,3)
-          end if
-        end do
-      end do
+      call sum_torques
 
       ! Angular velocities
       if (mistura) then

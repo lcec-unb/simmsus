@@ -259,14 +259,14 @@ if (ligaih) then ! Beginning of the conditional (ligaih)
 end if ! End of the conditional (ligaih)
 
 if (fmagper) then ! Beginning of the conditional (fmagper)
- FORCAS(4,q,i,1)=fx_real_local
- FORCAS(4,q,i,2)=fy_real_local
- FORCAS(4,q,i,3)=fz_real_local
+ FORCAS(F_DIPOLAR,q,i,1)=fx_real_local
+ FORCAS(F_DIPOLAR,q,i,2)=fy_real_local
+ FORCAS(F_DIPOLAR,q,i,3)=fz_real_local
 end if ! End of the conditional (fmagper)
 if (tmagper) then ! Beginning of the conditional (tmagper)
- TORQUES(1,q,i,1)=tx_real_local
- TORQUES(1,q,i,2)=ty_real_local
- TORQUES(1,q,i,3)=tz_real_local
+ TORQUES(T_DIPOLAR,q,i,1)=tx_real_local
+ TORQUES(T_DIPOLAR,q,i,2)=ty_real_local
+ TORQUES(T_DIPOLAR,q,i,3)=tz_real_local
 end if ! End of the conditional (tmagper)
 
 
@@ -949,14 +949,14 @@ if (ligaih) then ! Beginning of the conditional (ligaih)
 end if ! End of the conditional (ligaih)
 
 if (fmagper) then ! Beginning of the conditional (fmagper)
- FORCAS(4,q,i,1)=fx_real_local
- FORCAS(4,q,i,2)=fy_real_local
- FORCAS(4,q,i,3)=fz_real_local
+ FORCAS(F_DIPOLAR,q,i,1)=fx_real_local
+ FORCAS(F_DIPOLAR,q,i,2)=fy_real_local
+ FORCAS(F_DIPOLAR,q,i,3)=fz_real_local
 end if ! End of the conditional (fmagper)
 if (tmagper) then ! Beginning of the conditional (tmagper)
- TORQUES(1,q,i,1)=tx_real_local
- TORQUES(1,q,i,2)=ty_real_local
- TORQUES(1,q,i,3)=tz_real_local
+ TORQUES(T_DIPOLAR,q,i,1)=tx_real_local
+ TORQUES(T_DIPOLAR,q,i,2)=ty_real_local
+ TORQUES(T_DIPOLAR,q,i,3)=tz_real_local
 end if ! End of the conditional (tmagper)
 
 end do ! End of the loop in "i"
@@ -1142,14 +1142,14 @@ if (ligaih) then ! Beginning of the conditional (ligaih)
 end if ! End of the conditional (ligaih)
 
 if (fmagper) then ! Beginning of the conditional (fmagper)
- FORCAS(4,q,i,1)=FORCAS(4,q,i,1) + fx_recip_local
- FORCAS(4,q,i,2)=FORCAS(4,q,i,2) + fy_recip_local
- FORCAS(4,q,i,3)=FORCAS(4,q,i,3) + fz_recip_local
+ FORCAS(F_DIPOLAR,q,i,1)=FORCAS(F_DIPOLAR,q,i,1) + fx_recip_local
+ FORCAS(F_DIPOLAR,q,i,2)=FORCAS(F_DIPOLAR,q,i,2) + fy_recip_local
+ FORCAS(F_DIPOLAR,q,i,3)=FORCAS(F_DIPOLAR,q,i,3) + fz_recip_local
 end if ! End of the conditional (fmagper)
 if (tmagper) then ! Beginning of the conditional (tmagper)
- TORQUES(1,q,i,1)=TORQUES(1,q,i,1) + tx_recip_local
- TORQUES(1,q,i,2)=TORQUES(1,q,i,2) + ty_recip_local
- TORQUES(1,q,i,3)=TORQUES(1,q,i,3) + tz_recip_local
+ TORQUES(T_DIPOLAR,q,i,1)=TORQUES(T_DIPOLAR,q,i,1) + tx_recip_local
+ TORQUES(T_DIPOLAR,q,i,2)=TORQUES(T_DIPOLAR,q,i,2) + ty_recip_local
+ TORQUES(T_DIPOLAR,q,i,3)=TORQUES(T_DIPOLAR,q,i,3) + tz_recip_local
 end if ! End of the conditional (tmagper)
 
 end subroutine periodic_reciprocal_space_qi
@@ -1692,14 +1692,14 @@ if (ligaih) then ! Beginning of the conditional (ligaih)
 end if ! End of the conditional (ligaih)
 
 if (fmagper) then ! Beginning of the conditional (fmagper)
- FORCAS(4,q,i,1)=FORCAS(4,q,i,1) + fx_recip_local
- FORCAS(4,q,i,2)=FORCAS(4,q,i,2) + fy_recip_local
- FORCAS(4,q,i,3)=FORCAS(4,q,i,3) + fz_recip_local
+ FORCAS(F_DIPOLAR,q,i,1)=FORCAS(F_DIPOLAR,q,i,1) + fx_recip_local
+ FORCAS(F_DIPOLAR,q,i,2)=FORCAS(F_DIPOLAR,q,i,2) + fy_recip_local
+ FORCAS(F_DIPOLAR,q,i,3)=FORCAS(F_DIPOLAR,q,i,3) + fz_recip_local
 end if ! End of the conditional (fmagper)
 if (tmagper) then ! Beginning of the conditional (tmagper)
- TORQUES(1,q,i,1)=TORQUES(1,q,i,1) + tx_recip_local
- TORQUES(1,q,i,2)=TORQUES(1,q,i,2) + ty_recip_local
- TORQUES(1,q,i,3)=TORQUES(1,q,i,3) + tz_recip_local
+ TORQUES(T_DIPOLAR,q,i,1)=TORQUES(T_DIPOLAR,q,i,1) + tx_recip_local
+ TORQUES(T_DIPOLAR,q,i,2)=TORQUES(T_DIPOLAR,q,i,2) + ty_recip_local
+ TORQUES(T_DIPOLAR,q,i,3)=TORQUES(T_DIPOLAR,q,i,3) + tz_recip_local
 end if ! End of the conditional (tmagper)
 
 end do ! End of the loop in "i"

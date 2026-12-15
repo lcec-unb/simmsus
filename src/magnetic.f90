@@ -242,9 +242,9 @@ aux3(j,q)=(lambda/(1.0*(r**3.0)))*(((-1.0/3.0)*termo1)+(termo2*termo3))
 end if
 end if
 end do
-TORQUES(1,j,i,1)=sum(aux1(j,:))
-TORQUES(1,j,i,2)=sum(aux2(j,:))
-TORQUES(1,j,i,3)=sum(aux3(j,:))
+TORQUES(T_DIPOLAR,j,i,1)=sum(aux1(j,:))
+TORQUES(T_DIPOLAR,j,i,2)=sum(aux2(j,:))
+TORQUES(T_DIPOLAR,j,i,3)=sum(aux3(j,:))
 
 aux1=0.0
 aux2=0.0
@@ -296,18 +296,18 @@ subroutine torque_externo(alfa)
 
       if(posicao_campo.eq.1)then
         if(gravidade) then
-          TORQUES(2,j,i,1)=-(3.0*alfa*Di(j,i,2)/(4.0*Pe))
-          TORQUES(2,j,i,2)=( 3.0*alfa*Di(j,i,1)/(4.0*Pe))
-          TORQUES(2,j,i,3)=0.0
+          TORQUES(T_EXTERNAL,j,i,1)=-(3.0*alfa*Di(j,i,2)/(4.0*Pe))
+          TORQUES(T_EXTERNAL,j,i,2)=( 3.0*alfa*Di(j,i,1)/(4.0*Pe))
+          TORQUES(T_EXTERNAL,j,i,3)=0.0
         else
           if(shear) then
-            TORQUES(2,j,i,1)=-(3.0*alfa*Di(j,i,2)/(4.0*Pe))
-            TORQUES(2,j,i,2)=( 3.0*alfa*Di(j,i,1)/(4.0*Pe))
-            TORQUES(2,j,i,3)=0.0
+            TORQUES(T_EXTERNAL,j,i,1)=-(3.0*alfa*Di(j,i,2)/(4.0*Pe))
+            TORQUES(T_EXTERNAL,j,i,2)=( 3.0*alfa*Di(j,i,1)/(4.0*Pe))
+            TORQUES(T_EXTERNAL,j,i,3)=0.0
           else
-            TORQUES(2,j,i,1)=-(3.0*alfa*Di(j,i,2)/4.0)
-            TORQUES(2,j,i,2)=( 3.0*alfa*Di(j,i,1)/4.0)
-            TORQUES(2,j,i,3)=0.0
+            TORQUES(T_EXTERNAL,j,i,1)=-(3.0*alfa*Di(j,i,2)/4.0)
+            TORQUES(T_EXTERNAL,j,i,2)=( 3.0*alfa*Di(j,i,1)/4.0)
+            TORQUES(T_EXTERNAL,j,i,3)=0.0
           end if
         end if
       end if
@@ -316,18 +316,18 @@ subroutine torque_externo(alfa)
 
       if(posicao_campo.eq.2)then
         if(gravidade) then
-          TORQUES(2,j,i,1)=( 3.0*alfa*Di(j,i,2)/(4.0*Pe))
-          TORQUES(2,j,i,2)=-(3.0*alfa*Di(j,i,1)/(4.0*Pe))
-          TORQUES(2,j,i,3)=0.0
+          TORQUES(T_EXTERNAL,j,i,1)=( 3.0*alfa*Di(j,i,2)/(4.0*Pe))
+          TORQUES(T_EXTERNAL,j,i,2)=-(3.0*alfa*Di(j,i,1)/(4.0*Pe))
+          TORQUES(T_EXTERNAL,j,i,3)=0.0
         else
           if(shear) then
-            TORQUES(2,j,i,1)=( 3.0*alfa*Di(j,i,2)/(4.0*Pe))
-            TORQUES(2,j,i,2)=-(3.0*alfa*Di(j,i,1)/(4.0*Pe))
-            TORQUES(2,j,i,3)=0.0
+            TORQUES(T_EXTERNAL,j,i,1)=( 3.0*alfa*Di(j,i,2)/(4.0*Pe))
+            TORQUES(T_EXTERNAL,j,i,2)=-(3.0*alfa*Di(j,i,1)/(4.0*Pe))
+            TORQUES(T_EXTERNAL,j,i,3)=0.0
           else
-            TORQUES(2,j,i,1)=( 3.0*alfa*Di(j,i,2)/4.0)
-            TORQUES(2,j,i,2)=-(3.0*alfa*Di(j,i,1)/4.0)
-            TORQUES(2,j,i,3)=0.0
+            TORQUES(T_EXTERNAL,j,i,1)=( 3.0*alfa*Di(j,i,2)/4.0)
+            TORQUES(T_EXTERNAL,j,i,2)=-(3.0*alfa*Di(j,i,1)/4.0)
+            TORQUES(T_EXTERNAL,j,i,3)=0.0
           end if
         end if
       end if
@@ -336,18 +336,18 @@ subroutine torque_externo(alfa)
 
       if(posicao_campo.eq.3) then
         if(gravidade) then
-          TORQUES(2,j,i,1)=0.0
-          TORQUES(2,j,i,2)=-(3.0*alfa*Di(j,i,3)/(4.0*Pe))
-          TORQUES(2,j,i,3)=( 3.0*alfa*Di(j,i,2)/(4.0*Pe))
+          TORQUES(T_EXTERNAL,j,i,1)=0.0
+          TORQUES(T_EXTERNAL,j,i,2)=-(3.0*alfa*Di(j,i,3)/(4.0*Pe))
+          TORQUES(T_EXTERNAL,j,i,3)=( 3.0*alfa*Di(j,i,2)/(4.0*Pe))
         else
           if(shear) then
-            TORQUES(2,j,i,1)=0.0
-            TORQUES(2,j,i,2)=-(3.0*alfa*Di(j,i,3)/(4.0*Pe))
-            TORQUES(2,j,i,3)=( 3.0*alfa*Di(j,i,2)/(4.0*Pe))
+            TORQUES(T_EXTERNAL,j,i,1)=0.0
+            TORQUES(T_EXTERNAL,j,i,2)=-(3.0*alfa*Di(j,i,3)/(4.0*Pe))
+            TORQUES(T_EXTERNAL,j,i,3)=( 3.0*alfa*Di(j,i,2)/(4.0*Pe))
           else
-            TORQUES(2,j,i,1)=0.0
-            TORQUES(2,j,i,2)=-(3.0*alfa*Di(j,i,3)/4.0)
-            TORQUES(2,j,i,3)=( 3.0*alfa*Di(j,i,2)/4.0)
+            TORQUES(T_EXTERNAL,j,i,1)=0.0
+            TORQUES(T_EXTERNAL,j,i,2)=-(3.0*alfa*Di(j,i,3)/4.0)
+            TORQUES(T_EXTERNAL,j,i,3)=( 3.0*alfa*Di(j,i,2)/4.0)
           end if
         end if
       end if
@@ -356,18 +356,18 @@ subroutine torque_externo(alfa)
 
       if(posicao_campo.eq.4) then
         if(gravidade) then
-          TORQUES(2,j,i,1)=0.0
-          TORQUES(2,j,i,2)=( 3.0*alfa*Di(j,i,3)/(4.0*Pe))
-          TORQUES(2,j,i,3)=-(3.0*alfa*Di(j,i,2)/(4.0*Pe))
+          TORQUES(T_EXTERNAL,j,i,1)=0.0
+          TORQUES(T_EXTERNAL,j,i,2)=( 3.0*alfa*Di(j,i,3)/(4.0*Pe))
+          TORQUES(T_EXTERNAL,j,i,3)=-(3.0*alfa*Di(j,i,2)/(4.0*Pe))
         else
           if(shear) then
-            TORQUES(2,j,i,1)=0.0
-            TORQUES(2,j,i,2)=( 3.0*alfa*Di(j,i,3)/(4.0*Pe))
-            TORQUES(2,j,i,3)=-(3.0*alfa*Di(j,i,2)/(4.0*Pe))
+            TORQUES(T_EXTERNAL,j,i,1)=0.0
+            TORQUES(T_EXTERNAL,j,i,2)=( 3.0*alfa*Di(j,i,3)/(4.0*Pe))
+            TORQUES(T_EXTERNAL,j,i,3)=-(3.0*alfa*Di(j,i,2)/(4.0*Pe))
           else
-            TORQUES(2,j,i,1)=0.0
-            TORQUES(2,j,i,2)=( 3.0*alfa*Di(j,i,3)/4.0)
-            TORQUES(2,j,i,3)=-(3.0*alfa*Di(j,i,2)/4.0)
+            TORQUES(T_EXTERNAL,j,i,1)=0.0
+            TORQUES(T_EXTERNAL,j,i,2)=( 3.0*alfa*Di(j,i,3)/4.0)
+            TORQUES(T_EXTERNAL,j,i,3)=-(3.0*alfa*Di(j,i,2)/4.0)
           end if
         end if
       end if
@@ -414,18 +414,18 @@ subroutine rotating_field(alfa, wt)
 ! Rotating field on the upper side
 
       if(gravidade) then
-        TORQUES(2,j,i,1)=(3.0*alfa/(4.0*Pe))*( Di(j,i,2)*cos(wt) - Di(j,i,3)*sin(wt) )
-        TORQUES(2,j,i,2)=(3.0*alfa/(4.0*Pe))*( - Di(j,i,1)*cos(wt) )
-        TORQUES(2,j,i,3)=(3.0*alfa/(4.0*Pe))*(   Di(j,i,1)*sin(wt) )
+        TORQUES(T_EXTERNAL,j,i,1)=(3.0*alfa/(4.0*Pe))*( Di(j,i,2)*cos(wt) - Di(j,i,3)*sin(wt) )
+        TORQUES(T_EXTERNAL,j,i,2)=(3.0*alfa/(4.0*Pe))*( - Di(j,i,1)*cos(wt) )
+        TORQUES(T_EXTERNAL,j,i,3)=(3.0*alfa/(4.0*Pe))*(   Di(j,i,1)*sin(wt) )
       else
         if(shear) then
-          TORQUES(2,j,i,1)=(3.0*alfa/(4.0*Pe))*( Di(j,i,2)*cos(wt) - Di(j,i,3)*sin(wt) )
-          TORQUES(2,j,i,2)=(3.0*alfa/(4.0*Pe))*( - Di(j,i,1)*cos(wt) )
-          TORQUES(2,j,i,3)=(3.0*alfa/(4.0*Pe))*(   Di(j,i,1)*sin(wt) )
+          TORQUES(T_EXTERNAL,j,i,1)=(3.0*alfa/(4.0*Pe))*( Di(j,i,2)*cos(wt) - Di(j,i,3)*sin(wt) )
+          TORQUES(T_EXTERNAL,j,i,2)=(3.0*alfa/(4.0*Pe))*( - Di(j,i,1)*cos(wt) )
+          TORQUES(T_EXTERNAL,j,i,3)=(3.0*alfa/(4.0*Pe))*(   Di(j,i,1)*sin(wt) )
         else
-          TORQUES(2,j,i,1)=(3.0*alfa/4.0)*( Di(j,i,2)*cos(wt) - Di(j,i,3)*sin(wt) )
-          TORQUES(2,j,i,2)=(3.0*alfa/4.0)*( - Di(j,i,1)*cos(wt) )
-          TORQUES(2,j,i,3)=(3.0*alfa/4.0)*(   Di(j,i,1)*sin(wt) )
+          TORQUES(T_EXTERNAL,j,i,1)=(3.0*alfa/4.0)*( Di(j,i,2)*cos(wt) - Di(j,i,3)*sin(wt) )
+          TORQUES(T_EXTERNAL,j,i,2)=(3.0*alfa/4.0)*( - Di(j,i,1)*cos(wt) )
+          TORQUES(T_EXTERNAL,j,i,3)=(3.0*alfa/4.0)*(   Di(j,i,1)*sin(wt) )
         end if
       end if
     end do
@@ -433,5 +433,36 @@ subroutine rotating_field(alfa, wt)
  !$OMP END PARALLEL DO
 
 end subroutine rotating_field
+
+!*************************************************!
+!                      SIMMSUS                    !
+! SUBROUTINE: sum_torques                         !
+!*************************************************!
+! Total torque on each particle: sum of the slots !
+! of the torque ledger TORQUES (the Brownian slot !
+! only when Brownian motion is on)                !
+!*************************************************!
+
+subroutine sum_torques
+  implicit none
+  integer :: i, j, m, c, mlast
+
+  if (browniano) then
+    mlast = N_TORQUE_SLOTS
+  else
+    mlast = T_BROWNIAN - 1
+  end if
+
+  do j = 1, rea
+    do i = 1, N
+      do c = 1, 3
+        Tt(j,i,c) = TORQUES(1,j,i,c)
+        do m = 2, mlast
+          Tt(j,i,c) = Tt(j,i,c) + TORQUES(m,j,i,c)
+        end do
+      end do
+    end do
+  end do
+end subroutine sum_torques
 
 end module magnetic_module

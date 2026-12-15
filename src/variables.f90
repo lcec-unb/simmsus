@@ -16,6 +16,22 @@ real, parameter :: pi = acos(-1.0)
 ! Offset added to every file unit derived from rea, so that no output
 ! file is connected to the preconnected units 0, 5 and 6 (stderr/stdin/stdout)
 integer, parameter :: uoff = 1000
+
+! Ledger of forces FORCAS(slot,rea,N,3) and torques TORQUES(slot,rea,N,3):
+! each physical mechanism writes its own slot; the total force/torque on a
+! particle is the sum of the slots (sum_forces / sum_torques). A new
+! mechanism enters as a new slot.
+integer, parameter :: F_REPULSION = 1   ! short-range exponential repulsion
+integer, parameter :: F_CONTACT   = 2   ! Hertz contact between overlapping particles
+integer, parameter :: F_GRAVITY   = 3   ! gravity (sedimentation)
+integer, parameter :: F_DIPOLAR   = 4   ! dipolar interactions (direct or Ewald)
+integer, parameter :: F_EXTERNAL  = 5   ! external field gradient (currently off)
+integer, parameter :: F_BROWNIAN  = 6   ! Brownian force
+integer, parameter :: N_FORCE_SLOTS = 6
+integer, parameter :: T_DIPOLAR   = 1   ! dipolar torques (direct or Ewald)
+integer, parameter :: T_EXTERNAL  = 2   ! torque of the applied field
+integer, parameter :: T_BROWNIAN  = 3   ! Brownian torque
+integer, parameter :: N_TORQUE_SLOTS = 3
 ! lambda = coefficient of the dipolar interactions derived from alpha2 inside
 !          each force/torque routine (depends on the time scale used)
 real lambda, bifmax, aux_real, k_real

@@ -31,14 +31,14 @@ subroutine gravity
     do i = 1, N
       if (gravidade) then
         ! Gravitational forces
-        FORCAS(3,j,i,1) = 0.0
-        FORCAS(3,j,i,2) = 0.0
-        FORCAS(3,j,i,3) = -beta(j,i)**3.0
+        FORCAS(F_GRAVITY,j,i,1) = 0.0
+        FORCAS(F_GRAVITY,j,i,2) = 0.0
+        FORCAS(F_GRAVITY,j,i,3) = -beta(j,i)**3.0
       else
         ! Gravitational forces
-        FORCAS(3,j,i,1) = 0.0
-        FORCAS(3,j,i,2) = 0.0
-        FORCAS(3,j,i,3) = 0.0
+        FORCAS(F_GRAVITY,j,i,1) = 0.0
+        FORCAS(F_GRAVITY,j,i,2) = 0.0
+        FORCAS(F_GRAVITY,j,i,3) = 0.0
       end if
     end do
   end do
@@ -66,9 +66,9 @@ subroutine repulsion
   ! Short-range forces between particle i and each neighbor q, acting
   ! along (X_i - X_q)/r, with rc = (D_i + D_q)/2 the contact distance:
   !  - exponential repulsion for rc <= r <= rc + 0.2:
-  !      F = 10 exp(-(r - rc)/0.01)          -> FORCAS(1,...)
+  !      F = 10 exp(-(r - rc)/0.01)          -> FORCAS(F_REPULSION,...)
   !  - Hertz contact for overlapping particles (eps = rc - r > 0):
-  !      F = 100 eps^(3/2)                   -> FORCAS(2,...)
+  !      F = 100 eps^(3/2)                   -> FORCAS(F_CONTACT,...)
   ! The contributions of all neighbors are added and distances use the
   ! minimum image convention.
 
@@ -109,8 +109,8 @@ subroutine repulsion
         end if
       end do
 
-      FORCAS(1,j,i,:) = srep
-      FORCAS(2,j,i,:) = scont
+      FORCAS(F_REPULSION,j,i,:) = srep
+      FORCAS(F_CONTACT,j,i,:) = scont
     end do
   end do
   !$OMP END PARALLEL DO
@@ -199,9 +199,9 @@ subroutine forca_magnetica
         end if
       end do
 
-      FORCAS(4,j,i,1) = sum(aux1(j,:))
-      FORCAS(4,j,i,2) = sum(aux2(j,:))
-      FORCAS(4,j,i,3) = sum(aux3(j,:))
+      FORCAS(F_DIPOLAR,j,i,1) = sum(aux1(j,:))
+      FORCAS(F_DIPOLAR,j,i,2) = sum(aux2(j,:))
+      FORCAS(F_DIPOLAR,j,i,3) = sum(aux3(j,:))
 
       aux1 = 0.0
       aux2 = 0.0
@@ -210,5 +210,31 @@ subroutine forca_magnetica
   end do
 
 end subroutine forca_magnetica
+
+!*************************************************!
+!                      SIMMSUS                    !
+! SUBROUTINE: sum_forces                          !
+!*************************************************!
+! Total force on each particle: sum of the slots  !
+! of the force ledger FORCAS                      !
+!*************************************************!
+
+subroutine sum_forces
+  implicit none
+  integer :: i, j, m, c
+
+!$OMP PARALLEL DO private(i, m, c)
+  do j = 1, rea
+    do i = 1, N
+      do c = 1, 3
+        FT(j,i,c) = FORCAS(1,j,i,c)
+        do m = 2, N_FORCE_SLOTS
+          FT(j,i,c) = FT(j,i,c) + FORCAS(m,j,i,c)
+        end do
+      end do
+    end do
+  end do
+!$OMP END PARALLEL DO
+end subroutine sum_forces
 
 end module forces_module

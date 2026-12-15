@@ -49,17 +49,17 @@ subroutine brownian(k)
       nr3 = nr3 / modrand
 
       if (gravidade) then
-        FORCAS(6,j,i,1) = (beta(j,i)**(-2.0)) * sqrt(6.0/(Pe*dt)) * nr1
-        FORCAS(6,j,i,2) = (beta(j,i)**(-2.0)) * sqrt(6.0/(Pe*dt)) * nr2
-        FORCAS(6,j,i,3) = (beta(j,i)**(-2.0)) * sqrt(6.0/(Pe*dt)) * nr3
+        FORCAS(F_BROWNIAN,j,i,1) = (beta(j,i)**(-2.0)) * sqrt(6.0/(Pe*dt)) * nr1
+        FORCAS(F_BROWNIAN,j,i,2) = (beta(j,i)**(-2.0)) * sqrt(6.0/(Pe*dt)) * nr2
+        FORCAS(F_BROWNIAN,j,i,3) = (beta(j,i)**(-2.0)) * sqrt(6.0/(Pe*dt)) * nr3
       else if (shear) then
-        FORCAS(6,j,i,1) = (beta(j,i)**(-2.0)) * sqrt(6.0/(Pe*dt)) * nr1
-        FORCAS(6,j,i,2) = (beta(j,i)**(-2.0)) * sqrt(6.0/(Pe*dt)) * nr2
-        FORCAS(6,j,i,3) = (beta(j,i)**(-2.0)) * sqrt(6.0/(Pe*dt)) * nr3
+        FORCAS(F_BROWNIAN,j,i,1) = (beta(j,i)**(-2.0)) * sqrt(6.0/(Pe*dt)) * nr1
+        FORCAS(F_BROWNIAN,j,i,2) = (beta(j,i)**(-2.0)) * sqrt(6.0/(Pe*dt)) * nr2
+        FORCAS(F_BROWNIAN,j,i,3) = (beta(j,i)**(-2.0)) * sqrt(6.0/(Pe*dt)) * nr3
       else
-        FORCAS(6,j,i,1) = (beta(j,i)**(-2.0)) * sqrt(6.0/dt) * nr1
-        FORCAS(6,j,i,2) = (beta(j,i)**(-2.0)) * sqrt(6.0/dt) * nr2
-        FORCAS(6,j,i,3) = (beta(j,i)**(-2.0)) * sqrt(6.0/dt) * nr3
+        FORCAS(F_BROWNIAN,j,i,1) = (beta(j,i)**(-2.0)) * sqrt(6.0/dt) * nr1
+        FORCAS(F_BROWNIAN,j,i,2) = (beta(j,i)**(-2.0)) * sqrt(6.0/dt) * nr2
+        FORCAS(F_BROWNIAN,j,i,3) = (beta(j,i)**(-2.0)) * sqrt(6.0/dt) * nr3
       end if
 
     end do
@@ -82,17 +82,17 @@ subroutine brownian(k)
         nr3 = nr3 / modrand
 
         if (gravidade) then
-          TORQUES(3,j,i,1) = (beta(j,i)**(-2.0)) * sqrt(9.0/(2.0*Pe*dt)) * nr1
-          TORQUES(3,j,i,2) = (beta(j,i)**(-2.0)) * sqrt(9.0/(2.0*Pe*dt)) * nr2
-          TORQUES(3,j,i,3) = (beta(j,i)**(-2.0)) * sqrt(9.0/(2.0*Pe*dt)) * nr3
+          TORQUES(T_BROWNIAN,j,i,1) = (beta(j,i)**(-2.0)) * sqrt(9.0/(2.0*Pe*dt)) * nr1
+          TORQUES(T_BROWNIAN,j,i,2) = (beta(j,i)**(-2.0)) * sqrt(9.0/(2.0*Pe*dt)) * nr2
+          TORQUES(T_BROWNIAN,j,i,3) = (beta(j,i)**(-2.0)) * sqrt(9.0/(2.0*Pe*dt)) * nr3
         else if (shear) then
-          TORQUES(3,j,i,1) = (beta(j,i)**(-2.0)) * sqrt(9.0/(2.0*Pe*dt)) * nr1
-          TORQUES(3,j,i,2) = (beta(j,i)**(-2.0)) * sqrt(9.0/(2.0*Pe*dt)) * nr2
-          TORQUES(3,j,i,3) = (beta(j,i)**(-2.0)) * sqrt(9.0/(2.0*Pe*dt)) * nr3
+          TORQUES(T_BROWNIAN,j,i,1) = (beta(j,i)**(-2.0)) * sqrt(9.0/(2.0*Pe*dt)) * nr1
+          TORQUES(T_BROWNIAN,j,i,2) = (beta(j,i)**(-2.0)) * sqrt(9.0/(2.0*Pe*dt)) * nr2
+          TORQUES(T_BROWNIAN,j,i,3) = (beta(j,i)**(-2.0)) * sqrt(9.0/(2.0*Pe*dt)) * nr3
         else
-          TORQUES(3,j,i,1) = (beta(j,i)**(-2.0)) * sqrt(9.0/(2.0*dt)) * nr1
-          TORQUES(3,j,i,2) = (beta(j,i)**(-2.0)) * sqrt(9.0/(2.0*dt)) * nr2
-          TORQUES(3,j,i,3) = (beta(j,i)**(-2.0)) * sqrt(9.0/(2.0*dt)) * nr3
+          TORQUES(T_BROWNIAN,j,i,1) = (beta(j,i)**(-2.0)) * sqrt(9.0/(2.0*dt)) * nr1
+          TORQUES(T_BROWNIAN,j,i,2) = (beta(j,i)**(-2.0)) * sqrt(9.0/(2.0*dt)) * nr2
+          TORQUES(T_BROWNIAN,j,i,3) = (beta(j,i)**(-2.0)) * sqrt(9.0/(2.0*dt)) * nr3
         end if
 
       end do
