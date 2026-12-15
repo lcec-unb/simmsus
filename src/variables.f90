@@ -12,6 +12,9 @@ integer nfreq, contfreqinteiro1, contfreqinteiro2, multiplofreq
 
 ! REAL (NON ALLOCATABLE)
 real, parameter :: pi = acos(-1.0)
+! Offset added to every file unit derived from rea, so that no output
+! file is connected to the preconnected units 0, 5 and 6 (stderr/stdin/stdout)
+integer, parameter :: uoff = 1000
 real razao2
 real lambda, kreal, aux_real, bifmax
 real derivada1, derivada2, derivada3, intervalo
@@ -79,6 +82,7 @@ real, allocatable :: DIAM(:,:)
 real, allocatable :: auxflut(:,:,:)
 real, allocatable :: diarand(:)
 real, allocatable :: magtempo(:,:)
+real, allocatable :: Qrea(:,:)
 real, allocatable :: beta(:,:)
 real, allocatable :: difusaoaux(:,:)
 real, allocatable :: S_rea(:)

@@ -1,7 +1,7 @@
 !*************************************************!
-! 		     SIMMSUS			  ! 
-!MODULE:subroutines				  !					         
-!Last update: 16/07/2023			  !
+! 		     SIMMSUS			                          ! 
+!MODULE:subroutines				                        !					         
+!Last update: 16/07/2023			                    !
 !*************************************************!
 
 module subroutines
@@ -10,9 +10,9 @@ use iso_fortran_env, only: error_unit
 contains
 
 !*************************************************!
-! 		     SIMMSUS			  ! 
-!SUBROUTINE: allocatevariables			  !					         
-!Last update: 16/07/2023			  !
+! 		     SIMMSUS			                          ! 
+!SUBROUTINE: allocatevariables			              !					         
+!Last update: 16/07/2023			                    !
 !*************************************************!
 
 subroutine allocatevariables
@@ -81,6 +81,9 @@ subroutine allocatevariables
 
     if (allocated(flutmag)) deallocate(flutmag, stat=istat)
     allocate(flutmag(N,rea), stat=istat); if (istat/=0) goto 900
+
+    if (allocated(Qrea)) deallocate(Qrea, stat=istat)
+    allocate(Qrea(rea,6), stat=istat); if (istat/=0) goto 900
   end if
 
   if (allocated(tempototal)) deallocate(tempototal, stat=istat)
@@ -194,6 +197,7 @@ logical a,b
 integer c,i
 
 ! Subtitle of the units used for file storage
+! (all the units below are shifted by uoff, see module variables)
 
 ! From 1 to rea -> posicao.plt
 ! From rea+1 to 2*rea -> velocidade.plt
@@ -210,25 +214,25 @@ integer c,i
 
 ! Creating a file that will be used to plot the trajectory of an arbitrary test particle
 
-open(100*c,file='test_particle.plt')
-write(100*c,*) 'Variables="X","Y","Z","Dx","Dy","Dz","t"'
+open(uoff+100*c,file='test_particle.plt')
+write(uoff+100*c,*) 'Variables="X","Y","Z","Dx","Dy","Dz","t"'
 
 
 if(bifurcation.or.bifshear) then
 do i=1,nfreq
 write(rea_char, '(I3)') i
-open (400*c+i,file='magnetization'//rea_char//'.plt')
-write(400*c+i,*) 'Variables="Hx","Hy","Hz","Mx","My","Mz","t"'
+open (uoff+400*c+i,file='magnetization'//rea_char//'.plt')
+write(uoff+400*c+i,*) 'Variables="Hx","Hy","Hz","Mx","My","Mz","t"'
 end do
 end if
 
 if(duffing) then
-open(300*c,file='duffing_field.plt')
-write(300*c,*)'Variables="t","H(t)","dH/dt"'
+open(uoff+300*c,file='duffing_field.plt')
+write(uoff+300*c,*)'Variables="t","H(t)","dH/dt"'
 end if
 
 if(fator)then
-open(6*rea,file='structure_factor.plt')
+open(uoff+6*rea,file='structure_factor.plt')
 end if
 
 ! Creating the files for each realization
@@ -237,15 +241,15 @@ if(a)then
 do i=1,c
 write(rea_char, '(I3)') i
 if(.not.ovito)then
-open (i,file='position'//rea_char//'.plt')
+open (uoff+i,file='position'//rea_char//'.plt')
 else
-open (i,file='position'//rea_char//'.xyz')
+open (uoff+i,file='position'//rea_char//'.xyz')
 end if
 if(.not.ovito)then
 if(gravadipolo) then
-write(i,*) 'Variables="X","Y","Z","Dx","Dy","Dz","D"'
+write(uoff+i,*) 'Variables="X","Y","Z","Dx","Dy","Dz","D"'
 else
-write(i,*) 'Variables="X","Y","Z","D"'
+write(uoff+i,*) 'Variables="X","Y","Z","D"'
 end if
 end if
 end do
@@ -254,23 +258,25 @@ end if
 if(b)then
 do i=1,c
 write(rea_char, '(I3)') i
-open (c+i,file='velocity'//rea_char//'.plt')
-write(c+i,*) 'Variables="U","V","W"'
+open (uoff+c+i,file='velocity'//rea_char//'.plt')
+write(uoff+c+i,*) 'Variables="U","V","W"'
 end do
 end if
 
 if(grafmag) then
-  open(5*c,file='magnetization.plt')
-  write(5*c,*)'Variables="Hx","Hy","Hz","Mx","My","Mz","t"'
-  open(12*c, file="nematic_order.plt")
-  write(12*c,*) 'Variables= "t", "mean_nematic_order","std_no", "n_nematic_x", "n_nematic_y","n_nematic_z","nH_align"'
+  open(uoff+5*c,file='magnetization.plt')
+  write(uoff+5*c,*)'Variables="Hx","Hy","Hz","Mx","My","Mz","t"'
+  open(uoff+12*c, file="nematic_order.plt")
+  write(uoff+12*c,*) 'Variables= "t", "mean_nematic_order","std_no", "n_nematic_x", "n_nematic_y","n_nematic_z","nH_align"'
+  open(uoff+13*c, file="nematic_tensor.plt")
+  write(uoff+13*c,*) 'Variables="t","rea","Q11","Q12","Q13","Q22","Q23","Q33"'
 end if
 
 if(printphi) then
 do i=1,rea
 write(rea_char, '(I3)') i
-open (1093*i,file='local_phi'//rea_char//'.plt')
-write(1093*i,*) 'Variables="X","Y","Z","Phi"'
+open (uoff+1093*i,file='local_phi'//rea_char//'.plt')
+write(uoff+1093*i,*) 'Variables="X","Y","Z","Phi"'
 end do
 end if
 
@@ -753,37 +759,37 @@ subroutine initial_condition
   ! If you have to continue a previous simulation, then get into this "if clause"
   if (continua) then
 
-    open(100*rea, file='particula_teste.plt', STATUS='OLD')
+    open(uoff+100*rea, file='particula_teste.plt', STATUS='OLD')
 
 509 FORMAT(F30.4,F30.4,F30.4)
 666 FORMAT(F30.4,F30.4,F30.4,F30.4,F30.4,F30.4,F30.4)
 
     do i = 1, rea
       write(rea_char, '(I3)') i
-      open (rea+i, file='velocidade'//rea_char//'.plt', STATUS='OLD')
+      open (uoff+rea+i, file='velocidade'//rea_char//'.plt', STATUS='OLD')
     end do
 
     do j = 1, rea
-      read (rea+j,'(A)') linha1
+      read (uoff+rea+j,'(A)') linha1
       do k = 1, (iter/n2)
-        read(rea+j,'(A)') linha2
+        read(uoff+rea+j,'(A)') linha2
         do i = 1, N
-          read(rea+j,509) U(j,i,1), U(j,i,2), U(j,i,3)
+          read(uoff+rea+j,509) U(j,i,1), U(j,i,2), U(j,i,3)
         end do
       end do
     end do
 
     do i = 1, rea
       write(rea_char, '(I3)') i
-      open (i, file='posicao'//rea_char//'.plt', STATUS='OLD')
+      open (uoff+i, file='posicao'//rea_char//'.plt', STATUS='OLD')
     end do
 
     do j = 1, rea
-      read (j,'(A)') linha1
+      read (uoff+j,'(A)') linha1
       do k = 1, (iter/n2)
-        read(j,'(A)') linha2
+        read(uoff+j,'(A)') linha2
         do i = 1, N
-          read(j,666) X(j,i,1), X(j,i,2), X(j,i,3), Di(j,i,1), Di(j,i,2), Di(j,i,3), DIAM(j,i)
+          read(uoff+j,666) X(j,i,1), X(j,i,2), X(j,i,3), Di(j,i,1), Di(j,i,2), Di(j,i,3), DIAM(j,i)
         end do
       end do
     end do
@@ -984,7 +990,7 @@ subroutine field_excitations
     campo(1)     = 1.0
     tempototal(1)= 0.0
 
-    write(300*rea,510) tempototal(1), campo(1), y(1)
+    write(uoff+300*rea,510) tempototal(1), campo(1), y(1)
 
     ! 4th order Runge–Kutta to solve H(t) and H'(t)
     do k = 2, npast
@@ -1001,7 +1007,7 @@ subroutine field_excitations
       y(k)      = y(k-1)      + (dt/6.0)*(k1 + 2.0*k2 + 2.0*k3 + k4)
       campo(k)  = campo(k-1)  + (dt/6.0)*(g1 + 2.0*g2 + 2.0*g3 + g4)
       tempototal(k) = tempototal(k-1) + dt 
-      write(300*rea,510) tempototal(k), campo(k), y(k)
+      write(uoff+300*rea,510) tempototal(k), campo(k), y(k)
     end do
  
 print *,"*****************************************"
@@ -1154,14 +1160,14 @@ subroutine campo_phi(a,s)
 
   do p = 1, rea
     ! (Se quiser, troque "10" por nc no texto:)
-    write(1093*p,*) 'zone F=POINT,I=10,J=10,K=10'
+    write(uoff+1093*p,*) 'zone F=POINT,I=10,J=10,K=10'
     do i = 1, nc
       do j = 1, nc
         do k = 1, nc
           auxiliar = auxper3(k) + auxper2(j) + auxper(i)
 
           reali = i; realj = j; realk = k
-          write(1093*p,*) (reali-1.0)*dx*(1.0 + 1.2/realn), &
+          write(uoff+1093*p,*) (reali-1.0)*dx*(1.0 + 1.2/realn), &
                            (realj-1.0)*dy*(1.0 + 1.2/realn), &
                            (realk-1.0)*dz*(1.0 + 1.2/realn),  &
                            philocal(p,auxiliar)
@@ -1709,19 +1715,19 @@ if(teste1.eq.teste2) then
 if(posicao)then
 do j=1,rea
 if(.not.ovito) then
-write(j,'(A12,I6,A1)') 'zone t="',k,'"'
+write(uoff+j,'(A12,I6,A1)') 'zone t="',k,'"'
 else
-write(j,*) N
-write(j,*) 'Time =',k*dt
+write(uoff+j,*) N
+write(uoff+j,*) 'Time =',k*dt
 end if
 do i=1,N
-write(j,666)X(j,i,1),X(j,i,2),   &
+write(uoff+j,666)X(j,i,1),X(j,i,2),   &
 X(j,i,3),Di(j,i,1),Di(j,i,2),Di(j,i,3),DIAM(j,i)
 end do
 end do
 end if
 
-write(100*rea,*) X(1,1,1),X(1,1,2),X(1,1,3), Di(1,1,1), Di(1,1,2), Di(1,1,3), k*dt
+write(uoff+100*rea,*) X(1,1,1),X(1,1,2),X(1,1,3), Di(1,1,1), Di(1,1,2), Di(1,1,3), k*dt
 
 write(error_unit,'(A,"     🧲 SIMULATION PROGRESS:  ",F6.2," %")',advance='no') &
      achar(27)//'[2K'//achar(13), 100.0d0*real(k_real,8)/real(aux_real,8)
@@ -1733,9 +1739,9 @@ end if
 
 if(velocidade)then
 do j=1,rea
-write(rea+j,'(A12,I6,A1)') 'zone t="',k,'"'
+write(uoff+rea+j,'(A12,I6,A1)') 'zone t="',k,'"'
 do i=1,N
-write(rea+j,509)U(j,i,1),U(j,i,2),   &
+write(uoff+rea+j,509)U(j,i,1),U(j,i,2),   &
 U(j,i,3)
 end do
 end do
@@ -1749,23 +1755,23 @@ if(k.eq.1) then
 if(posicao)then
 do j=1,rea
 if(.not.ovito) then
-write(j,'(A12,I6,A1)') 'zone t="',k,'"'
+write(uoff+j,'(A12,I6,A1)') 'zone t="',k,'"'
 else
-write(j,*) N
-write(j,*) 'Time =',k*dt
+write(uoff+j,*) N
+write(uoff+j,*) 'Time =',k*dt
 end if
 do i=1,N
 if(gravadipolo)then
-write(j,666)X(j,i,1),X(j,i,2),   &
+write(uoff+j,666)X(j,i,1),X(j,i,2),   &
 X(j,i,3),Di(j,i,1),Di(j,i,2),Di(j,i,3),DIAM(j,i)
 else
-write(j,509)X(j,i,1),X(j,i,2),X(j,i,3),DIAM(j,i)
+write(uoff+j,509)X(j,i,1),X(j,i,2),X(j,i,3),DIAM(j,i)
 end if
 end do
 end do
 end if
 
-write(100*rea,*) X(1,1,1),X(1,1,2),X(1,1,3), Di(1,1,1), Di(1,1,2), Di(1,1,3), k*dt
+write(uoff+100*rea,*) X(1,1,1),X(1,1,2),X(1,1,3), Di(1,1,1), Di(1,1,2), Di(1,1,3), k*dt
 
 write(error_unit,'(A,"     🧲 SIMULATION PROGRESS: ",F6.2," %")',advance='no') &
      achar(27)//'[2K'//achar(13), 100.0d0*real(k_real,8)/real(aux_real,8)
@@ -1777,9 +1783,9 @@ end if
 
 if(velocidade)then
 do j=1,rea
-write(rea+j,'(A12,I6,A1)') 'zone t="',k,'"'
+write(uoff+rea+j,'(A12,I6,A1)') 'zone t="',k,'"'
 do i=1,N
-write(rea+j,509)U(j,i,1),U(j,i,2),   &
+write(uoff+rea+j,509)U(j,i,1),U(j,i,2),   &
 U(j,i,3)
 end do
 end do
@@ -1796,23 +1802,23 @@ if(teste1.eq.teste2) then
 if(posicao)then
 do j=1,rea
 if(.not.ovito) then
-write(j,*) 'zone t="',k,'"'
+write(uoff+j,*) 'zone t="',k,'"'
 else
-write(j,*) N
-write(j,*) 'Time =',k*dt
+write(uoff+j,*) N
+write(uoff+j,*) 'Time =',k*dt
 end if
 do i=1,N
 if(gravadipolo)then
-write(j,666)X(j,i,1),X(j,i,2),   &
+write(uoff+j,666)X(j,i,1),X(j,i,2),   &
 X(j,i,3),Di(j,i,1),Di(j,i,2),Di(j,i,3),DIAM(j,i)
 else
-write(j,509)X(j,i,1),X(j,i,2),X(j,i,3),DIAM(j,i)
+write(uoff+j,509)X(j,i,1),X(j,i,2),X(j,i,3),DIAM(j,i)
 end if
 end do
 end do
 end if
 
-write(100*rea,*) X(1,1,1),X(1,1,2),X(1,1,3), Di(1,1,1), Di(1,1,2), Di(1,1,3), k*dt
+write(uoff+100*rea,*) X(1,1,1),X(1,1,2),X(1,1,3), Di(1,1,1), Di(1,1,2), Di(1,1,3), k*dt
 
 write(error_unit,'(A,"     🧲 SIMULATION PROGRESS: ",F6.2," %")',advance='no') &
      achar(27)//'[2K'//achar(13), 100.0d0*real(k_real,8)/real(aux_real,8)
@@ -1825,9 +1831,9 @@ end if
 
 if(velocidade)then
 do j=1,rea
-write(rea+j,'(A12,I6,A1)') 'zone t="',k,'"'
+write(uoff+rea+j,'(A12,I6,A1)') 'zone t="',k,'"'
 do i=1,N
-write(rea+j,509)U(j,i,1),U(j,i,2),   &
+write(uoff+rea+j,509)U(j,i,1),U(j,i,2),   &
 U(j,i,3)
 end do
 end do
@@ -2593,7 +2599,7 @@ subroutine fdp_agregados(A,N,k)
     f(i) = A(i) ! / aux1
   end do
 
-  write(200*rea,*) f(2),f(3),f(4),f(5),f(6),f(7),f(8),f(9),f(10), k*dt
+  write(uoff+200*rea,*) f(2),f(3),f(4),f(5),f(6),f(7),f(8),f(9),f(10), k*dt
 end subroutine fdp_agregados
 
 !*************************************************!
@@ -2661,13 +2667,15 @@ pure function select_time_scale(ligaih, browniano, shear, gravidade, inertia) re
   end subroutine print_time_scale
 
 !************************************************
-subroutine nematic_order(rea, N, Di, Hhat, S_medio, S_std, n_dir, nH_align)
+subroutine nematic_order(rea, N, Di, Hhat, S_medio, S_std, n_dir, nH_align, Q_out)
     !---------------------------------------------------------------------------
     ! Calcula:
     !  - Ordem nemática média S_medio
     !  - Desvio-padrão S_std (entre realizações)
     !  - Diretor nemático médio n_dir
     !  - Alinhamento nemático-campo: nH_align = |n_dir · Hhat|
+    !  - (opcional) Q_out(j,:) = componentes Q11,Q12,Q13,Q22,Q23,Q33 de cada
+    !    realização, usadas na autocorrelação de Q (nematic_autocorrelation)
     !
     ! Assume:
     !  - Di(j,i,:) já normalizado
@@ -2683,6 +2691,7 @@ subroutine nematic_order(rea, N, Di, Hhat, S_medio, S_std, n_dir, nH_align)
     real, intent(out) :: S_std
     real, intent(out) :: n_dir(3)
     real, intent(out) :: nH_align
+    real, intent(out), optional :: Q_out(rea, 6)
 
     integer :: j, i, a, b
     real(8) :: Q(3,3), I3(3,3)
@@ -2722,6 +2731,15 @@ subroutine nematic_order(rea, N, Di, Hhat, S_medio, S_std, n_dir, nH_align)
         end do
 
         Q = Q / dble(N)
+
+        if (present(Q_out)) then
+            Q_out(j,1) = real(Q(1,1))
+            Q_out(j,2) = real(Q(1,2))
+            Q_out(j,3) = real(Q(1,3))
+            Q_out(j,4) = real(Q(2,2))
+            Q_out(j,5) = real(Q(2,3))
+            Q_out(j,6) = real(Q(3,3))
+        end if
 
         call eig_sym_3x3(Q, eigval, eigvec)
         call max_eig_3(eigval, eigvec, smax, vmax)

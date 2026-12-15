@@ -41,6 +41,7 @@ subroutine main
   ! Defining number formats for the output files
 1012 format(E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2)
 2024 format(E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2)
+2025 format(E15.8e2,3x,I4,6(3x,E15.8e2))
 
   ! Cleaning some important variables
   X  = 0.0
@@ -372,9 +373,16 @@ subroutine main
 
       ! Nematic order calculation
 
-      call nematic_order(rea, N, Di, applied_field, Smean, Sstd, ndir, nH)
+      call nematic_order(rea, N, Di, applied_field, Smean, Sstd, ndir, nH, Q_out=Qrea)
 
-      write(12*rea,2024) k*dt, Smean, Sstd, ndir(1), ndir(2), ndir(3), nH
+      write(uoff+12*rea,2024) k*dt, Smean, Sstd, ndir(1), ndir(2), ndir(3), nH
+
+      ! Nematic tensor of each realization (used in the autocorrelation of Q)
+      if (mod(k, n2) .eq. 0) then
+        do j = 1, rea
+          write(uoff+13*rea,2025) k*dt, j, Qrea(j,1), Qrea(j,2), Qrea(j,3), Qrea(j,4), Qrea(j,5), Qrea(j,6)
+        end do
+      end if
       
 
       ! Magnetization calculation
@@ -391,7 +399,7 @@ subroutine main
         end do
         erromag = ((1.0/(N*rea)) * sum(flutmag))**0.5
 
-        write(5*rea,2024) applied_field(1), applied_field(2), applied_field(3), magtempo(1,k), magtempo(2,k), magtempo(3,k), k*dt
+        write(uoff+5*rea,2024) applied_field(1), applied_field(2), applied_field(3), magtempo(1,k), magtempo(2,k), magtempo(3,k), k*dt
         if (bifurcation) then
           if (k .gt. 2) then
             contfreqinteiro1 = ((k-1)*dt)/intervalo
@@ -400,7 +408,7 @@ subroutine main
           if (contfreqinteiro1 .ne. contfreqinteiro2) then
             multiplofreq = multiplofreq + 1
           end if
-          write(400*rea + multiplofreq + 1, 2024) applied_field(1), applied_field(2), applied_field(3), magtempo(1,k), magtempo(2,k), magtempo(3,k), k*dt
+          write(uoff+400*rea + multiplofreq + 1, 2024) applied_field(1), applied_field(2), applied_field(3), magtempo(1,k), magtempo(2,k), magtempo(3,k), k*dt
         end if
       end if
 
@@ -416,10 +424,14 @@ subroutine main
 
   ! Closing files
   do j = 1, 2*rea
-    close(j)
+    close(uoff+j)
   end do
-  close(100*rea)
-  close(300*rea)
+  close(uoff+100*rea)
+  close(uoff+300*rea)
+  if (grafmag) then
+    close(uoff+12*rea)
+    close(uoff+13*rea)
+  end if
 
   ! Deallocating all matrices and vectors
   deallocate(X, STAT = DeAllocateStatus)
@@ -441,6 +453,7 @@ subroutine main
   if (grafmag) then
     deallocate(magtempo, STAT = DeAllocateStatus)
     deallocate(flutmag, STAT = DeAllocateStatus)
+    deallocate(Qrea, STAT = DeAllocateStatus)
   end if
   deallocate(tempototal, STAT = DeAllocateStatus)
   if (agregado_inicial) then

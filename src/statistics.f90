@@ -76,15 +76,15 @@ subroutine statistics
 
   do i = 1, rea
     write(rea_char, '(I3)') i
-    open (rea + i, file='velocity'//rea_char//'.plt', STATUS='OLD')
+    open (uoff+rea + i, file='velocity'//rea_char//'.plt', STATUS='OLD')
   end do
 
   do j = 1, rea
-    read (rea + j, '(A)') linha1
+    read (uoff+rea + j, '(A)') linha1
     do k = 1, npast - 1
-      read(rea + j, '(A)') linha2
+      read(uoff+rea + j, '(A)') linha2
       do i = 1, N
-        read(rea + j, 509) U(j,i,1), U(j,i,2), U(j,i,3)
+        read(uoff+rea + j, 509) U(j,i,1), U(j,i,2), U(j,i,3)
       end do
       velmedia(k,j,1) = sum(U(j,:,1)) / N
       velmedia(k,j,2) = sum(U(j,:,2)) / N
@@ -113,10 +113,10 @@ subroutine statistics
   end do
 
   do j = 1, rea
-    close(rea + j)
+    close(uoff+rea + j)
   end do
 
-  i = 2*rea + 1
+  i = uoff + 2*rea + 1
   open (i, file='average_velocity.plt')
   write(i,*) 'Variables="U","V","W","UAVERAGE","DU","DV","DW","T"'
 
@@ -131,15 +131,15 @@ subroutine statistics
 
   do i = 1, rea
     write(rea_char, '(I3)') i
-    open (rea + i, file='velocity'//rea_char//'.plt', STATUS='OLD')
+    open (uoff+rea + i, file='velocity'//rea_char//'.plt', STATUS='OLD')
   end do
 
   do j = 1, rea
-    read (rea + j, '(A)') linha1
+    read (uoff+rea + j, '(A)') linha1
     do k = 1, npast - 1
-      read(rea + j, '(A)') linha2
+      read(uoff+rea + j, '(A)') linha2
       do i = 1, N
-        read(rea + j, 509) U(j,i,1), U(j,i,2), U(j,i,3)
+        read(uoff+rea + j, 509) U(j,i,1), U(j,i,2), U(j,i,3)
 
         if (mistura) then
           if (i .le. (N*percentual)) then
@@ -216,10 +216,10 @@ subroutine statistics
   end do
 
   do j = 1, rea
-    close(rea + j)
+    close(uoff+rea + j)
   end do
 
-  i = 2*rea + 2
+  i = uoff + 2*rea + 2
   open (i, file='variance.plt')
   write(i,*) 'Variables="V11","V12","V13","V22","V23","V33","DV11","DV12","DV13","DV22","DV23","DV33","T"'
 
@@ -235,16 +235,16 @@ subroutine statistics
 
   do i = 1, rea
     write(rea_char, '(I3)') i
-    open (rea + i, file='velocity'//rea_char//'.plt', STATUS='OLD')
+    open (uoff+rea + i, file='velocity'//rea_char//'.plt', STATUS='OLD')
   end do
 
   do j = 1, rea
-    read (rea + j, '(A)') linha1
+    read (uoff+rea + j, '(A)') linha1
     do k = 1, npast - 1
-      read(rea + j, '(A)') linha2
+      read(uoff+rea + j, '(A)') linha2
 
       do i = 1, N
-        read(rea + j, 509) U(j,i,1), U(j,i,2), U(j,i,3)
+        read(uoff+rea + j, 509) U(j,i,1), U(j,i,2), U(j,i,3)
 
         if (mistura) then
           if (i .le. (N*percentual)) then
@@ -266,7 +266,7 @@ subroutine statistics
   end do
 
   do j = 1, rea
-    close(rea + j)
+    close(uoff+rea + j)
   end do
 
   do j = 1, rea
@@ -293,7 +293,7 @@ subroutine statistics
     end do
   end do
 
-  i = 2*rea + 3
+  i = uoff + 2*rea + 3
   open (i, file='self_correlation.plt')
   write(i,*) 'Variables="R1","R2","R3","DR1","DR2","DR3","T"'
 
@@ -315,7 +315,7 @@ subroutine statistics
     dif(k,3) = dif(k-1,3) + ( (funcaor(k,3) + funcaor(k-1,3)) * (n2*dt) / 2.0 )
   end do
 
-  i = 2*rea + 4
+  i = uoff + 2*rea + 4
   open (i, file='correlation_time.plt')
   write(i,*) 'Variables="T1","T2","T3","T"'
 
@@ -338,6 +338,11 @@ subroutine statistics
     DESVFINAL   = 0.0
   end if
   write(*,*) 'Final average velocity =', UMEDIAFINAL, '+/-', DESVFINAL
+
+  ! Autocorrelation of the nematic order tensor and collective relaxation time
+  if (grafmag) then
+    call nematic_autocorrelation
+  end if
 
 !call compute_sar_from_file(rotating, oscilacampo, externo, dble(freqcampo), &
 !                           Ecycle_mean, Ecycle_std, SAR_nd, nCyclesUsed)
@@ -383,3 +388,260 @@ subroutine statistics
 
 end subroutine statistics
 
+
+
+!*************************************************!
+!                      SIMMSUS                    !
+! SUBROUTINE: nematic_autocorrelation             !
+! Last update: 13/12/2026                         !
+!*************************************************!
+! Normalized autocorrelation of the nematic order !
+! tensor and collective orientational relaxation  !
+! time (Appendix A of the SAR / relaxation paper):!
+!                                                 !
+!  dQ(t)   = Q(t) - <Q>(phase)                    !
+!  C_Q(dt) = <dQ(t0+dt):dQ(t0)> / <dQ(t0):dQ(t0)> !
+!  tau_M   = int_0^inf C_Q(dt) d(dt)              !
+!  De_mag  = omega * tau_M                        !
+!                                                 !
+! Q(t) of each realization is read from the file  !
+! nematic_tensor.plt written by main. Only the    !
+! last frac_stat of the record is used. Under a   !
+! periodic field, <Q> is a phase-resolved average !
+! (cyclostationary statistics), otherwise a plain !
+! time and ensemble average.                      !
+!*************************************************!
+
+subroutine nematic_autocorrelation
+  use variables, only: rea, pi, freqcampo, externo, rotating, oscilacampo, beating, linha1
+  implicit none
+
+  ! Fraction of the record considered statistically stationary
+  real(8), parameter :: frac_stat = 0.30d0
+  ! Minimum number of samples per period (warning only)
+  integer, parameter :: min_bins  = 8
+
+  integer :: u, ios, nlines, nsamp, Mw, m0, Lmax, Lzero, nbins
+  integer :: m, j, jj, L, ib
+  real(8) :: tt, qq(6), Tper, ds, phase, ncyc, acc, den, frac
+  real(8) :: tau_dyn, De_dyn
+  logical :: periodic
+  real(8), allocatable :: tq(:), Qt(:,:,:), Qmean(:,:), cnt(:)
+  real(8), allocatable :: Cnum(:,:), CQ(:), DCQ(:), tauint(:)
+  integer, allocatable :: bin(:)
+
+1012 FORMAT(E11.4e2,3x,E11.4e2,3x,E11.4e2)
+1013 FORMAT(E11.4e2,3x,E11.4e2)
+
+  write(*,*) ''
+  write(*,*) 'Autocorrelation of the nematic order tensor...'
+
+  !------------------------------- Reading Q(t) ------------------------------!
+
+  open(newunit=u, file='nematic_tensor.plt', status='old', action='read', iostat=ios)
+  if (ios /= 0) then
+    write(*,*) 'WARNING: nematic_tensor.plt not found - nematic autocorrelation skipped'
+    return
+  end if
+
+  read(u,'(A)') linha1
+  nlines = 0
+  do
+    read(u,*,iostat=ios) tt
+    if (ios /= 0) exit
+    nlines = nlines + 1
+  end do
+  nsamp = nlines / rea
+
+  if (nsamp < 8) then
+    write(*,*) 'WARNING: too few samples in nematic_tensor.plt - nematic autocorrelation skipped'
+    close(u)
+    return
+  end if
+
+  allocate(tq(nsamp), Qt(6,rea,nsamp))
+
+  rewind(u)
+  read(u,'(A)') linha1
+  do m = 1, nsamp
+    do j = 1, rea
+      read(u,*) tt, jj, qq
+      tq(m)       = tt
+      Qt(:,jj,m)  = qq
+    end do
+  end do
+  close(u)
+
+  ! Sampling interval and stationary window
+  ds = tq(nsamp) - tq(nsamp-1)
+  Mw = max(4, nint(frac_stat*dble(nsamp)))
+  Mw = min(Mw, nsamp)
+  m0 = nsamp - Mw + 1
+
+  !------------------------ Phase-resolved mean <Q> --------------------------!
+
+  periodic = externo .and. (freqcampo > 0.0) .and. &
+             (rotating .or. (oscilacampo .and. (.not. beating)))
+
+  if (periodic) then
+    Tper  = 2.0d0*dble(pi)/dble(freqcampo)
+    nbins = max(1, nint(Tper/ds))
+    ncyc  = dble(Mw)*ds/Tper
+    if (nbins < min_bins) then
+      write(*,*) 'WARNING: only', nbins, 'samples per field period (reduce n2)'
+    end if
+    if (ncyc < 5.0d0) then
+      write(*,*) 'WARNING: stationary window contains only', real(ncyc), 'field periods'
+    end if
+  else
+    Tper  = 0.0d0
+    nbins = 1
+    if (externo .and. beating) then
+      write(*,*) 'WARNING: beating field has no single period - using a global mean <Q>'
+    end if
+  end if
+
+  allocate(bin(m0:nsamp), Qmean(6,nbins), cnt(nbins))
+
+  do m = m0, nsamp
+    if (nbins > 1) then
+      phase  = modulo(tq(m), Tper) / Tper
+      bin(m) = modulo(nint(phase*dble(nbins)), nbins) + 1
+    else
+      bin(m) = 1
+    end if
+  end do
+
+  Qmean = 0.0d0
+  cnt   = 0.0d0
+  do m = m0, nsamp
+    ib = bin(m)
+    do j = 1, rea
+      Qmean(:,ib) = Qmean(:,ib) + Qt(:,j,m)
+    end do
+    cnt(ib) = cnt(ib) + dble(rea)
+  end do
+
+  if (any(cnt == 0.0d0)) then
+    write(*,*) 'WARNING: empty phase bins - using a global mean <Q>'
+    nbins    = 1
+    bin(:)   = 1
+    Qmean(:,1) = sum(Qmean, dim=2)
+    cnt(1)     = sum(cnt)
+  end if
+
+  do ib = 1, nbins
+    Qmean(:,ib) = Qmean(:,ib) / cnt(ib)
+  end do
+
+  ! Fluctuations dQ = Q - <Q>(phase)
+  do m = m0, nsamp
+    do j = 1, rea
+      Qt(:,j,m) = Qt(:,j,m) - Qmean(:,bin(m))
+    end do
+  end do
+
+  !--------------------------- Autocorrelation C_Q ---------------------------!
+
+  Lmax = Mw / 2
+  allocate(Cnum(0:Lmax,rea), CQ(0:Lmax), DCQ(0:Lmax), tauint(0:Lmax))
+
+  do j = 1, rea
+    do L = 0, Lmax
+      acc = 0.0d0
+      do m = m0, nsamp - L
+        acc = acc + ddot_sym(Qt(:,j,m+L), Qt(:,j,m))
+      end do
+      Cnum(L,j) = acc / dble(Mw - L)
+    end do
+  end do
+
+  den = sum(Cnum(0,:))
+  if (den <= 0.0d0) then
+    write(*,*) 'WARNING: null fluctuations of Q - nematic autocorrelation skipped'
+    deallocate(tq, Qt, bin, Qmean, cnt, Cnum, CQ, DCQ, tauint)
+    return
+  end if
+
+  do L = 0, Lmax
+    CQ(L) = sum(Cnum(L,:)) / den
+    acc = 0.0d0
+    do j = 1, rea
+      if (Cnum(0,j) > 0.0d0) then
+        acc = acc + (Cnum(L,j)/Cnum(0,j) - CQ(L))**2
+      end if
+    end do
+    DCQ(L) = sqrt(acc / dble(rea))
+  end do
+
+  !----------------------- Integral relaxation time --------------------------!
+
+  tauint(0) = 0.0d0
+  do L = 1, Lmax
+    tauint(L) = tauint(L-1) + (CQ(L) + CQ(L-1)) * ds / 2.0d0
+  end do
+
+  ! The integral is truncated at the first zero crossing of C_Q
+  Lzero = -1
+  do L = 1, Lmax
+    if (CQ(L) <= 0.0d0) then
+      Lzero = L
+      exit
+    end if
+  end do
+
+  if (Lzero > 0) then
+    frac    = CQ(Lzero-1) / (CQ(Lzero-1) - CQ(Lzero))
+    tau_dyn = tauint(Lzero-1) + CQ(Lzero-1) * frac * ds / 2.0d0
+  else
+    tau_dyn = tauint(Lmax)
+    write(*,*) 'WARNING: C_Q does not cross zero - tau_M may not have converged'
+  end if
+
+  if (periodic) then
+    De_dyn = dble(freqcampo) * tau_dyn
+  else
+    De_dyn = 0.0d0
+  end if
+
+  !-------------------------------- Output -----------------------------------!
+
+  open(newunit=u, file='nematic_autocorrelation.plt')
+  write(u,*) 'Variables="DT","CQ","DCQ"'
+  do L = 0, Lmax
+    write(u,1012) L*ds, CQ(L), DCQ(L)
+  end do
+  close(u)
+
+  open(newunit=u, file='nematic_correlation_time.plt')
+  write(u,*) 'Variables="DT","TAU_INT"'
+  do L = 0, Lmax
+    write(u,1013) L*ds, tauint(L)
+  end do
+  close(u)
+
+  open(newunit=u, file='nematic_relaxation.dat')
+  write(u,'(A)') '# tau_M_dyn   De_mag_dyn   L_zero   nbins   Mw   rea'
+  write(u,'(2(E15.8e2,3x),4(I8,3x))') tau_dyn, De_dyn, Lzero, nbins, Mw, rea
+  close(u)
+
+  write(*,*) 'Collective relaxation time tau_M_dyn =', real(tau_dyn)
+  if (periodic) then
+    write(*,*) 'Dynamic magnetic Deborah number De_mag_dyn =', real(De_dyn)
+  end if
+  write(*,*) 'Statistical analysis over the nematic autocorrelation - OK'
+
+  deallocate(tq, Qt, bin, Qmean, cnt, Cnum, CQ, DCQ, tauint)
+
+contains
+
+  ! Double contraction A:B of two symmetric tensors stored as
+  ! (11,12,13,22,23,33)
+  pure function ddot_sym(a, b) result(r)
+    real(8), intent(in) :: a(6), b(6)
+    real(8) :: r
+    r = a(1)*b(1) + a(4)*b(4) + a(6)*b(6) &
+      + 2.0d0*(a(2)*b(2) + a(3)*b(3) + a(5)*b(5))
+  end function ddot_sym
+
+end subroutine nematic_autocorrelation
