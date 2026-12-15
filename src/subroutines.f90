@@ -697,7 +697,7 @@ subroutine dipole_distribution(a,b,c)
       end do
       !$OMP END PARALLEL DO
 
-      !$OMP PARALLEL DO
+      !$OMP PARALLEL DO private(d)
       do j = 1, b
         do i = f+1, N
           d = ((a(j,i,1)**2.0) + (a(j,i,2)**2.0) + (a(j,i,3)**2.0))**0.5
@@ -723,7 +723,7 @@ subroutine dipole_distribution(a,b,c)
       !$OMP END PARALLEL DO
 
       ! Normalizing the vectors
-      !$OMP PARALLEL DO
+      !$OMP PARALLEL DO private(d)
       do j = 1, rea
         do i = 1, N
           d = ((a(j,i,1)**2.0) + (a(j,i,2)**2.0) + (a(j,i,3)**2.0))**0.5
@@ -864,7 +864,7 @@ subroutine initial_condition
     else
 
       if (ordenado) then
-        !$OMP PARALLEL DO
+        !$OMP PARALLEL DO private(loop, loop2, reale, reale2, inteiro, inteiro2, auxiliar1, a, b, c)
         do j = 1, rea
           loop  = 0
           loop2 = 0
@@ -904,7 +904,8 @@ subroutine initial_condition
         !$OMP END PARALLEL DO
 
         ! Checking overlaps
-        !$OMP PARALLEL DO
+        ! Sequential on purpose: the loop calls randomica, which writes the
+        ! shared array nr and the state of the random number generator
         do k = 1, rea
           do i = 1, N
             do j = 1, N
@@ -947,7 +948,6 @@ subroutine initial_condition
             end do
           end do
         end do
-        !$OMP END PARALLEL DO
         !End of overlap checking
       end if
 
@@ -1222,7 +1222,7 @@ subroutine brownian(k)
 
   call randomica(-1.0, 1.0, nr, (3*N*rea), 3 + k)
 
-  !$OMP PARALLEL DO
+  !$OMP PARALLEL DO private(nr1, nr2, nr3, modrand)
   do j = 1, rea
     do i = 1, N
 
@@ -1256,7 +1256,7 @@ subroutine brownian(k)
   if (torque) then
     call randomica(-1.0, 1.0, nr, (3*N*rea), npast + k)
 
-    !$OMP PARALLEL DO
+    !$OMP PARALLEL DO private(nr1, nr2, nr3, modrand)
     do j = 1, rea
       do i = 1, N
         nr1 = nr((i*2 + (i-2) + (N*3*(j-1))))
