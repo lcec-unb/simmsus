@@ -5,3 +5,12 @@ validation/**/.gp_*.txt
 tests/ablation/bin/
 tests/ablation/runs/
 tests/ablation/runs_quick/
+__pycache__/
+campaigns/**/sweep_lambda_*/
+validation/**/phi_*/
+docs/**/*.aux
+docs/**/*.log
+docs/**/*.out
+docs/**/*.toc
+docs/**/*.fls
+docs/**/*.fdb_latexmk

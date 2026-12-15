@@ -1,0 +1,711 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,tabularx,longtable}
+\usepackage{algorithm,algpseudocode}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\newcommand{\bx}{\bm{x}}
+\newcommand{\bu}{\bm{u}}
+\newcommand{\bd}{\bm{d}}
+\newcommand{\bF}{\bm{F}}
+\newcommand{\bT}{\bm{T}}
+\newcommand{\bom}{\bm{\omega}}
+\newcommand{\br}{\bm{r}}
+\newcommand{\bk}{\bm{k}}
+\newcommand{\bI}{\mathbf{I}}
+\newcommand{\bM}{\mathbf{M}}
+\newcommand{\hr}{\hat{\bm{r}}}
+\newcommand{\hk}{\hat{\bm{k}}}
+\newcommand{\hh}{\hat{\bm{h}}}
+\newcommand{\Pes}{\mathrm{Pe}^{*}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\emergencystretch=3em
+\newcommand{\erfc}{\operatorname{erfc}}
+
+\newenvironment{remark}[1][]{\par\medskip\noindent\textbf{Remark#1.}\ }{\par\medskip}
+
+\title{The physical and mathematical engine of \textsc{SIMMSUS}:\\
+governing equations, interaction models and numerical schemes}
+\author{Laboratory of Energy and Complex Fluids (LCEC), University of Bras\'ilia}
+\date{Code state: branch \texttt{refactor/limpeza-correcoes}, commit \texttt{94721bc} (December 2026)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\textsc{SIMMSUS} (\emph{Simulation of Magnetic Suspensions}) integrates the
+Langevin and Stokesian dynamics of $N$ rigid spheres carrying permanent point
+dipoles, immersed in a Newtonian fluid at vanishing Reynolds number, in a
+triply periodic box and over $N_r$ independent realizations. This document
+presents the mathematical formulation implemented in the code in its current
+form. It covers the nondimensionalization and its dependence on the selected
+physical regime, every force and torque mechanism, the Ewald summations for
+hydrodynamic and dipolar interactions, the time-integration schemes, the
+initial conditions and the statistical estimators. The configuration flags of
+\texttt{simconfig.dat} select among several physical paths; each path is mapped
+explicitly to the equations it activates. A final section lists implementation
+features that depart from the ideal formulation, including one inconsistency in
+the reciprocal-space hydrodynamic sum identified and quantified during the
+preparation of this document.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+\section{Physical system and notation}
+%======================================================================
+
+The system consists of $N$ spheres of radius $a$ (polydisperse diameters are
+discussed in \S\ref{sec:poly}) in a rectangular box of sides $L\times L\times H$,
+with $H=\varrho L$ (\code{BOX ASPECT RATIO} $=\varrho$). The box is replicated
+periodically in the three directions. Each sphere $i$ has position $\bx_i$,
+translational velocity $\bu_i$, angular velocity $\bom_i$ and, when magnetic,
+a permanent dipole $\bm{m}_i=m\,\bd_i$ with $|\bd_i|=1$, rigidly attached to the
+particle (no N\'eel relaxation). All $N_r$ realizations (\code{rea}) evolve
+simultaneously and independently; ensemble averages are taken over particles
+and realizations.
+
+Throughout, lengths are scaled by the radius $a$; hence contact between two
+equal spheres occurs at $r=2$. The volume fraction $\phi$ fixes the box size
+through
+\begin{equation}
+  L^{2}H = \varrho L^{3} = \frac{4\pi}{3}\,\frac{N}{\phi}
+  \quad\Longrightarrow\quad
+  L=\left(\frac{4\pi N}{3\varrho\phi}\right)^{1/3}.
+  \label{eq:box}
+\end{equation}
+
+\subsection{Dimensionless groups}
+
+\begin{table}[h]
+\centering
+\caption{Dimensionless parameters read from \texttt{simconfig.dat}
+($\mu_0$: vacuum permeability, $k_BT$: thermal energy, $\eta$: fluid viscosity,
+$D=k_BT/6\pi\eta a$: Stokes--Einstein diffusivity, $U_s$: Stokes settling
+velocity, $\dot\gamma$: shear rate, $m_p$: particle mass).}
+\label{tab:groups}
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+Symbol & Input key / variable & Definition \\
+\midrule
+$\lambda$ & \code{LAMBDA} / \code{alpha2} & dipolar coupling, $\lambda=\mu_0 m^2/(4\pi d^3 k_BT)$, $d=2a$ \\
+$\alpha$ & \code{ALPHA} / \code{alpha} & Langevin parameter, $\alpha=\mu_0 m H_0/k_BT$ \\
+$\mathrm{Pe}$ & \code{BROWNIAN PECLET NUMBER} / \code{Pe} & $U_s a/D$ (sedimentation) or $\dot\gamma a^{2}/D$ (shear) \\
+$\mathrm{St}$ & \code{TRANSLATIONAL STOKES NUMBER} / \code{St} & ratio of the particle relaxation time $m_p/6\pi\eta a$ to the reference time \\
+$\mathrm{St}_r$ & \code{Str} (fixed, $0.1$) & rotational Stokes number \\
+$\phi$ & \code{VOLUME FRACTION} / \code{phi} & solid volume fraction \\
+$\dot\gamma^{*}$ & \code{DIMENSIONLESS SHEAR RATE} & imposed shear rate in reference-time units \\
+$\omega^{*}$ & \code{FREQUENCY 1, 2} & field frequencies in reference-time units \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Reference scales and the effective P\'eclet number}
+\label{sec:scales}
+
+The reference time $t_{\mathrm{ref}}$ depends on the activated physics.
+Forces are scaled with $6\pi\eta a\,(a/t_{\mathrm{ref}})$ and torques with
+$8\pi\eta a^{3}/t_{\mathrm{ref}}$, so that the dimensionless free-particle
+mobilities are unity. Every thermal and magnetic coefficient then carries the
+factor $1/\Pes$, with
+\begin{equation}
+  \Pes=
+  \begin{cases}
+    \mathrm{Pe}, & \text{sedimentation or shear on} \quad (t_{\mathrm{ref}}=a/U_s \text{ or } 1/\dot\gamma),\\[2pt]
+    1, & \text{otherwise} \quad (t_{\mathrm{ref}}=a^{2}/D).
+  \end{cases}
+  \label{eq:pestar}
+\end{equation}
+The scale reported on screen (\code{select\_time\_scale}) follows the priority
+shear $\to$ sedimentation $\to$ Brownian $\to$ hydrodynamic interactions
+$\to$ inertia. In the time scale $a^{2}/D$, the factor $3/4$ that appears below
+converts an energy in units of $k_BT$ into an angular velocity:
+$\omega\,a^{2}/D = (6\pi\eta a^{3}/k_BT)\,T/(8\pi\eta a^{3}) = \tfrac34\,T/k_BT$.
+
+%======================================================================
+\section{Governing equations}
+%======================================================================
+
+\subsection{Translational motion}
+
+Three translational formulations are available.
+
+\paragraph{(T1) Overdamped, no hydrodynamic interactions}
+(\code{ACCOUNT HYDRODYNAMIC INTERACTIONS} $=$ F, \code{PARTICLE INERTIA} $=$ F):
+\begin{equation}
+  \bu_i = \bF_i .
+  \label{eq:T1}
+\end{equation}
+
+\paragraph{(T2) Particle inertia, no hydrodynamic interactions}
+(\code{PARTICLE INERTIA} $=$ T):
+\begin{equation}
+  \mathrm{St}\,\frac{d\bu_i}{dt} = -\bu_i + \bF_i .
+  \label{eq:T2}
+\end{equation}
+
+\paragraph{(T3) Mobility formulation with long-range hydrodynamic interactions}
+(\code{ACCOUNT HYDRODYNAMIC INTERACTIONS} $=$ T):
+\begin{equation}
+  \bu_i = \sum_{j=1}^{N} \bM_{ij}\cdot\bF_j ,
+  \label{eq:T3}
+\end{equation}
+where $\bM_{ij}$ is the periodic Rotne--Prager--Yamakawa mobility evaluated by
+Ewald summation (\S\ref{sec:ewaldHI}). Particle inertia is ignored in this
+path.
+
+\medskip
+In all cases the total force is the sum of the entries of the force ledger
+\code{FORCAS(slot,\,rea,\,N,\,3)}:
+\begin{equation}
+  \bF_i = \bF_i^{\mathrm{rep}} + \bF_i^{\mathrm{cont}} + \bF_i^{\mathrm{g}}
+        + \bF_i^{\mathrm{dip}} + \bF_i^{\mathrm{ext}} + \bF_i^{\mathrm{B}},
+  \label{eq:Fsum}
+\end{equation}
+with $\bF^{\mathrm{ext}}\equiv\bm{0}$ in the present version (the external field
+is uniform and exerts no force).
+
+Two kinematic modifications follow. With imposed shear, the undisturbed flow
+$\bu^{\infty}=\dot\gamma\,z\,\hat{\bm{y}}$ is added,
+$\bu_i\leftarrow\bu_i+\dot\gamma\,z_i\,\hat{\bm{y}}$. In the fluctuation mode
+(\code{FLUCTUATION MODE}, ``fluidized bed''), the mean velocity of each
+realization is removed,
+$\bu_i\leftarrow\bu_i-N^{-1}\sum_j\bu_j$, so that only velocity fluctuations
+advect the particles.
+
+\subsection{Rotational motion and dipole kinematics}
+
+Rotation is solved only when \code{SOLVE TORQUE EQUATION} is true. The angular
+velocity obeys a relaxation equation with the fixed rotational Stokes number
+$\mathrm{St}_r=0.1$,
+\begin{equation}
+  \mathrm{St}_r\,\frac{d\bom_i}{dt} = -\bom_i + \bT_i,
+  \qquad
+  \bT_i=\bT_i^{\mathrm{dip}}+\bT_i^{\mathrm{ext}}+\bT_i^{\mathrm{B}},
+  \label{eq:rot}
+\end{equation}
+where the Brownian slot enters only when Brownian motion is on. With imposed
+shear, the vorticity of the undisturbed flow is added,
+$\bom_i\leftarrow\bom_i+\tfrac12\nabla\times\bu^{\infty}=\bom_i-\tfrac12\dot\gamma\,\hat{\bm{x}}$.
+Rotational hydrodynamic interactions are not included: each particle rotates
+with its free-particle rotational mobility. The dipole is carried by the
+particle,
+\begin{equation}
+  \frac{d\bd_i}{dt} = \bom_i\times\bd_i , \qquad |\bd_i|=1 .
+  \label{eq:dip}
+\end{equation}
+For the non-magnetic fraction (\code{MIX MAGNETIC AND NON MAGNETIC PARTICLES}),
+the first $\lfloor fN\rfloor$ particles ($f=$ \code{PERCENTAGE OF NON-MAGNETIC
+PARTICLES}) carry $\bd_i=\bm{0}$, do not rotate and do not take part in
+magnetic interactions.
+
+%======================================================================
+\section{Force and torque models}
+%======================================================================
+
+Unless stated otherwise, $\br_{ij}=\bx_i-\bx_j$ is reduced by the minimum-image
+convention, $r=|\br_{ij}|$ and $\hr=\br_{ij}/r$.
+
+\subsection{Gravity}
+With \code{SEDIMENTATION} true, $t_{\mathrm{ref}}=a/U_s$ and
+\begin{equation}
+  \bF_i^{\mathrm{g}} = -\beta_i^{3}\,\hat{\bm{z}},
+  \label{eq:grav}
+\end{equation}
+where $\beta_i$ is the size ratio of \S\ref{sec:poly} ($\beta_i=1$ for
+monodisperse suspensions).
+
+\subsection{Short-range repulsion and contact}
+For each pair, with contact distance $r_c=(D_i+D_j)/2$ ($D$ the diameter in
+units of $a$, $r_c=2$ for equal spheres) and gap $\delta=r-r_c$:
+\begin{align}
+  \bF_i^{\mathrm{rep}} &= \sum_{j\neq i} 10\,e^{-\delta/0.01}\;\hr,
+  && 0\le\delta\le 0.2, \label{eq:rep}\\
+  \bF_i^{\mathrm{cont}} &= \sum_{j\neq i} 100\,(-\delta)^{3/2}\;\hr,
+  && \delta<0 \quad\text{(Hertz)}. \label{eq:hertz}
+\end{align}
+The exponential repulsion mimics the lubrication barrier that prevents
+overlap; the Hertz law corrects the overlaps that the finite time step still
+allows. Both prefactors are fixed numbers and are not rescaled with $\Pes$.
+
+\subsection{Brownian force and torque}
+\label{sec:brown}
+At each step, for every particle, a vector $\bm{\xi}$ is drawn uniformly in the
+cube $[-1,1]^{3}$ and normalized, $\hat{\bm{e}}=\bm{\xi}/|\bm{\xi}|$. Independent
+directions are drawn for force and torque:
+\begin{equation}
+  \bF_i^{\mathrm{B}} = \beta_i^{-2}\sqrt{\frac{6}{\Pes\,\Delta t}}\;\hat{\bm{e}}_i,
+  \qquad
+  \bT_i^{\mathrm{B}} = \beta_i^{-2}\sqrt{\frac{9}{2\,\Pes\,\Delta t}}\;\hat{\bm{e}}_i' .
+  \label{eq:brown}
+\end{equation}
+By symmetry $\langle\hat e_\alpha\hat e_\beta\rangle=\delta_{\alpha\beta}/3$, hence
+\begin{equation}
+  \langle \bF^{\mathrm{B}}\bF^{\mathrm{B}}\rangle=\frac{2}{\Pes\Delta t}\bI,
+  \qquad
+  \langle \bT^{\mathrm{B}}\bT^{\mathrm{B}}\rangle=\frac{3}{2\Pes\Delta t}\bI
+  \qquad(\beta=1).
+\end{equation}
+Under the explicit update $\Delta\bx=\Delta t\,\bF^{\mathrm{B}}$ this gives
+$\langle\Delta\bx\Delta\bx\rangle=2D^{*}\Delta t\,\bI$ with $D^{*}=1/\Pes$, and
+the rotational analogue gives $D_r^{*}=3/(4\Pes)$, the dimensionless
+Stokes--Einstein--Debye values. The noise has a fixed modulus. Its increments
+are therefore not Gaussian, but their sum over many steps converges to the
+Wiener process by the central limit theorem. The generator is seeded once,
+from \code{RANDOM SEED} or, when that is zero, from the clock.
+
+\subsection{Direct dipolar interactions}
+\label{sec:dipdirect}
+The field of dipole $j$ at the position of $i$ gives the pair force and torque
+\begin{align}
+  \bF_{ij}^{\mathrm{dip}} &= \frac{\Lambda_F}{r^{4}}
+  \Big[(\bd_i\!\cdot\!\bd_j)\,\hr + (\bd_i\!\cdot\!\hr)\,\bd_j + (\bd_j\!\cdot\!\hr)\,\bd_i
+       - 5(\bd_i\!\cdot\!\hr)(\bd_j\!\cdot\!\hr)\,\hr\Big],
+  \label{eq:fdip}\\
+  \bT_{ij}^{\mathrm{dip}} &= \frac{\Lambda_T}{r^{3}}\;
+  \bd_i\times\big[3(\bd_j\!\cdot\!\hr)\,\hr-\bd_j\big],
+  \label{eq:tdip}
+\end{align}
+with the prefactors computed once, in \code{dipolar\_prefactors},
+\begin{equation}
+  \Lambda_F=\frac{24\lambda}{\Pes},\qquad \Lambda_T=\frac{6\lambda}{\Pes}.
+  \label{eq:prefactors}
+\end{equation}
+Equation~\eqref{eq:prefactors} follows from
+$\mu_0m^{2}/(4\pi k_BT)=\lambda d^{3}=8\lambda a^{3}$: the dimensional force
+$3\mu_0m^{2}/(4\pi r^{4})$ becomes $24\lambda/r^{4}$ in units of $k_BT/a$, and
+the torque $8\lambda/r^{3}$ (units of $k_BT$) becomes $6\lambda/r^{3}$ after the
+factor $3/4$ of \S\ref{sec:scales}. The direct path
+(\code{forca\_magnetica}, \code{torque\_magnetico}) sums over the minimum
+images only, $\bF_i^{\mathrm{dip}}=\sum_{j\ne i}\bF_{ij}^{\mathrm{dip}}$. Pairs
+with $r\le2.2$ (forces) or $r\le2$ (torques) are skipped.
+
+\begin{remark}
+A minimum-image sum truncates the dipolar field at a distance of order $L/2$.
+It therefore misses the macroscopic reaction field of the distant dipoles.
+Bulk properties such as the equilibrium magnetization are reproduced only by
+the Ewald path of \S\ref{sec:ewaldmag}.
+\end{remark}
+
+\subsection{External magnetic field}
+\label{sec:field}
+A uniform field $\bm{H}(t)=H_0\,h(t)\,\hh$ exerts on dipole $i$ the torque
+\begin{equation}
+  \bT_i^{\mathrm{ext}} = \frac{3\alpha}{4\Pes}\;h(t)\;\bd_i\times\hh .
+  \label{eq:text}
+\end{equation}
+The direction $\hh$ and the modulation $h(t)$ are selected as in
+Table~\ref{tab:field}.
+
+\begin{table}[h]
+\centering
+\caption{External field paths. $\omega_1,\omega_2$ are \code{FREQUENCY 1, 2};
+$C_1\ldots C_4$ are the Duffing coefficients.}
+\label{tab:field}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Configuration & Field \\
+\midrule
+\code{POSITION OF THE EXTERNAL FIELD} $=1,2,3,4$ & $\hh=-\hat{\bm z},\,+\hat{\bm z},\,-\hat{\bm x},\,+\hat{\bm x}$ \\
+Static (default) & $h(t)=1$ \\
+\code{OSCILLATORY FIELD} & $h(t)=\sin(\omega_1 t)$ \\
+\ \ + \code{DYNAMICAL INCREASE OF FIELD FREQUENCY} & $h(t)=\sin(\Omega_m t)$, $\Omega_m=\omega_1+m(\omega_{\max}-\omega_1)$, with $m$ incremented every $t_{\mathrm{sim}}/n_f$ \\
+\ \ + \code{DOUBLE FREQUENCY} & $h(t)=\cos\omega_1t+\cos\omega_2t$ \\
+\ \ + \code{NON-LINEAR DUFFING} & $\ddot h + C_1\dot h + C_2h + C_3h^{3} = C_4\cos\omega_1t$, $h(0)=1$, $\dot h(0)=0$ \\
+\code{ROTATING FIELD} & $h=1$, $\hh(t)=(0,\ \sin\omega_1t,\ \cos\omega_1t)$, independent of the position key \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The excitations $h(t)$ are tabulated before the time loop
+(\code{field\_excitations}). The Duffing and double-frequency signals reach
+the torque only when \code{OSCILLATORY FIELD} is also true.
+
+\subsection{Imposed shear}
+Simple shear $\bu^{\infty}=\dot\gamma(t)\,z\,\hat{\bm y}$, with
+$\dot\gamma(t)=\dot\gamma_0$ (steady), $\dot\gamma_0\sin(\omega_st)$
+(\code{OSCILLATORY SHEAR}), or $\dot\gamma_m\sin(\omega_st)$ with the ramp
+$\dot\gamma_m=\dot\gamma_0+m(\dot\gamma_{\max}-\dot\gamma_0)/n_f$
+(\code{DYNAMICAL INCREASE OF SHEAR RATE}). In the periodic sums the images
+are displaced by a Lees--Edwards offset (\S\ref{sec:LE}).
+
+%======================================================================
+\section{Periodic interactions: Ewald summation}
+%======================================================================
+
+When any of \code{ACCOUNT HYDRODYNAMIC INTERACTIONS},
+\code{PERIODIC MAGNETIC TORQUES} or \code{PERIODIC MAGNETIC FORCES} is true,
+the long-range interactions are computed by Ewald summation over the lattice
+$\bm{n}=(n_xL,\,n_yL,\,n_zH)$. The splitting parameter is
+\begin{equation}
+  \xi=\frac{\sqrt{\pi}}{V^{1/3}},\qquad V=L^{2}H .
+\end{equation}
+The real-space sum runs over $125$ cells ($n_\alpha\in\{-2,\dots,2\}$) with
+cutoff $r_c=4.5/\xi$. Image cells whose centre-to-box distance exceeds
+$r_c$ plus the box diagonal are skipped. The reciprocal sum runs over the $26$
+nonzero wave vectors
+\begin{equation}
+  \bk=2\pi\Big(\frac{n_x}{L},\frac{n_y}{L},\frac{n_z}{H}\Big),\qquad n_\alpha\in\{-1,0,1\}.
+\end{equation}
+The radial functions are tabulated once (\code{tabelagreen}) on $10^{4}$
+points. They are linearly interpolated in $r\in[2,\sqrt3\,L\,5]$ and in
+$|\bk|\in[k_{\min},k_{\max}]$, the range of the actual reciprocal lattice.
+Pairs with $r\le2$ are excluded from the real-space sum. The $\bk=\bm 0$ term
+is omitted, which for the dipolar sums corresponds to conducting
+(``tin-foil'') boundary conditions at infinity.
+
+\subsection{Hydrodynamic interactions (Beenakker 1986)}
+\label{sec:ewaldHI}
+The periodic Rotne--Prager mobility is split as
+\begin{equation}
+  \bu_i = \bM^{\mathrm{self}}\cdot\bF_i
+  + \sum_{\bm n}\sum_{j}{}^{'}\,\bM^{(1)}(\br_{ij}+\bm n)\cdot\bF_j
+  + \frac{1}{V}\sum_{\bk\neq\bm0}\sum_{j=1}^{N}\bM^{(2)}(\bk)\cos(\bk\cdot\br_{ij})\cdot\bF_j ,
+  \label{eq:beenakker}
+\end{equation}
+where the prime excludes $j=i$ in the central cell, and
+\begin{align}
+  \bM^{\mathrm{self}} &= \Big(1-\frac{6\xi}{\sqrt\pi}+\frac{40\xi^{3}}{3\sqrt\pi}\Big)\bI,\\
+  \bM^{(1)}(\br) &= A(r)\,\bI + B(r)\,\hr\hr,\\
+  A(r) &= \Big(\frac{3}{4r}+\frac{1}{2r^{3}}\Big)\erfc(\xi r)
+  + \frac{e^{-\xi^{2}r^{2}}}{\sqrt\pi}\Big(4\xi^{7}r^{4}+3\xi^{3}r^{2}-20\xi^{5}r^{2}-\tfrac92\xi+14\xi^{3}+\frac{\xi}{r^{2}}\Big),\\
+  B(r) &= \Big(\frac{3}{4r}-\frac{3}{2r^{3}}\Big)\erfc(\xi r)
+  + \frac{e^{-\xi^{2}r^{2}}}{\sqrt\pi}\Big(-4\xi^{7}r^{4}-3\xi^{3}r^{2}+16\xi^{5}r^{2}+\tfrac32\xi-2\xi^{3}-\frac{3\xi}{r^{2}}\Big),\\
+  \frac{1}{V}\bM^{(2)}(\bk) &= \frac{6\pi}{V}\Big(1-\frac{k^{2}}{3}\Big)
+  \Big(1+\frac{k^{2}}{4\xi^{2}}+\frac{k^{4}}{8\xi^{4}}\Big)\frac{e^{-k^{2}/4\xi^{2}}}{k^{2}}\,
+  (\bI-\hk\hk).
+\end{align}
+Equation~\eqref{eq:beenakker} is the Beenakker form, which the tables
+reproduce. The current kernel departs from it in the reciprocal term; see
+item~\ref{sec:issueHI} of \S\ref{sec:issues}.
+
+\subsection{Dipolar torques and forces}
+\label{sec:ewaldmag}
+With $\Lambda_T$ and $\Lambda_F$ from Eq.~\eqref{eq:prefactors}, and
+$\br=\br_{ij}+\bm n$ not normalized in the real-space sums,
+\begin{align}
+  \bT_i^{\mathrm{dip}} &= \Lambda_T\sum_{\bm n}\sum_j{}^{'}\Big[-(\bd_i\times\bd_j)\,\mathcal{B}(r)
+    + (\bd_j\!\cdot\!\br)(\bd_i\times\br)\,\mathcal{C}(r)\Big]
+  \nonumber\\
+  &\quad + \Lambda_T\sum_{\bk\ne\bm0}\sum_{j=1}^{N} G(k)\,(\bd_i\times\bk)(\bd_j\!\cdot\!\bk)\cos(\bk\cdot\br_{ij}),
+  \label{eq:ewT}\\
+  \bF_i^{\mathrm{dip}} &= \frac{\Lambda_F}{3}\sum_{\bm n}\sum_j{}^{'}\Big[
+     \big((\bd_i\!\cdot\!\bd_j)\br+(\bd_i\!\cdot\!\br)\bd_j+(\bd_j\!\cdot\!\br)\bd_i\big)\mathcal{C}(r)
+     -(\bd_i\!\cdot\!\br)(\bd_j\!\cdot\!\br)\,\br\,\mathcal{D}(r)\Big] \nonumber\\
+  &\quad - \frac{\Lambda_F}{3}\sum_{\bk\ne\bm0}\sum_{j=1}^{N} G(k)\,(\bd_i\!\cdot\!\bk)(\bd_j\!\cdot\!\bk)\,\bk\,\sin(\bk\cdot\br_{ij}),
+  \label{eq:ewF}
+\end{align}
+with the screened radial functions ($x=\xi r$)
+\begin{align}
+  \mathcal{B}(r) &= \frac{1}{r^{3}}\Big[\erfc x + \frac{2x}{\sqrt\pi}e^{-x^{2}}\Big],\\
+  \mathcal{C}(r) &= \frac{1}{r^{5}}\Big[3\erfc x + \frac{2x}{\sqrt\pi}(3+2x^{2})e^{-x^{2}}\Big],\\
+  \mathcal{D}(r) &= \frac{1}{r^{7}}\Big[15\erfc x + \frac{2x}{\sqrt\pi}(15+10x^{2}+4x^{4})e^{-x^{2}}\Big],\\
+  G(k) &= -\frac{4\pi}{V}\,\frac{e^{-k^{2}/4\xi^{2}}}{k^{2}} .
+\end{align}
+For $\xi\to0$, $\mathcal B\to r^{-3}$, $\mathcal C\to3r^{-5}$ and
+$\mathcal D\to15r^{-7}$, and Eqs.~\eqref{eq:ewT}--\eqref{eq:ewF} reduce to the
+pair laws \eqref{eq:fdip}--\eqref{eq:tdip}. The self term $j=i$ in the
+reciprocal torque sum is the interaction with the particle's own images. The
+corresponding self-energy correction, $\propto\bd_i$, exerts no torque. The
+sums are independent of $\xi$ to about $10^{-4}$ and agree with an independent
+Python implementation (\code{tests/unit/test\_prefactors.f90}).
+
+\subsection{Lees--Edwards offset}
+\label{sec:LE}
+Under shear the real-space image of cell $(n_x,n_y,n_z)$ is translated by
+\begin{equation}
+  \bm{T}=\big(n_xL,\ n_yL + n_z\,k\,\dot\gamma\,\Delta t,\ n_zH\big),
+\end{equation}
+where $k$ is the step index, so that $k\dot\gamma\Delta t$ is the accumulated
+strain for a steady shear. The reciprocal lattice is not deformed.
+
+%======================================================================
+\section{Numerical integration}
+%======================================================================
+
+\begin{table}[h]
+\centering
+\caption{Integration schemes.}
+\label{tab:schemes}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Equation & Scheme \\
+\midrule
+Positions & explicit Euler (Euler--Maruyama), $\bx^{n+1}=\bx^{n}+\Delta t\,\bu^{n}$, followed by periodic wrapping into $[0,L)^2\times[0,H)$ \\
+Inertial velocity \eqref{eq:T2} & classical RK4 with $\bF$ frozen over the step \\
+Angular velocity \eqref{eq:rot} & exact exponential integrator with $\bT$ frozen: $\bom^{n+1}=e^{-\Delta t/\mathrm{St}_r}\bom^{n}+(1-e^{-\Delta t/\mathrm{St}_r})\bT^{n}$ \\
+Dipoles \eqref{eq:dip} & explicit Euler applied component by component in place (Gauss--Seidel order $x,y,z$), followed by renormalization $|\bd_i|=1$ \\
+Duffing signal & four-stage scheme of Runge--Kutta type, pre-tabulated \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{algorithm}[h]
+\caption{One time step $t_n\to t_{n+1}$ of \code{main}.}
+\label{alg:step}
+\begin{algorithmic}[1]
+\State update $\dot\gamma(t_n)$ (oscillatory shear)
+\State $\bF^{\mathrm B},\bT^{\mathrm B}$ \Comment{if Brownian}
+\State $\bF^{\mathrm g}$; \ $\bF^{\mathrm{rep}},\bF^{\mathrm{cont}}$
+\State $\bF^{\mathrm{dip}}$ by the direct path \Comment{if magnetic and not periodic forces}
+\State $\bF_i\gets\sum_{\text{slots}}$ (Eq.~\ref{eq:Fsum})
+\State Ewald: $\bu=\bM\cdot\bF$ (if HI); $\bF^{\mathrm{dip}}$, $\bT^{\mathrm{dip}}$ (if periodic) at $(\bx^n,\bd^n)$
+\State if no HI: $\bu=\bF$ (T1) or RK4 of (T2)
+\State $\bu\gets\bu+\dot\gamma z\hat{\bm y}$; remove mean velocity (fluctuation mode)
+\State $\bx^{n+1}=\bx^{n}+\Delta t\,\bu$; periodic wrapping; output
+\If{torque equation}
+  \State $\bT^{\mathrm{dip}}$ by the direct path at $(\bx^{n+1},\bd^{n})$ \Comment{if not periodic torques}
+  \State $\bT^{\mathrm{ext}}(t_n)$; \ $\bT\gets\sum_{\text{slots}}$
+  \State $\bom^{n+1}$ (exponential integrator); $\bom_x\gets\bom_x-\dot\gamma/2$
+  \State $\bd^{n+1}$; renormalize; nematic tensor, magnetization
+\EndIf
+\State diagnostics (contacts, $g(r)$, per-realization magnetization)
+\end{algorithmic}
+\end{algorithm}
+
+Note that the periodic dipolar force computed in line~6 enters $\bF$ only at
+the next step, because the sum of line~5 precedes it.
+
+%======================================================================
+\section{Initial conditions and particle sizes}
+%======================================================================
+
+\subsection{Positions and dipoles}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Random} (default): uniform positions in the box. Overlaps
+($r<2.01$, without minimum image) are removed by random kicks of length $0.25$,
+in a single pass over the pairs, with at most 200 kicks per pair.
+\item \textbf{Ordered}: simple cubic arrangement of $N^{1/3}$ particles per side.
+\item \textbf{Spherical aggregate}: particles uniformly inside a sphere of
+radius $R=(N/\phi)^{1/3}$ centred at $(L/2,L/2,H-2R)$, in a box $L=H=100R$.
+\item \textbf{Dipoles}: random isotropic (normalized cube vectors) or aligned
+along $\hat{\bm y}$ (\code{ORDERED DIPOLES}).
+\item \textbf{Velocities}: $\bu_i(0)=-\hat{\bm z}$.
+\item \textbf{Continuation}: positions, dipoles, diameters and velocities are
+read from the files of a previous run at iteration \code{CONTINUE FROM
+ITERACTION NUMBER}.
+\end{itemize}
+
+\subsection{Polydispersity}
+\label{sec:poly}
+With \code{MONO (F) OR POLIDISPERSITY (T)} true, diameters $D_i$ (units of $a$)
+are drawn uniformly in $[1.5,2.5]$, and $\beta_i=D_i/D_1$ is the ratio to the
+diameter of the first particle of the realization. $D_i$ enters the contact
+distance, and $\beta_i$ enters gravity (Eq.~\ref{eq:grav}) and the Brownian
+amplitudes (Eq.~\ref{eq:brown}). The mobilities, the RPY tensor and the
+dipolar moments are those of equal spheres (\S\ref{sec:issues}).
+
+%======================================================================
+\section{Map of physical paths}
+%======================================================================
+
+Table~\ref{tab:paths} summarizes how the logical flags select the equations.
+
+\begin{longtable}{@{}p{0.36\textwidth}p{0.60\textwidth}@{}}
+\caption{Configuration flags and the formulation they activate.}\label{tab:paths}\\
+\toprule
+Flag(s) & Activated formulation \\
+\midrule
+\endfirsthead
+\toprule
+Flag(s) & Activated formulation \\
+\midrule
+\endhead
+\code{BROWNIAN MOTION} & Eq.~\eqref{eq:brown}; amplitude $\propto(\Pes)^{-1/2}$ \\
+\code{SEDIMENTATION} & Eq.~\eqref{eq:grav}; $t_{\mathrm{ref}}=a/U_s$, $\Pes=\mathrm{Pe}$ \\
+\code{TURN ON SHEAR RATE} & $\bu^\infty$, $\tfrac12\nabla\times\bu^\infty$, Lees--Edwards; $t_{\mathrm{ref}}=1/\dot\gamma$, $\Pes=\mathrm{Pe}$ \\
+neither of the two above & $t_{\mathrm{ref}}=a^2/D$, $\Pes=1$ \\
+\code{ACCOUNT HYDRODYNAMIC INTERACTIONS} & (T3), Eq.~\eqref{eq:beenakker}; inertia ignored \\
+\code{PARTICLE INERTIA} (no HI) & (T2) with $\mathrm{St}$ \\
+neither HI nor inertia & (T1) \\
+\code{MAGNETIC PARTICLES} & dipolar forces (direct or Ewald); dipolar torques if rotation is solved \\
+\code{PERIODIC MAGNETIC FORCES} & Eq.~\eqref{eq:ewF}, otherwise Eq.~\eqref{eq:fdip} with minimum image \\
+\code{PERIODIC MAGNETIC TORQUES} & Eq.~\eqref{eq:ewT}, otherwise Eq.~\eqref{eq:tdip} with minimum image \\
+\code{SOLVE TORQUE EQUATION} & Eqs.~\eqref{eq:rot}--\eqref{eq:dip}; without it the dipoles stay frozen \\
+\code{APPLY AN EXTERNAL MAGNETIC FIELD} & Eq.~\eqref{eq:text}, Table~\ref{tab:field}; magnetization output \\
+\code{MIX MAGNETIC AND NON MAGNETIC} & first $\lfloor fN\rfloor$ particles non-magnetic and non-rotating \\
+\code{FLUCTUATION MODE} & mean velocity subtracted per realization \\
+\code{STATIC (T) OR DYNAMIC (F)} & static: only two time steps (configuration sampling) \\
+any periodic option & Ewald setup, $\xi=\sqrt\pi/V^{1/3}$ \\
+\bottomrule
+\end{longtable}
+
+%======================================================================
+\section{Computed quantities}
+%======================================================================
+
+\begin{description}[leftmargin=0pt]
+\item[Magnetization.] $\bm{M}(t)=\langle\bd\rangle=(NN_r)^{-1}\sum_{j,i}\bd_i^{(j)}$
+(units of the saturation magnetization $M_d=n m$), written with the field
+direction. The per-realization values are written separately, for standard
+errors.
+\item[Nematic order.] For each realization
+$\mathbf{Q}=N^{-1}\sum_i(\tfrac32\bd_i\bd_i-\tfrac12\bI)$; $S$ is its largest
+eigenvalue (Jacobi method) and $\bm n$ the director. The output contains the
+mean and standard deviation of $S$ over realizations, $\bm n$, and
+$|\bm n\cdot\hh|$.
+\item[Collective orientational relaxation.] From the stationary window (last
+30\% of the samples), with phase-binned subtraction of the periodic mean
+$\bar{\mathbf Q}(\varphi)$ under periodic forcing,
+\begin{equation}
+  C_Q(\tau)=\frac{\sum_j\langle\delta\mathbf Q_j(t+\tau):\delta\mathbf Q_j(t)\rangle_t}
+               {\sum_j\langle\delta\mathbf Q_j(t):\delta\mathbf Q_j(t)\rangle_t},
+  \qquad
+  \tau_M^{\mathrm{dyn}}=\int_0^{\tau_0}C_Q(\tau)\,d\tau,
+\end{equation}
+where $\tau_0$ is the first zero crossing, located by linear interpolation. The
+dynamic magnetic Deborah number is $\mathrm{De}=\omega_1\tau_M^{\mathrm{dyn}}$.
+\item[Velocity statistics.] Mean velocity per realization and ensemble, the
+velocity-fluctuation covariance tensor, and the normalized fluctuation
+autocorrelation $R_\alpha(\tau)$ averaged over time origins and realizations.
+Its running integral $\int_0^\tau R_\alpha$ is a correlation time; multiplied by
+the variance it gives the hydrodynamic dispersion coefficient.
+\item[Structure diagnostics.] Overlap fraction, minimum gap and mean overlap
+depth; pair distribution $g(r)$ accumulated over the last 30\% of the run;
+local volume-fraction maps on a $10^{3}$ grid.
+\end{description}
+
+%======================================================================
+\section{Implementation remarks and open issues}
+\label{sec:issues}
+%======================================================================
+
+The items below describe features of the current implementation that depart
+from the ideal formulation above. Item~1 was verified numerically; the other
+items follow from reading the code and are listed so that their relevance can
+be judged case by case.
+
+\begin{enumerate}[leftmargin=*,label=\textbf{\arabic*.},ref=\arabic*]
+
+\item \label{sec:issueHI}\textbf{Reciprocal hydrodynamic sum (verified).} The kernel
+multiplies $\bM^{(2)}(\bk)\cdot\bF_j$ by $\hk\cdot\hr_{ij}$ instead of
+$\cos(\bk\cdot\br_{ij})$. The cosine is computed but not used. As a
+consequence, the self term $j=i$ of the reciprocal sum vanishes, because
+$\hr_{ii}=\bm0$. This form predates the 2025 reorganization of the repository.
+A test with $N=20$ random particles and random forces gives the following:
+\begin{itemize}
+\item with the current kernel, the velocities change by up to 32\% when $\xi$
+varies between $0.7\xi_0$ and $\xi_0$;
+\item with $\cos(\bk\cdot\br_{ij})$, the variation falls to
+$5\times10^{-3}$ at $0.7\xi_0$ and $2\times10^{-4}$ at $0.85\xi_0$.
+\end{itemize}
+For simple cubic arrays both versions coincide exactly, which is why the
+comparison with Hasimoto did not reveal the problem. For random suspensions
+($N=125$, four configurations), the mean settling velocity is:
+
+\medskip
+\begin{center}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+$\phi$ & current & with $\cos(\bk\cdot\br)$ & Batchelor $1-6.55\phi$ \\
+\midrule
+0.01 & 0.816 & 0.883 & 0.935 \\
+0.05 & 0.580 & 0.677 & 0.673 \\
+0.10 & 0.455 & 0.504 & 0.345 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\medskip
+
+At these $\phi$ the current kernel underestimates the settling velocity by
+10--15\%. Batchelor's result is a dilute, infinite-system limit and includes
+near-field lubrication, so it is given for orientation only.
+
+\item \textbf{Brownian motion with hydrodynamic interactions.} In path (T3) the
+Brownian force is multiplied by $\bM$. The resulting displacement covariance is
+$\propto\bM\cdot\bM$, whereas the fluctuation--dissipation theorem requires it
+to be $\propto\bM$. A consistent scheme would draw
+$\bm{B}\cdot\bm{\Psi}$ with $\bm B\bm B^{T}=\bM$, for example by Cholesky or a
+Chebyshev/Lanczos factorization. For the RPY tensor $\nabla\cdot\bM=0$, so no
+drift correction is needed.
+
+\item \textbf{Rotational relaxation always active.} Equation~\eqref{eq:rot} is
+integrated with $\mathrm{St}_r=0.1$, independently of \code{PARTICLE INERTIA}.
+For $\Delta t=0.01$, the angular velocity therefore lags the torque by
+$\mathrm{St}_r=10\Delta t$. Rotational Brownian noise is filtered at short
+times, while the long-time rotational diffusivity is preserved.
+
+\item \textbf{Shear vorticity accumulated in $\bom$.} After the update of
+$\bom$, the shear contribution $-\dot\gamma/2$ is subtracted from the stored
+value. That value then feeds the relaxation of the next step. The stationary
+value is therefore $-\dot\gamma/[2(1-e^{-\Delta t/\mathrm{St}_r})]$, about
+$10.5$ times $-\dot\gamma/2$ for $\Delta t=0.01$. A consistent form relaxes
+towards $\bT+\tfrac12\nabla\times\bu^\infty$. The same accumulation happens
+in path (T2) with shear: $\dot\gamma z$ is added to the persistent velocity
+each step.
+
+\item \textbf{Polydispersity.} $\beta_i$ is defined relative to a randomly
+sized reference particle. With unit mobility, the settling velocity scales as
+$\beta^{3}$ instead of $\beta^{2}$, and the Brownian displacement amplitude as
+$\beta^{-2}$ instead of $\beta^{-1/2}$. Hydrodynamic and dipolar interactions
+assume equal radii.
+
+\item \textbf{Lagged periodic dipolar forces.} The Ewald dipolar force enters
+the velocity one step late (Algorithm~\ref{alg:step}). This is an $O(\Delta t)$
+error, of the same order as the Euler scheme. The direct dipolar torques use
+$\bx^{n+1}$, whereas the Ewald torques use $\bx^{n}$.
+
+\item \textbf{Lees--Edwards.} The offset uses $k\,\dot\gamma(t_k)\,\Delta t$ instead of the
+accumulated strain $\int_0^t\dot\gamma\,dt'$, which matters for oscillatory
+shear. It is not reduced modulo $L$, and the reciprocal lattice is not sheared.
+
+\item \textbf{Field frequency ramp.} The ramp uses
+$\Omega_m=\omega_1+m(\omega_{\max}-\omega_1)$, without the factor $1/n_f$ used
+in the shear ramp. The interval $t_{\mathrm{sim}}/n_f$ is defined only in the
+oscillatory-field branch. The shear ramp alone therefore uses an undefined
+interval.
+
+\item \textbf{Duffing integration.} The stages for $h$ use $\dot h$-only
+increments and keep $h$ fixed in the force stages. The scheme is therefore not
+fourth-order accurate.
+
+\item \textbf{Initial overlap removal} is a single sequential pass without
+minimum image. Residual overlaps are later resolved by the Hertz force and are
+monitored in \code{contacts.plt}.
+
+\item \textbf{Structure factor.} The flag \code{CALCULATE THE STRUCTURE FACTOR}
+only creates the output file; no structure factor is computed.
+
+\end{enumerate}
+
+%======================================================================
+\appendix
+\section{Correspondence between symbols and code variables}
+\small
+%======================================================================
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Symbol & Variable & Module \\
+\midrule
+$\bx_i,\ \bu_i,\ \bom_i,\ \bd_i$ & \code{X, U, W, Di (rea,N,3)} & \code{variables} \\
+force/torque ledgers & \code{FORCAS, TORQUES}; totals \code{FT, Tt} & \code{forces}, \code{magnetic} \\
+$\lambda,\ \alpha$ & \code{alpha2, alpha} & \code{input} \\
+$\Lambda_F,\ \Lambda_T$ & \code{lambda\_force, lambda\_torque} & \code{magnetic} (\code{dipolar\_prefactors}) \\
+$\mathrm{St},\ \mathrm{St}_r,\ \mathrm{Pe}$ & \code{St, Str, Pe} & \code{input}, \code{main} \\
+$\xi$ & \code{qsi} & \code{main} \\
+$A,B$; $\bM^{(2)}$ & \code{cof1, cof2}; \code{cof3} & \code{ewald\_tables} \\
+$\mathcal B,\ \mathcal C,\ \mathcal D$; $G$ & \code{cof4, cof5, cof6}; \code{cof7}, $-$\code{cof8} & \code{ewald\_tables} \\
+real/reciprocal lattices & \code{ILF (125)}, \code{ILR (27)} & \code{ewald\_tables} \\
+$D_i,\ \beta_i$ & \code{DIAM, beta} & \code{setup} \\
+$\mathbf Q$, $S$, $C_Q$, $\tau_M^{\mathrm{dyn}}$ & \code{Qrea, Smean}; \code{nematic\_autocorrelation} & \code{analysis}, \code{statistics} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{References}
+\begin{itemize}[leftmargin=*,label={}]
+\item C.~W.~J. Beenakker, Ewald sum of the Rotne--Prager tensor, \emph{J. Chem. Phys.} \textbf{85}, 1581 (1986).
+\item G.~K. Batchelor, Sedimentation in a dilute dispersion of spheres, \emph{J. Fluid Mech.} \textbf{52}, 245 (1972).
+\item H.~Hasimoto, On the periodic fundamental solutions of the Stokes equations, \emph{J. Fluid Mech.} \textbf{5}, 317 (1959).
+\item A.~O. Ivanov and O.~B. Kuznetsova, Magnetic properties of dense ferrofluids, \emph{Phys. Rev. E} \textbf{64}, 041405 (2001).
+\item R.~G. Gontijo and F.~R. Cunha, Dynamic numerical simulations of magnetically interacting suspensions in creeping flow, \emph{Powder Technol.} \textbf{279}, 146 (2015).
+\item S.~W. de Leeuw, J.~W. Perram and E.~R. Smith, Simulation of electrostatic systems in periodic boundary conditions, \emph{Proc. R. Soc. Lond. A} \textbf{373}, 27 (1980).
+\end{itemize}
+
+\end{document}
