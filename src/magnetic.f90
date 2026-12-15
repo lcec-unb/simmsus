@@ -9,6 +9,7 @@
 module magnetic_module
 use variables
 use iso_fortran_env, only: error_unit
+implicit none
 contains
 
 
@@ -46,6 +47,7 @@ contains
 subroutine field_excitations
   implicit none
   integer  k
+  real     k1, k2, k3, k4, g1, g2, g3, g4
 510 FORMAT(F30.4,F30.4,F30.4)
 
   if (duffing) then

@@ -9,6 +9,7 @@
 module brownian_module
 use variables
 use iso_fortran_env, only: error_unit
+implicit none
 contains
 
 

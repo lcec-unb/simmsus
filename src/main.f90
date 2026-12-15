@@ -23,6 +23,7 @@ subroutine main
   integer :: i, j, q, k                   
   integer :: nsplit                    
   real    :: erromag                   
+  real    :: modulodipolo
   real    :: applied_field(3)
   ! Pre-calibrated numerical variables
   nb        = 125         ! number of phiscal cells for periodic interactions

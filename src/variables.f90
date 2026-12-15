@@ -4,10 +4,9 @@ implicit none
 
 
 ! INTEGERS (NON ALLOCATABLE)
-integer N, razao,iter,posicao_campo
-integer nb,nbr,npast,rea, nnr
-integer inteiro, inteiro2
-integer n2,auxiliar_continua,DeAllocateStatus
+integer N, razao, iter, posicao_campo
+integer nb, nbr, npast, rea, nnr
+integer n2, auxiliar_continua, DeAllocateStatus
 integer nfreq, contfreqinteiro1, contfreqinteiro2, multiplofreq
 ! Seed of the random number generator (0 = system clock), optional input
 integer :: rng_seed = 0
@@ -17,27 +16,22 @@ real, parameter :: pi = acos(-1.0)
 ! Offset added to every file unit derived from rea, so that no output
 ! file is connected to the preconnected units 0, 5 and 6 (stderr/stdin/stdout)
 integer, parameter :: uoff = 1000
-real razao2
-real lambda, kreal, aux_real, bifmax
-real derivada1, derivada2, derivada3, intervalo
-real modulodipolo,kr2,dt,percentual,qsi, modk, kr
-real rij(3), freqmax,C1, C2, C3, C4, k_real
-real l,h,phi,nr1, nr2, nr3, Pe, Per, ragreg
-real r, alpha2,alpha,xcentro, ycentro, zcentro
-real xmin, xmax, ymin, ymax, zmin, zmax
-real modrij, modrand,auxcont, freq, shearratei
-real termo1,termo2,termo3,termo4,termo5,eps
-real tempo,dist,difusao
-real reale, reale2, Str, freqcampo, freqbeat
+real lambda, bifmax, aux_real, k_real
+real intervalo
+real dt, percentual, qsi
+real freqmax, C1, C2, C3, C4
+real l, h, phi, Pe, Per, ragreg
+real alpha2, alpha
+real freq, shearratei
+real tempo
+real Str, freqcampo, freqbeat
 real n3, shearrate, St
-real UMEDIA(3),SIGMA(3), konda(3), knormal(3)
-real k1,k2,k3,k4,g1,g2,g3,g4
 real ILF(125,3), ILR(27,3)
 real cof1(2,10000), cof2(2,10000)
 real cof3(2,10000), cof4(2,10000)
 real cof5(2,10000), cof6(2,10000)
 real cof7(2,10000), cof8(2,10000)
-real Smean , Sstd, ndir(3)
+real Smean, Sstd, ndir(3)
 real :: nH
 
 
@@ -45,11 +39,9 @@ real :: nH
 real, allocatable :: gpvetor(:)
 real, allocatable :: campo(:)
 real, allocatable :: y(:)
-real, allocatable :: trap(:)
 real, allocatable :: Di(:,:,:)
 real, allocatable :: centro_massa(:,:)
-real, allocatable :: aux1(:,:),aux2(:,:),aux3(:,:), aux4(:,:)
-real, allocatable :: contribuicoes(:,:)
+real, allocatable :: aux1(:,:), aux2(:,:), aux3(:,:), aux4(:,:)
 real, allocatable :: FORCAS(:,:,:,:)
 real, allocatable :: TORQUES(:,:,:,:)
 real, allocatable :: FT(:,:,:)
@@ -76,18 +68,12 @@ real, allocatable :: dif(:,:)
 real, allocatable :: velmedia(:,:,:)
 real, allocatable :: vmedia(:,:)
 real, allocatable :: errovmedia(:,:)
-real, allocatable :: fmedia(:,:)
-real, allocatable :: errofmedia(:,:)
-real, allocatable :: flut_tempo(:,:)
 real, allocatable :: usistema(:,:)
 real, allocatable :: DIAM(:,:)
-real, allocatable :: auxflut(:,:,:)
 real, allocatable :: diarand(:)
 real, allocatable :: magtempo(:,:)
 real, allocatable :: Qrea(:,:)
 real, allocatable :: beta(:,:)
-real, allocatable :: difusaoaux(:,:)
-real, allocatable :: S_rea(:)
 
 ! LOGICAL
 logical beating,posicao,fator,velocidade,estatistica, dipolo_ordenado

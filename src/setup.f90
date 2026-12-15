@@ -10,6 +10,7 @@ module setup_module
 use variables
 use iso_fortran_env, only: error_unit
 use brownian_module
+implicit none
 contains
 
 !*************************************************!
@@ -27,9 +28,6 @@ subroutine allocatevariables
     if (allocated(gpvetor)) deallocate(gpvetor, stat=istat)
     allocate(gpvetor(npast), stat=istat); if (istat/=0) goto 900
   end if
-
-  if (allocated(trap)) deallocate(trap, stat=istat)
-  allocate(trap(npast), stat=istat); if (istat/=0) goto 900
 
   if (allocated(X)) deallocate(X, stat=istat)
   allocate(X(rea,N,3), stat=istat); if (istat/=0) goto 900
@@ -112,14 +110,11 @@ subroutine allocatevariables
   if (allocated(y)) deallocate(y, stat=istat)
   allocate(y(npast), stat=istat); if (istat/=0) goto 900
 
-  if (allocated(S_rea)) deallocate(S_rea, stat=istat)
-  allocate(S_rea(rea), stat=istat); if (istat/=0) goto 900
 
   ! allocate does not initialize memory: every array starts from zero.
   ! Without this, W (used by resomega through its previous value) and the
   ! torque slots never written in a given run start with garbage.
   if (bifshear) gpvetor = 0.0
-  trap = 0.0
   X = 0.0;  U = 0.0;  W = 0.0
   FORCAS = 0.0;  TORQUES = 0.0
   FT = 0.0;  Tt = 0.0;  Di = 0.0
@@ -132,7 +127,7 @@ subroutine allocatevariables
   tempototal = 0.0
   if (agregado_inicial) centro_massa = 0.0
   DIAM = 0.0;  beta = 0.0;  diarand = 0.0
-  campo = 0.0;  y = 0.0;  S_rea = 0.0
+  campo = 0.0;  y = 0.0
 
   return
 
@@ -187,6 +182,7 @@ end subroutine particle_distribution
 
 subroutine box_size
 implicit none
+real :: razao2
 
 if(agregado_inicial) then
 
@@ -344,6 +340,8 @@ subroutine initial_condition
   
   ! local variables
   integer :: auxiliar1, loop, loop2
+  integer :: inteiro, inteiro2
+  real    :: xcentro, ycentro, zcentro, xmin, xmax, ymin, ymax, zmin, zmax
   integer :: i, j, k
   integer :: a, b, c
   integer, parameter :: MAX_KICKS = 200
