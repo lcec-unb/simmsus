@@ -48,6 +48,7 @@ The validated OpenACC implementation preserves the physical behavior of the Open
   - [OpenMP Strategy](#openmp-strategy)
   - [OpenACC Strategy](#openacc-strategy)
 - [Validation](#validation)
+- [Tests](#tests)
 - [HPC Benchmarks](#hpc-benchmarks)
   - [OpenMP Benchmark](#openmp-benchmark)
   - [OpenACC Benchmark](#openacc-benchmark)
@@ -80,13 +81,29 @@ The repository is organized as follows:
 ```text
 .
 ├── src/
-│   ├── simmsus.f90
-│   ├── input.f90
-│   ├── main.f90
-│   ├── subroutines.f90
-│   ├── periodic_interactions.f90
-│   ├── statistics.f90
-│   └── variables.f90
+│   ├── simmsus.f90                 main program
+│   ├── variables.f90               global state, force/torque ledger slots
+│   ├── input.f90                   reading of simconfig.dat
+│   ├── main.f90                    time loop
+│   ├── subroutines.f90             umbrella module (uses the modules below)
+│   ├── setup.f90                   allocation, box, initial conditions
+│   ├── ewald_tables.f90            Green function tables, periodic lattices
+│   ├── forces.f90                  short-range, gravity, direct dipolar forces
+│   ├── magnetic.f90                applied field, magnetic torques
+│   ├── brownian.f90                Brownian forces/torques, random numbers
+│   ├── integrators.f90             time integration, periodic boundary
+│   ├── io_output.f90               output files
+│   ├── analysis.f90                magnetization, nematic order, eigenvalues
+│   ├── diagnostics.f90             contacts, g(r), per-realization magnetization
+│   ├── periodic_interactions.f90   Ewald sums (serial / OpenMP / OpenACC)
+│   └── statistics.f90              statistical post-processing
+│
+├── tests/
+│   ├── unit/                       unit tests of single routines
+│   ├── regression/                 short seeded runs vs reference outputs
+│   └── ablation/                   effect of each physics fix on mean properties
+│
+├── campaigns/                      production parameter sweeps
 │
 ├── validation/
 │   ├── dipolar_interactions/
@@ -206,7 +223,20 @@ This file defines, among several other options:
 - external magnetic field;
 - shear flow;
 - statistical post-processing options;
-- execution paradigm, such as serial, OpenMP, or OpenACC.
+- execution paradigm, such as serial, OpenMP, or OpenACC;
+- optionally, the seed of the random number generator.
+
+The seed is given by an optional last entry of `simconfig.dat`:
+
+```text
+- RANDOM NUMBER GENERATOR
+
+ RANDOM SEED (0 = SYSTEM CLOCK).........: 00000
+```
+
+With a positive seed the run is exactly reproducible; with 0 (or without this entry, as in older `simconfig.dat` files) the generator is seeded from the clock.
+
+Besides the classical outputs, every run writes the diagnostic files `magnetization_realizations.plt` (magnetization of each realization, for error bars among independent realizations), `contacts.plt` (fraction of overlapping pairs, minimum gap, mean overlap) and `pair_distribution.plt` (g(r) over the last 30% of the run).
 
 ---
 
@@ -238,9 +268,24 @@ The main loop includes:
 5. angular velocity solution;
 6. dipole orientation update.
 
-## `subroutines.f90`
+## `subroutines.f90` and the thematic modules
 
-Contains the general-purpose physical and numerical routines used by SIMMSUS. Historically, this module contained most of the computational logic. Long-range periodic interactions have now been moved to the dedicated `periodic_interactions.f90` module.
+The general-purpose physical and numerical routines are grouped by subject in the modules below. `subroutines.f90` is an umbrella module that uses all of them, so `use subroutines` gives access to every routine.
+
+| File | Module | Routines |
+|---|---|---|
+| `setup.f90` | `setup_module` | allocation, particle sizes, box size, initial positions and dipoles |
+| `ewald_tables.f90` | `ewald_tables_module` | Green function tables, periodic lattices, interpolation |
+| `forces.f90` | `forces_module` | repulsion and contact, gravity, direct dipolar force, `sum_forces` |
+| `magnetic.f90` | `magnetic_module` | field excitations, dipolar and applied-field torques, `sum_torques` |
+| `brownian.f90` | `brownian_module` | Brownian forces and torques, random number generator |
+| `integrators.f90` | `integrators_module` | velocities, positions, angular velocities, dipoles, periodic boundary |
+| `io_output.f90` | `io_output_module` | output files and their units (`define_units`) |
+| `analysis.f90` | `analysis_module` | magnetization, nematic order, eigenvalues, time scales |
+
+## `diagnostics.f90`
+
+Read-only diagnostics written during the run (magnetization of each realization, contacts between particles, pair distribution function).
 
 ## `periodic_interactions.f90`
 
@@ -262,6 +307,10 @@ Performs statistical post-processing when enabled in `simconfig.dat`. This inclu
 ## `variables.f90`
 
 Defines the global variables used throughout SIMMSUS. It also contains OpenACC `declare create` directives for variables that must be available on the device during GPU execution.
+
+Forces and torques are kept in a ledger with one slot per physical mechanism, `FORCAS(slot,rea,N,3)` and `TORQUES(slot,rea,N,3)`, with named slots (`F_REPULSION`, `F_CONTACT`, `F_GRAVITY`, `F_DIPOLAR`, `F_EXTERNAL`, `F_BROWNIAN`; `T_DIPOLAR`, `T_EXTERNAL`, `T_BROWNIAN`). The total force and torque on each particle are computed by `sum_forces` and `sum_torques`; a new mechanism enters as a new slot.
+
+`main.f90`, `input.f90` and `statistics.f90` contain the modules `main_module`, `input_module` and `statistics_module`.
 
 ---
 
@@ -348,6 +397,21 @@ The OpenACC implementation was validated against the OpenMP implementation for t
 
 ---
 
+# Tests
+
+```bash
+cd src
+make test          # unit tests + regression
+make unit-tests    # only the unit tests
+make regression    # only the regression
+```
+
+- `tests/unit/`: small programs that call a single SIMMSUS routine on a known configuration (periodic boundary, repulsion/contact, minimum image of the dipolar interactions, random number generator, consistency of the dipolar prefactors between the direct and the Ewald paths).
+- `tests/regression/`: three short runs with a fixed seed (Brownian + dipolar Ewald torques, sedimentation + hydrodynamic interactions, rotating field + hydrodynamic interactions) compared with stored reference outputs. Byte-identical comparison by default; `run_regression.sh --tol <rel>` compares within a tolerance (OpenACC builds). `--update` regenerates the references after a deliberate change of the physics.
+- `tests/ablation/`: campaign measuring the effect of each physics correction on mean properties of the suspension (see its README).
+
+---
+
 # HPC Benchmarks
 
 Performance benchmarks are organized under:
@@ -425,7 +489,7 @@ The periodic calculation workflow includes:
 
 SIMMSUS includes Brownian effects through random forcing and random torques. Brownian motion is essential for magnetic suspensions at the microscale and is required for recovering equilibrium magnetization behavior consistent with Langevin theory in dilute conditions.
 
-Random numbers are generated through a custom routine historically validated against Brownian diffusion benchmarks, including mean-square displacement behavior.
+Random numbers are generated by the compiler intrinsic generator, seeded once at the first call (from the optional `RANDOM SEED` entry of `simconfig.dat` or from the clock). The Brownian force and torque on each particle have a random unit direction and the magnitude prescribed by the fluctuation-dissipation balance.
 
 ## Forces and Torques
 
