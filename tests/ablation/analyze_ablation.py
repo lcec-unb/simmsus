@@ -178,13 +178,15 @@ def main():
         with open(name, 'w') as f:
             for b in STAGES:
                 f.write(f'# {b}\n')
-                for c in cases:
-                    if not c.startswith(prefix):
-                        continue
+                members = [c for c in cases if c.startswith(prefix)]
+                # lambda = 1 of the M2 series is the case M1_phi0.15
+                if prefix == 'M2' and 'M1_phi0.15' in cases:
+                    members = ['M1_phi0.15'] + members
+                for c in members:
                     r = results.get((c, b))
                     if not r:
                         continue
-                    x = float(c.split(param)[1])
+                    x = 1.0 if c == 'M1_phi0.15' and prefix == 'M2' else float(c.split(param)[1])
                     q = r.get('U') or r.get('Mz')
                     ov = r.get('overlap', (float('nan'),))[0]
                     f.write(f'{x} {q[0]} {q[1]} {ov}\n')
@@ -193,10 +195,32 @@ def main():
 
     for prefix, param in (('M1', 'phi'), ('M2', 'lambda'), ('S1', 'phi')):
         family(prefix, param)
+    literature(runs)
     write_gnuplot(runs)
     print('\n'.join(report))
     print(f'\nReport: {os.path.join(runs, "ablation_report.md")}')
     return 0
+
+
+def literature(runs):
+    """Literature curves of the dipolar validation (phi vs phi*M), one block
+    per model, in the normalization used by its postprocess.sh."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    src = os.path.join(here, '..', '..', 'validation', 'DIPOLAR_INTERACTIONS_VALIDATION',
+                       'literature_database.dat')
+    out = os.path.join(runs, 'ablation_literature.dat')
+    if not os.path.isfile(src):
+        return
+    with open(src) as f, open(out, 'w') as g:
+        first = True
+        for line in f:
+            if line.lower().startswith('zone'):
+                if not first:
+                    g.write('\n\n')
+                g.write('# ' + line.split('"')[1] + '\n')
+                first = False
+            elif NUM.match(line.strip()):
+                g.write(line)
 
 
 def write_gnuplot(runs):
@@ -210,6 +234,12 @@ stages = "B0 B1 B2 B3 B4"
 set output "ablation_M1.png"
 set xlabel "{/Symbol f}"; set ylabel "<M_z>"
 plot for [i=0:4] "ablation_M1.dat" index i using 1:2:3 with yerrorlines lw 2 title word(stages,i+1)
+
+set output "ablation_M1_literature.png"
+set xlabel "{/Symbol f}"; set ylabel "{/Symbol f} <M_z>"
+models = "Langevin Ivanov-f^2 Ivanov-f^3"
+plot for [i=0:2] "ablation_literature.dat" index i using 1:2 with lines lw 3 lc rgb word("black gray50 gray75",i+1) title word(models,i+1), \\
+     for [i=0:4] "ablation_M1.dat" index i using 1:($1*$2):($1*$3) with yerrorbars pt 7 title word(stages,i+1)
 
 set output "ablation_M2.png"
 set xlabel "{/Symbol l}"; set ylabel "<M_z>"

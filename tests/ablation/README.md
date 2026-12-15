@@ -1,0 +1,38 @@
+# Ablação das correções do SIMMSUS
+
+Esta campanha mede o efeito de cada correção física sobre propriedades médias da suspensão (magnetização, velocidade de sedimentação, ordem nemática e sobreposição de partículas). Cada executável acrescenta uma correção ao anterior:
+
+| Executável | Tag | Conteúdo |
+|---|---|---|
+| B0 | `ablation-B0` | código original + semente controlável + diagnósticos (sem mudança física) |
+| B1 | `ablation-B1` | + contorno periódico (faces inferiores refletiam as partículas) |
+| B2 | `ablation-B2` | + repulsão/contato funcionando (antes, partículas totalmente penetráveis) |
+| B3 | `ablation-B3` | + imagem mínima na força e no torque dipolares diretos |
+| B4 | `ablation-B4` | + gerador aleatório semeado uma única vez |
+
+## Como rodar (máquina com GPU)
+
+```bash
+cd tests/ablation
+./build_binaries.sh openacc      # compila bin/B0.ex ... bin/B4.ex a partir das tags
+./run_ablation.sh                # roda em segundo plano, um caso após o outro
+tail -f runs/ablation.log        # acompanhar
+python3 analyze_ablation.py runs # relatório e gráficos (pode rodar a qualquer momento)
+```
+
+- O mesmo comando `./run_ablation.sh` **retoma** a campanha: as execuções já concluídas são puladas.
+- Para restringir: `BINS="B0 B4" CASES="M1_phi0.15 S1_phi0.10" ./run_ablation.sh`.
+- `./run_ablation.sh --quick` roda uma versão minúscula (N = 64, 4 realizações, SERIAL), só para testar o pipeline.
+- Os arquivos `velocity*.plt` e `position*` são apagados ao fim de cada execução, para economizar disco.
+
+## Casos
+
+Derivados das validações em `validation/` (N = 500, 100 realizações, mesma semente para todos os executáveis):
+
+- **M1_phi\*:** validação dipolar (Browniano, sem HI, λ = 1, α = 1, torques de Ewald), φ = 0,05; 0,10; 0,15; 0,20.
+- **M2_lambda\*:** φ = 0,15, λ = 3 e 5. O ponto λ = 1 é o caso `M1_phi0.15`.
+- **S1_phi\*:** validação de sedimentação (HI), φ = 0,05; 0,10; 0,20.
+
+## Resultado
+
+`runs/ablation_report.md` traz, para cada caso e executável, a média nos últimos 30 % da simulação com **erro padrão entre as realizações independentes**, e o efeito Δ de cada correção com a significância z = |Δ|/σ_Δ. **z > 3** indica um efeito estatisticamente resolvido. Os gráficos `runs/ablation_*.png` mostram M(φ), φ·M(φ) com as curvas de Langevin e Ivanov–Kuznetsova, M(λ), U(φ) e a fração de pares sobrepostos.

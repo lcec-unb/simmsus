@@ -10,7 +10,8 @@
 # Cases (derived from the validation suites, N = 500, 100 realizations):
 #   M1_phi*     dipolar validation (Brownian, no HI, lambda=1, alpha=1),
 #               phi = 0.05, 0.10, 0.15, 0.20
-#   M2_lambda*  phi = 0.15, lambda = 1, 3, 5 (strong coupling)
+#   M2_lambda*  phi = 0.15, lambda = 3, 5 (strong coupling; lambda = 1 is
+#               the case M1_phi0.15)
 #   S1_phi*     sedimentation validation (HI), phi = 0.05, 0.10, 0.20
 #
 # Usage:
@@ -51,7 +52,6 @@ CASE_TABLE=(
   "M1_phi0.10|${DIPOLAR}|VOLUME FRACTION OF PARTICLES=1.0000E-01"
   "M1_phi0.15|${DIPOLAR}|VOLUME FRACTION OF PARTICLES=1.5000E-01"
   "M1_phi0.20|${DIPOLAR}|VOLUME FRACTION OF PARTICLES=2.0000E-01"
-  "M2_lambda1|${DIPOLAR}|VOLUME FRACTION OF PARTICLES=1.5000E-01;LAMBDA=1.0000E+00"
   "M2_lambda3|${DIPOLAR}|VOLUME FRACTION OF PARTICLES=1.5000E-01;LAMBDA=3.0000E+00"
   "M2_lambda5|${DIPOLAR}|VOLUME FRACTION OF PARTICLES=1.5000E-01;LAMBDA=5.0000E+00"
   "S1_phi0.05|${HYDRO}|VOLUME FRACTION OF PARTICLES=5.0000E-02"
