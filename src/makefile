@@ -28,7 +28,7 @@ SRC = variables.f90 \
 
 OBJ = $(patsubst %.f90,$(OBJDIR)/%.o,$(SRC))
 
-.PHONY: all clean gfortran ifx openmp openacc dirs
+.PHONY: all clean gfortran ifx openmp openacc dirs test unit-tests regression
 
 #-----------------------------------------------------#
 # Compilation profiles
@@ -100,6 +100,31 @@ $(OBJDIR)/statistics.o:            $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o
 $(OBJDIR)/simmsus.o:               $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o $(OBJDIR)/periodic_interactions.o
 $(OBJDIR)/diagnostics.o:           $(OBJDIR)/variables.o
 $(OBJDIR)/main.o:                  $(OBJDIR)/diagnostics.o $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o $(OBJDIR)/input.o $(OBJDIR)/statistics.o $(OBJDIR)/simmsus.o $(OBJDIR)/periodic_interactions.o
+
+#-----------------------------------------------------#
+# Tests (see ../tests)
+#   make unit-tests  -> unit tests of single routines
+#   make regression  -> short runs compared with references
+#   make test        -> both
+#-----------------------------------------------------#
+
+TESTDIR   := ../tests
+UNITTESTS := test_pbc test_contact test_rng test_prefactors
+TEST_OBJ   = $(filter-out $(OBJDIR)/simmsus.o,$(OBJ))
+
+unit-tests: all
+	@mkdir -p $(BUILDDIR)/tests
+	@fail=0; for t in $(UNITTESTS); do \
+	  $(FC) $(FFLAGS) -o $(BUILDDIR)/tests/$$t $(TESTDIR)/unit/$$t.f90 $(TEST_OBJ) || exit 1; \
+	  (cd $(BUILDDIR)/tests && ./$$t) || fail=1; \
+	done; exit $$fail
+
+regression: all
+	$(TESTDIR)/regression/run_regression.sh --exe $(EXEC)
+
+test:
+	@fail=0; $(MAKE) --no-print-directory unit-tests || fail=1; \
+	$(MAKE) --no-print-directory regression || fail=1; exit $$fail
 
 #-----------------------------------------------------#
 # Cleaning

@@ -1706,6 +1706,34 @@ subroutine respos(a,b,c)
 end subroutine respos
 
 !*************************************************!
+!                      SIMMSUS                    !
+! SUBROUTINE: periodic_boundary                   !
+!*************************************************!
+! Brings back to the box the particles that left  !
+! it during the last position update              !
+!*************************************************!
+
+subroutine periodic_boundary
+  implicit none
+  integer :: i, j
+
+!$OMP PARALLEL DO
+    do j = 1, rea
+      do i = 1, N
+        if (X(j,i,1) .gt. l)  X(j,i,1) = X(j,i,1) - l
+        if (X(j,i,1) .lt. 0.) X(j,i,1) = l - X(j,i,1)
+
+        if (X(j,i,2) .gt. l)  X(j,i,2) = X(j,i,2) - l
+        if (X(j,i,2) .lt. 0.) X(j,i,2) = l - X(j,i,2)
+
+        if (X(j,i,3) .gt. h)  X(j,i,3) = X(j,i,3) - h
+        if (X(j,i,3) .lt. 0.) X(j,i,3) = h - X(j,i,3)
+      end do
+    end do
+!$OMP END PARALLEL DO
+end subroutine periodic_boundary
+
+!*************************************************!
 ! 		     SIMMSUS			  ! 
 !SUBROUTINE: writting_files			  !					         
 !Last update: 16/07/2023			  !

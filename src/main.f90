@@ -231,20 +231,7 @@ subroutine main
 !$OMP END PARALLEL DO
 
     ! Periodic boundary condition
-!$OMP PARALLEL DO
-    do j = 1, rea
-      do i = 1, N
-        if (X(j,i,1) .gt. l)  X(j,i,1) = X(j,i,1) - l
-        if (X(j,i,1) .lt. 0.) X(j,i,1) = l - X(j,i,1)
-
-        if (X(j,i,2) .gt. l)  X(j,i,2) = X(j,i,2) - l
-        if (X(j,i,2) .lt. 0.) X(j,i,2) = l - X(j,i,2)
-
-        if (X(j,i,3) .gt. h)  X(j,i,3) = X(j,i,3) - h
-        if (X(j,i,3) .lt. 0.) X(j,i,3) = h - X(j,i,3)
-      end do
-    end do
-!$OMP END PARALLEL DO
+    call periodic_boundary
 
     ! Data output in step k
     call writting_files(k, k_real)
