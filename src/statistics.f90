@@ -4,6 +4,12 @@
 ! Last update: 07/10/2025                         !
 !*************************************************!
 
+! Module wrapping the statistical post-processing
+
+module statistics_module
+implicit none
+contains
+
 subroutine statistics
   use variables
   use subroutines
@@ -638,3 +644,5 @@ contains
   end function ddot_sym
 
 end subroutine nematic_autocorrelation
+
+end module statistics_module

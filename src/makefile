@@ -111,9 +111,9 @@ $(OBJDIR)/subroutines.o:           $(OBJDIR)/variables.o $(THEMATIC)
 $(OBJDIR)/input.o:                 $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o
 $(OBJDIR)/periodic_interactions.o: $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o
 $(OBJDIR)/statistics.o:            $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o
-$(OBJDIR)/simmsus.o:               $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o $(OBJDIR)/periodic_interactions.o
+$(OBJDIR)/simmsus.o:               $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o $(OBJDIR)/input.o $(OBJDIR)/main.o $(OBJDIR)/statistics.o
 $(OBJDIR)/diagnostics.o:           $(OBJDIR)/variables.o
-$(OBJDIR)/main.o:                  $(OBJDIR)/diagnostics.o $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o $(OBJDIR)/input.o $(OBJDIR)/statistics.o $(OBJDIR)/simmsus.o $(OBJDIR)/periodic_interactions.o
+$(OBJDIR)/main.o:                  $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o $(OBJDIR)/periodic_interactions.o $(OBJDIR)/diagnostics.o
 
 #-----------------------------------------------------#
 # Tests (see ../tests)

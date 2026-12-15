@@ -1,7 +1,15 @@
+! Module wrapping the reading of simconfig.dat
+
+module input_module
+implicit none
+contains
+
 subroutine input
 
 use variables
 
+implicit none
+character(len=40) :: texto
 character(len=200) :: linha_opcional
 integer :: ios_opcional, ip
 
@@ -139,3 +147,5 @@ grafmag=.TRUE.
 end if
 
 end subroutine input
+
+end module input_module

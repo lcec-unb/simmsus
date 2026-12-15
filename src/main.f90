@@ -4,6 +4,12 @@
 ! Last update: 16/07/2023                         !
 !*************************************************!
 
+! Module wrapping the main simulation routine
+
+module main_module
+implicit none
+contains
+
 subroutine main
   use variables
   use subroutines
@@ -464,3 +470,5 @@ subroutine main
   print *,'*****************************************'
 
 end subroutine main
+
+end module main_module

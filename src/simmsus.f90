@@ -1,6 +1,9 @@
 program simmsus
 use variables
 use subroutines
+use input_module
+use main_module
+use statistics_module
 
 implicit none
   real    :: tpros
