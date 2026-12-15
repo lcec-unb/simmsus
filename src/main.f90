@@ -439,14 +439,12 @@ subroutine main
   deallocate(FORCAS, STAT = DeAllocateStatus)
   deallocate(FT, STAT = DeAllocateStatus)
   deallocate(nr, STAT = DeAllocateStatus)
-  deallocate(XI, STAT = DeAllocateStatus)
   deallocate(Tt, STAT = DeAllocateStatus)
   deallocate(Di, STAT = DeAllocateStatus)
   deallocate(aux1, STAT = DeAllocateStatus)
   deallocate(aux2, STAT = DeAllocateStatus)
   deallocate(aux3, STAT = DeAllocateStatus)
   deallocate(aux4, STAT = DeAllocateStatus)
-  deallocate(XI, STAT = DeAllocateStatus)
   if (leito) then
     deallocate(usistema, STAT = DeAllocateStatus)
   end if

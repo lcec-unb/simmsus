@@ -241,28 +241,19 @@ end do
 end do
 end do
 
-! Creating the initial configuration of all the physical lattices
-
-do a=1,nb
-do b=1,rea
-do i=1,N
-
-XI(a,b,i,1)= X(b,i,1) + ILF(a,1)*l
-XI(a,b,i,2)= X(b,i,2) + ILF(a,2)*l
-XI(a,b,i,3)= X(b,i,3) + ILF(a,3)*h
-
-end do
-end do
-end do
+! Writing the initial configuration of all the physical lattices
+! (the periodic images are generated on the fly by the Ewald kernels
+! from ILF, so they are not stored)
 
 if(k.eq.0)then
 open(872,file='typical_initial_lattice.plt')
 write(872,*)'Variables= "X1","X2","X3"'
 do a=1,nb
 do b=1,N
-write(872,*) XI(a,1,b,1),XI(a,1,b,2),XI(a,1,b,3)
+write(872,*) X(1,b,1) + ILF(a,1)*l, X(1,b,2) + ILF(a,2)*l, X(1,b,3) + ILF(a,3)*h
 end do
 end do
+close(872)
 end if
 
 ! Creating the lattice's indeces in the reciprocal space

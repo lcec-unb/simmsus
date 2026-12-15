@@ -68,8 +68,6 @@ subroutine allocatevariables
   if (allocated(nr)) deallocate(nr, stat=istat)
   allocate(nr(nnr), stat=istat); if (istat/=0) goto 900
 
-  if (allocated(XI)) deallocate(XI, stat=istat)
-  allocate(XI(nb,rea,N,3), stat=istat); if (istat/=0) goto 900
 
   if (leito) then
     if (allocated(usistema)) deallocate(usistema, stat=istat)
@@ -119,7 +117,7 @@ subroutine allocatevariables
   FORCAS = 0.0;  TORQUES = 0.0
   FT = 0.0;  Tt = 0.0;  Di = 0.0
   aux1 = 0.0;  aux2 = 0.0;  aux3 = 0.0;  aux4 = 0.0
-  nr = 0.0;  XI = 0.0
+  nr = 0.0
   if (leito) usistema = 0.0
   if (grafmag) then
     magtempo = 0.0;  flutmag = 0.0;  Qrea = 0.0

@@ -16,14 +16,22 @@ real, parameter :: pi = acos(-1.0)
 ! Offset added to every file unit derived from rea, so that no output
 ! file is connected to the preconnected units 0, 5 and 6 (stderr/stdin/stdout)
 integer, parameter :: uoff = 1000
+! lambda = coefficient of the dipolar interactions derived from alpha2 inside
+!          each force/torque routine (depends on the time scale used)
 real lambda, bifmax, aux_real, k_real
 real intervalo
 real dt, percentual, qsi
 real freqmax, C1, C2, C3, C4
+! l, h = box sides (radius units); phi = volume fraction; Pe = Peclet number;
+! Per = rotational Peclet number; ragreg = radius of the initial aggregate
 real l, h, phi, Pe, Per, ragreg
+! alpha2 = dipolar coupling parameter lambda read from simconfig.dat ("LAMBDA")
+! alpha  = field strength parameter (Langevin parameter, "ALPHA")
 real alpha2, alpha
 real freq, shearratei
 real tempo
+! Str = rotational Stokes number (fixed in main); freqcampo/freqbeat = field
+! frequencies
 real Str, freqcampo, freqbeat
 real n3, shearrate, St
 real ILF(125,3), ILR(27,3)
@@ -48,26 +56,10 @@ real, allocatable :: FT(:,:,:)
 real, allocatable :: Tt(:,:,:)
 real, allocatable :: X(:,:,:)
 real, allocatable :: W(:,:,:)
-real, allocatable :: XI(:,:,:,:)
 real, allocatable :: U(:,:,:)
-real, allocatable :: V(:,:,:)
-real, allocatable :: var(:,:)
-real, allocatable :: errovar(:,:)
 real, allocatable :: flutmag(:,:)
-real, allocatable :: auxiliarcor(:,:)
 real, allocatable :: nr(:)
 real, allocatable :: tempototal(:)
-real, allocatable :: aux_erro_vel(:,:,:)
-real, allocatable :: aux_erro_var(:,:,:)
-real, allocatable :: variancia(:,:,:)
-real, allocatable :: flut(:,:,:,:)
-real, allocatable :: auxcor(:,:,:)
-real, allocatable :: errocor(:,:)
-real, allocatable :: funcaor(:,:)
-real, allocatable :: dif(:,:)
-real, allocatable :: velmedia(:,:,:)
-real, allocatable :: vmedia(:,:)
-real, allocatable :: errovmedia(:,:)
 real, allocatable :: usistema(:,:)
 real, allocatable :: DIAM(:,:)
 real, allocatable :: diarand(:)

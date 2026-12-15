@@ -19,6 +19,22 @@ subroutine statistics
   integer :: i, j, k
   integer :: ncor
   integer :: nt0
+  ! Work arrays of the statistical analysis
+  real, allocatable :: V(:,:,:)
+  real, allocatable :: var(:,:)
+  real, allocatable :: errovar(:,:)
+  real, allocatable :: auxiliarcor(:,:)
+  real, allocatable :: aux_erro_vel(:,:,:)
+  real, allocatable :: aux_erro_var(:,:,:)
+  real, allocatable :: variancia(:,:,:)
+  real, allocatable :: flut(:,:,:,:)
+  real, allocatable :: auxcor(:,:,:)
+  real, allocatable :: errocor(:,:)
+  real, allocatable :: funcaor(:,:)
+  real, allocatable :: dif(:,:)
+  real, allocatable :: velmedia(:,:,:)
+  real, allocatable :: vmedia(:,:)
+  real, allocatable :: errovmedia(:,:)
   real    :: UMEDIAFINAL
   real    :: DESVFINAL
   
