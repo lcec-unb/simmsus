@@ -148,8 +148,15 @@ executáveis B0–B5 são compilados a partir das tags.
 
 ### Pendências na GPU (ainda não executadas)
 
-- [ ] `make openacc` do branch atual (nunca compilado com nvfortran) e
-      regressão com `--tol`
+- [x] `make openacc` do branch atual: compila no servidor (dezembro de 2026)
+- [ ] regressão com `--tol` no build nvfortran: **falha por motivos de
+      infraestrutura, não de física** (ver F0 no roteiro):
+  - `random_number` gera sequências diferentes em gfortran e nvfortran, mesmo
+    com a mesma semente; as trajetórias divergem desde a posição inicial;
+  - a saída livre (`write(u,*)`) do nvfortran quebra registros longos em duas
+    linhas (`test_particle.plt` com 21 linhas contra 11);
+  - os casos de regressão usam `PARALLEL MODE = SERIAL` e por isso não
+    exercitam os kernels OpenACC.
 - [ ] campanha de ablação B0–B5 (e as próximas tags)
 - [ ] validação dipolar completa com o código corrigido
 - [ ] varredura τ_M(λ) em `campaigns/tau_M_lambda_rotating/`, a refazer
@@ -165,6 +172,19 @@ Origem: `docs/formulation`, seção 9. Cada item vira um commit (e uma tag de
 ablação, se mudar a dinâmica). Os itens marcados **[decisão]** exigem que o
 autor escolha o modelo antes da implementação.
 
+- [ ] **F0 [decisão], regressão portável entre compiladores** (fazer antes de
+      F8):
+  - gerador aleatório próprio dentro de `randomica` (por exemplo
+    xoshiro128** ou splitmix64, em inteiros de 64 bits), com sequência
+    idêntica em gfortran, ifx e nvfortran. Muda as sequências, e portanto
+    exige regenerar as referências e nova tag de ablação;
+  - formatos explícitos em todas as escritas `write(u,*)` de dados (por
+    exemplo `test_particle.plt`, `vel_tempo.plt`);
+  - casos de regressão OPENACC (mesmas configurações com
+    `PARALLEL MODE = OPENACC`), comparados com tolerância contra as
+    referências SERIAL;
+  - unitários também com nvfortran: `make unit-tests FC=nvfortran
+    FFLAGS='<flags do alvo openacc>'`.
 - [ ] **F8, HI recíproco** (`periodic_interactions.f90`,
       `periodic_hydrodynamic_reciprocal`). O termo usa `kr` = k̂·r̂ no lugar de
       `kr2` = cos(k·r), e com isso o termo próprio (j = i) some.
