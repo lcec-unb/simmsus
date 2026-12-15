@@ -19,6 +19,7 @@ subroutine statistics
   integer :: i, j, k
   integer :: ncor
   integer :: nt0
+  integer :: uvel(rea)   ! units of the velocity files
   ! Work arrays of the statistical analysis
   real, allocatable :: V(:,:,:)
   real, allocatable :: var(:,:)
@@ -95,15 +96,15 @@ subroutine statistics
 
   do i = 1, rea
     write(rea_char, '(I3)') i
-    open (uoff+rea + i, file='velocity'//rea_char//'.plt', STATUS='OLD')
+    open (newunit=uvel(i), file='velocity'//rea_char//'.plt', STATUS='OLD')
   end do
 
   do j = 1, rea
-    read (uoff+rea + j, '(A)') linha1
+    read (uvel(j), '(A)') linha1
     do k = 1, npast - 1
-      read(uoff+rea + j, '(A)') linha2
+      read(uvel(j), '(A)') linha2
       do i = 1, N
-        read(uoff+rea + j, 509) U(j,i,1), U(j,i,2), U(j,i,3)
+        read(uvel(j), 509) U(j,i,1), U(j,i,2), U(j,i,3)
       end do
       velmedia(k,j,1) = sum(U(j,:,1)) / N
       velmedia(k,j,2) = sum(U(j,:,2)) / N
@@ -132,11 +133,10 @@ subroutine statistics
   end do
 
   do j = 1, rea
-    close(uoff+rea + j)
+    close(uvel(j))
   end do
 
-  i = uoff + 2*rea + 1
-  open (i, file='average_velocity.plt')
+  open (newunit=i, file='average_velocity.plt')
   write(i,*) 'Variables="U","V","W","UAVERAGE","DU","DV","DW","T"'
 
   do k = 1, npast - 1
@@ -144,21 +144,22 @@ subroutine statistics
       ( (vmedia(k,1)**2.0 + vmedia(k,2)**2.0 + vmedia(k,3)**2.0)**0.5 ), &
       errovmedia(k,1), errovmedia(k,2), errovmedia(k,3), k*dt*n2
   end do   
+  close(i)
   write(*,*) 'Statistical analysis over the average velocity - OK'
 
   !****************************************** VARIANCE ***************************************!
 
   do i = 1, rea
     write(rea_char, '(I3)') i
-    open (uoff+rea + i, file='velocity'//rea_char//'.plt', STATUS='OLD')
+    open (newunit=uvel(i), file='velocity'//rea_char//'.plt', STATUS='OLD')
   end do
 
   do j = 1, rea
-    read (uoff+rea + j, '(A)') linha1
+    read (uvel(j), '(A)') linha1
     do k = 1, npast - 1
-      read(uoff+rea + j, '(A)') linha2
+      read(uvel(j), '(A)') linha2
       do i = 1, N
-        read(uoff+rea + j, 509) U(j,i,1), U(j,i,2), U(j,i,3)
+        read(uvel(j), 509) U(j,i,1), U(j,i,2), U(j,i,3)
 
         if (mistura) then
           if (i .le. (N*percentual)) then
@@ -235,11 +236,10 @@ subroutine statistics
   end do
 
   do j = 1, rea
-    close(uoff+rea + j)
+    close(uvel(j))
   end do
 
-  i = uoff + 2*rea + 2
-  open (i, file='variance.plt')
+  open (newunit=i, file='variance.plt')
   write(i,*) 'Variables="V11","V12","V13","V22","V23","V33","DV11","DV12","DV13","DV22","DV23","DV33","T"'
 
   do k = 2, npast - 1
@@ -248,22 +248,23 @@ subroutine statistics
                  errovar(k,1), errovar(k,2), errovar(k,3), errovar(k,4), errovar(k,5), errovar(k,6), k*dt*n2
   end do
 
+  close(i)
   write(*,*) 'Statistical analysis over the variance - OK'
 
   !********************************* SELF-CORRELATION FUNCTION *******************************!
 
   do i = 1, rea
     write(rea_char, '(I3)') i
-    open (uoff+rea + i, file='velocity'//rea_char//'.plt', STATUS='OLD')
+    open (newunit=uvel(i), file='velocity'//rea_char//'.plt', STATUS='OLD')
   end do
 
   do j = 1, rea
-    read (uoff+rea + j, '(A)') linha1
+    read (uvel(j), '(A)') linha1
     do k = 1, npast - 1
-      read(uoff+rea + j, '(A)') linha2
+      read(uvel(j), '(A)') linha2
 
       do i = 1, N
-        read(uoff+rea + j, 509) U(j,i,1), U(j,i,2), U(j,i,3)
+        read(uvel(j), 509) U(j,i,1), U(j,i,2), U(j,i,3)
 
         if (mistura) then
           if (i .le. (N*percentual)) then
@@ -285,7 +286,7 @@ subroutine statistics
   end do
 
   do j = 1, rea
-    close(uoff+rea + j)
+    close(uvel(j))
   end do
 
   ! For each lag i-1, the normalized correlation is averaged over the
@@ -315,14 +316,14 @@ subroutine statistics
     errocor(i,3) = ( sum( (auxiliarcor(:,3) - funcaor(i,3))**2.0 ) / rea )**0.5
   end do
 
-  i = uoff + 2*rea + 3
-  open (i, file='self_correlation.plt')
+  open (newunit=i, file='self_correlation.plt')
   write(i,*) 'Variables="R1","R2","R3","DR1","DR2","DR3","T"'
 
   do k = 1, npast - 1
     write(i,510) funcaor(k,1), funcaor(k,2), funcaor(k,3), errocor(k,1), errocor(k,2), errocor(k,3), k*dt*n2
   end do
 
+  close(i)
   write(*,*) 'Statistical analysis over the self-correlation function- OK'
 
   !********************************* SYSTEM CORRELATION TIME **********************************!
@@ -337,14 +338,14 @@ subroutine statistics
     dif(k,3) = dif(k-1,3) + ( (funcaor(k,3) + funcaor(k-1,3)) * (n2*dt) / 2.0 )
   end do
 
-  i = uoff + 2*rea + 4
-  open (i, file='correlation_time.plt')
+  open (newunit=i, file='correlation_time.plt')
   write(i,*) 'Variables="T1","T2","T3","T"'
 
   do k = 1, npast - 1
     write(i,510) dif(k,1), dif(k,2), dif(k,3), k*dt*n2
   end do
 
+  close(i)
   write(*,*) 'Statistical analysis over the calculation time - OK'
 
   !*******************************************************************************************!

@@ -56,7 +56,7 @@ subroutine field_excitations
     campo(1)     = 1.0
     tempototal(1)= 0.0
 
-    write(uoff+300*rea,510) tempototal(1), campo(1), y(1)
+    write(u_duffing,510) tempototal(1), campo(1), y(1)
 
     ! 4th order Runge–Kutta to solve H(t) and H'(t)
     do k = 2, npast
@@ -73,7 +73,7 @@ subroutine field_excitations
       y(k)      = y(k-1)      + (dt/6.0)*(k1 + 2.0*k2 + 2.0*k3 + k4)
       campo(k)  = campo(k-1)  + (dt/6.0)*(g1 + 2.0*g2 + 2.0*g3 + g4)
       tempototal(k) = tempototal(k-1) + dt 
-      write(uoff+300*rea,510) tempototal(k), campo(k), y(k)
+      write(u_duffing,510) tempototal(k), campo(k), y(k)
     end do
  
 print *,"*****************************************"

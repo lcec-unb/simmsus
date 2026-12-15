@@ -46,6 +46,9 @@ subroutine main
   ! Allocating variables in the memory
   call allocatevariables
 
+  ! File units of the output files
+  call define_units
+
   ! Defining number formats for the output files
 1012 format(E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2)
 2024 format(E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2)
@@ -350,12 +353,12 @@ subroutine main
 
       call nematic_order(rea, N, Di, applied_field, Smean, Sstd, ndir, nH, Q_out=Qrea)
 
-      write(uoff+12*rea,2024) k*dt, Smean, Sstd, ndir(1), ndir(2), ndir(3), nH
+      write(u_nematic,2024) k*dt, Smean, Sstd, ndir(1), ndir(2), ndir(3), nH
 
       ! Nematic tensor of each realization (used in the autocorrelation of Q)
       if (mod(k, n2) .eq. 0) then
         do j = 1, rea
-          write(uoff+13*rea,2025) k*dt, j, Qrea(j,1), Qrea(j,2), Qrea(j,3), Qrea(j,4), Qrea(j,5), Qrea(j,6)
+          write(u_qtensor,2025) k*dt, j, Qrea(j,1), Qrea(j,2), Qrea(j,3), Qrea(j,4), Qrea(j,5), Qrea(j,6)
         end do
       end if
       
@@ -374,7 +377,7 @@ subroutine main
         end do
         erromag = ((1.0/(N*rea)) * sum(flutmag))**0.5
 
-        write(uoff+5*rea,2024) applied_field(1), applied_field(2), applied_field(3), magtempo(1,k), magtempo(2,k), magtempo(3,k), k*dt
+        write(u_mag,2024) applied_field(1), applied_field(2), applied_field(3), magtempo(1,k), magtempo(2,k), magtempo(3,k), k*dt
         if (bifurcation) then
           if (k .gt. 2) then
             contfreqinteiro1 = ((k-1)*dt)/intervalo
@@ -383,7 +386,7 @@ subroutine main
           if (contfreqinteiro1 .ne. contfreqinteiro2) then
             multiplofreq = multiplofreq + 1
           end if
-          write(uoff+400*rea + multiplofreq + 1, 2024) applied_field(1), applied_field(2), applied_field(3), magtempo(1,k), magtempo(2,k), magtempo(3,k), k*dt
+          write(u_bif0 + multiplofreq + 1, 2024) applied_field(1), applied_field(2), applied_field(3), magtempo(1,k), magtempo(2,k), magtempo(3,k), k*dt
         end if
       end if
 
@@ -403,14 +406,15 @@ subroutine main
   end if
 
   ! Closing files
-  do j = 1, 2*rea
-    close(uoff+j)
+  do j = 1, rea
+    close(u_pos(j))
+    close(u_vel(j))
   end do
-  close(uoff+100*rea)
-  close(uoff+300*rea)
+  close(u_test)
+  close(u_duffing)
   if (grafmag) then
-    close(uoff+12*rea)
-    close(uoff+13*rea)
+    close(u_nematic)
+    close(u_qtensor)
   end if
 
   ! Deallocating all matrices and vectors

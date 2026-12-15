@@ -353,37 +353,37 @@ subroutine initial_condition
   ! If you have to continue a previous simulation, then get into this "if clause"
   if (continua) then
 
-    open(uoff+100*rea, file='particula_teste.plt', STATUS='OLD')
+    open(u_test, file='particula_teste.plt', STATUS='OLD')
 
 509 FORMAT(F30.4,F30.4,F30.4)
 666 FORMAT(F30.4,F30.4,F30.4,F30.4,F30.4,F30.4,F30.4)
 
     do i = 1, rea
       write(rea_char, '(I3)') i
-      open (uoff+rea+i, file='velocidade'//rea_char//'.plt', STATUS='OLD')
+      open (u_vel(i), file='velocidade'//rea_char//'.plt', STATUS='OLD')
     end do
 
     do j = 1, rea
-      read (uoff+rea+j,'(A)') linha1
+      read (u_vel(j),'(A)') linha1
       do k = 1, (iter/n2)
-        read(uoff+rea+j,'(A)') linha2
+        read(u_vel(j),'(A)') linha2
         do i = 1, N
-          read(uoff+rea+j,509) U(j,i,1), U(j,i,2), U(j,i,3)
+          read(u_vel(j),509) U(j,i,1), U(j,i,2), U(j,i,3)
         end do
       end do
     end do
 
     do i = 1, rea
       write(rea_char, '(I3)') i
-      open (uoff+i, file='posicao'//rea_char//'.plt', STATUS='OLD')
+      open (u_pos(i), file='posicao'//rea_char//'.plt', STATUS='OLD')
     end do
 
     do j = 1, rea
-      read (uoff+j,'(A)') linha1
+      read (u_pos(j),'(A)') linha1
       do k = 1, (iter/n2)
-        read(uoff+j,'(A)') linha2
+        read(u_pos(j),'(A)') linha2
         do i = 1, N
-          read(uoff+j,666) X(j,i,1), X(j,i,2), X(j,i,3), Di(j,i,1), Di(j,i,2), Di(j,i,3), DIAM(j,i)
+          read(u_pos(j),666) X(j,i,1), X(j,i,2), X(j,i,3), Di(j,i,1), Di(j,i,2), Di(j,i,3), DIAM(j,i)
         end do
       end do
     end do

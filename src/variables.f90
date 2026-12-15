@@ -16,6 +16,9 @@ real, parameter :: pi = acos(-1.0)
 ! Offset added to every file unit derived from rea, so that no output
 ! file is connected to the preconnected units 0, 5 and 6 (stderr/stdin/stdout)
 integer, parameter :: uoff = 1000
+! Output file units, defined once in define_units (io_output_module)
+integer, allocatable :: u_pos(:), u_vel(:), u_phi(:)
+integer :: u_test, u_mag, u_nematic, u_qtensor, u_duffing, u_sfactor, u_bif0
 
 ! Ledger of forces FORCAS(slot,rea,N,3) and torques TORQUES(slot,rea,N,3):
 ! each physical mechanism writes its own slot; the total force/torque on a
