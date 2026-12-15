@@ -2293,38 +2293,44 @@ subroutine randomica(a,b,c,n,d)
 implicit none
   ! a,b = random number range
   real,    intent(in)  :: a, b
+  ! n = size of the sequence; d = label of the call (kept for compatibility,
+  ! no longer used: the generator is seeded only once)
   integer, intent(in)  :: n, d
   ! c = generated random sequence (size = n)
   real,    intent(out) :: c(*)
 
-  integer :: m, i, e
+  integer :: m, i
   integer :: f(8)
+  integer(8) :: e, state
   integer, allocatable :: seedrand(:)
-  integer(8) :: base1, base2
-  
-  call random_seed(size = m)
-  if (m > 0) then
-    allocate(seedrand(m))
-  end if
+  logical, save :: seeded = .false.
 
-  ! With rng_seed > 0 the clock values are replaced by the seed, making
-  ! the run reproducible
-  if (rng_seed > 0) then
-    base1 = rng_seed
-    base2 = 7919_8*rng_seed
-  else
-    call date_and_time(values=f)
-    call system_clock(count=e)
-    base1 = f(8)
-    base2 = e
-  end if
+  ! The generator is seeded only in the first call, from rng_seed or, if it
+  ! is zero, from the clock. Re-seeding at every call (as done before) makes
+  ! the numbers depend on correlated seeds and repeats the sequence whenever
+  ! two calls share the same label.
+  if (.not. seeded) then
+    if (rng_seed > 0) then
+      state = rng_seed
+    else
+      call date_and_time(values=f)
+      call system_clock(count=e)
+      state = e + 1000_8*f(8) + 60000_8*f(7)
+    end if
+    state = modulo(state, 2147483646_8) + 1
 
-  if (m > 0) then
-    do i = 1, m
-      seedrand(i) = int(modulo(47_8*d + base1*i*d*12000_8 + base2*3_8*d, 2147483647_8))
-    end do
-    call random_seed(put = seedrand)
-    deallocate(seedrand)
+    call random_seed(size = m)
+    if (m > 0) then
+      allocate(seedrand(m))
+      ! Park-Miller sequence: distinct, well spread seed elements
+      do i = 1, m
+        state = modulo(48271_8*state, 2147483647_8)
+        seedrand(i) = int(state)
+      end do
+      call random_seed(put = seedrand)
+      deallocate(seedrand)
+    end if
+    seeded = .true.
   end if
 
   call random_number(c(1:n))
