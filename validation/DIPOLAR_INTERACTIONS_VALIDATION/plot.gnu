@@ -24,11 +24,11 @@ set style line 3 lc rgb "black" lw 2.0 dt 3
 set style line 4 lc rgb "black" pt 6 ps 1.4 lw 1.6
 
 langevin = "< awk 'BEGIN{z=0} /^ *zone/{z++; next} /^[[:space:]]*[+-]?[0-9]/{if(z==1) print $1, $2}' literature_database.dat"
-ivanov2  = "< awk 'BEGIN{z=0} /^ *zone/{z++; next} /^[[:space:]]*[+-]?[0-9]/{if(z==2) print $1, $2}' literature_database.dat"
-ivanov3  = "< awk 'BEGIN{z=0} /^ *zone/{z++; next} /^[[:space:]]*[+-]?[0-9]/{if(z==3) print $1, $2}' literature_database.dat"
+mmf1     = "< awk 'BEGIN{z=0} /^ *zone/{z++; next} /^[[:space:]]*[+-]?[0-9]/{if(z==2) print $1, $2}' literature_database.dat"
+mmf2     = "< awk 'BEGIN{z=0} /^ *zone/{z++; next} /^[[:space:]]*[+-]?[0-9]/{if(z==3) print $1, $2}' literature_database.dat"
 
 plot \
   langevin using 1:2 with lines ls 1 title "Langevin", \
-  ivanov2  using 1:2 with lines ls 2 title "Ivanov O({/Symbol f}^2)", \
-  ivanov3  using 1:2 with lines ls 3 title "Ivanov O({/Symbol f}^3)", \
+  mmf1     using 1:2 with lines ls 2 title "MMF1", \
+  mmf2     using 1:2 with lines ls 3 title "MMF2 (Ivanov & Kuznetsova)", \
   "simmsus_magnetization.dat" using 1:2:3 with yerrorbars ls 4 title "SIMMSUS"

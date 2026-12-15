@@ -9,12 +9,13 @@ Esta campanha mede o efeito de cada correção física sobre propriedades média
 | B2 | `ablation-B2` | + repulsão/contato funcionando (antes, partículas totalmente penetráveis) |
 | B3 | `ablation-B3` | + imagem mínima na força e no torque dipolares diretos |
 | B4 | `ablation-B4` | + gerador aleatório semeado uma única vez |
+| B5 | `ablation-B5` | + λ padrão (μ₀m²/4πd³kT) em todos os caminhos e somas recíprocas de Ewald corrigidas |
 
 ## Como rodar (máquina com GPU)
 
 ```bash
 cd tests/ablation
-./build_binaries.sh openacc      # compila bin/B0.ex ... bin/B4.ex a partir das tags
+./build_binaries.sh openacc      # compila bin/B0.ex ... bin/B5.ex a partir das tags
 ./run_ablation.sh                # roda em segundo plano, um caso após o outro
 tail -f runs/ablation.log        # acompanhar
 python3 analyze_ablation.py runs # relatório e gráficos (pode rodar a qualquer momento)

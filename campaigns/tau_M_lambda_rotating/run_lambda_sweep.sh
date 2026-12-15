@@ -6,6 +6,11 @@
 # lambda, computed from the autocorrelation of the nematic order tensor
 # (statistics module -> nematic_relaxation.dat).
 #
+# lambda = mu0 m^2/(4 pi d^3 kT) (standard convention, see README.md,
+# "Dipolar coupling parameter"). Sweeps run with executables older than
+# December 2026 used Ewald torques about pi times stronger for the same
+# LAMBDA, and direct forces 4 times weaker.
+#
 # Each simulation is started only after the previous one has finished.
 # The questions are asked interactively; the sweep itself then runs
 # detached (nohup), so it survives the end of the ssh/terminal session.

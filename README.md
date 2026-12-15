@@ -277,7 +277,7 @@ The general-purpose physical and numerical routines are grouped by subject in th
 | `setup.f90` | `setup_module` | allocation, particle sizes, box size, initial positions and dipoles |
 | `ewald_tables.f90` | `ewald_tables_module` | Green function tables, periodic lattices, interpolation |
 | `forces.f90` | `forces_module` | repulsion and contact, gravity, direct dipolar force, `sum_forces` |
-| `magnetic.f90` | `magnetic_module` | field excitations, dipolar and applied-field torques, `sum_torques` |
+| `magnetic.f90` | `magnetic_module` | field excitations, dipolar and applied-field torques, `dipolar_prefactors`, `sum_torques` |
 | `brownian.f90` | `brownian_module` | Brownian forces and torques, random number generator |
 | `integrators.f90` | `integrators_module` | velocities, positions, angular velocities, dipoles, periodic boundary |
 | `io_output.f90` | `io_output_module` | output files and their units (`define_units`) |
@@ -509,6 +509,24 @@ It also includes several torque contributions:
 - Brownian torques.
 
 Periodic magnetic torques and forces are computed inside `periodic_interactions.f90`.
+
+### Dipolar coupling parameter
+
+The `LAMBDA` entry of `simconfig.dat` (variable `alpha2`) is the standard dipolar coupling parameter
+
+$$\lambda = \frac{\mu_0 m^2}{4\pi d^3 k_B T}, \qquad d = 2a,$$
+
+and `ALPHA` is the Langevin parameter $\alpha = \mu_0 m H/(k_B T)$. With positions in units of the particle radius $a$, the dimensionless pair force and torque on particle $i$ due to $j$ are
+
+$$\mathbf{F}_{ij} = \frac{24\lambda}{Pe^*\,r^4}\left[(\mathbf{d}_i\cdot\mathbf{d}_j)\hat{\mathbf{r}} + (\mathbf{d}_i\cdot\hat{\mathbf{r}})\mathbf{d}_j + (\mathbf{d}_j\cdot\hat{\mathbf{r}})\mathbf{d}_i - 5(\mathbf{d}_i\cdot\hat{\mathbf{r}})(\mathbf{d}_j\cdot\hat{\mathbf{r}})\hat{\mathbf{r}}\right],
+\qquad
+\mathbf{T}_{ij} = \frac{6\lambda}{Pe^*\,r^3}\,\mathbf{d}_i\times\left[3(\mathbf{d}_j\cdot\hat{\mathbf{r}})\hat{\mathbf{r}} - \mathbf{d}_j\right],$$
+
+where $Pe^* = Pe$ for the sedimentation ($a/U_s$) and shear ($1/\dot\gamma$) time scales and $Pe^* = 1$ for the Brownian time scale $a^2/D$. This is the same convention as the applied-field torque $3\alpha/(4Pe^*)$. The coefficients are set in a single routine, `dipolar_prefactors` (`magnetic.f90`), and are used by both the direct (minimum image) and the Ewald paths; `tests/unit/test_prefactors` checks both against the analytic pair result and an independent Ewald reference.
+
+Note that the direct minimum-image sums lack the Lorentz (reaction-field) contribution of the far dipoles, so bulk properties such as the equilibrium magnetization must be computed with the periodic (Ewald) torques.
+
+> Versions before December 2026 used different, path-dependent coefficients: the direct routines used 1/4 of the values above and the Ewald routines $\pi$ times them (with an additional error in the reciprocal-space magnetic sums). Results obtained with Ewald torques and a given `LAMBDA` correspond approximately to a coupling $\pi\lambda$ in the convention above.
 
 ## Particle Inertia
 
