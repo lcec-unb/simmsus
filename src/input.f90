@@ -2,6 +2,9 @@ subroutine input
 
 use variables
 
+character(len=200) :: linha_opcional
+integer :: ios_opcional, ip
+
 ! Reads the configuration file "simconfig.dat" containing the necessary data to run the simulations
 ! To be used with the code SIMSUS
 ! Author: Rafael Gabler Gontijo
@@ -107,6 +110,19 @@ open(3,file='simconfig.dat')
       READ (3,508) texto,estatistica
       READ (3,508) texto,fator
       READ (3,508) texto,printphi
+
+! Optional entries (absent in older simconfig.dat files)
+rng_seed = 0
+do
+  READ (3,'(A)',iostat=ios_opcional) linha_opcional
+  if (ios_opcional /= 0) exit
+  if (index(linha_opcional, 'RANDOM SEED') > 0) then
+    ip = index(linha_opcional, ':')
+    READ (linha_opcional(ip+1:),*,iostat=ios_opcional) rng_seed
+    if (ios_opcional /= 0) rng_seed = 0
+  end if
+end do
+
 n3=n2
  close(3)
 

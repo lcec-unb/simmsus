@@ -2238,18 +2238,28 @@ implicit none
   integer :: m, i, e
   integer :: f(8)
   integer, allocatable :: seedrand(:)
+  integer(8) :: base1, base2
   
   call random_seed(size = m)
   if (m > 0) then
     allocate(seedrand(m))
   end if
 
-  call date_and_time(values=f)
-  call system_clock(count=e)
+  ! With rng_seed > 0 the clock values are replaced by the seed, making
+  ! the run reproducible
+  if (rng_seed > 0) then
+    base1 = rng_seed
+    base2 = 7919_8*rng_seed
+  else
+    call date_and_time(values=f)
+    call system_clock(count=e)
+    base1 = f(8)
+    base2 = e
+  end if
 
   if (m > 0) then
     do i = 1, m
-      seedrand(i) = 47*d + f(8)*i*d*12000 + e*3*d 
+      seedrand(i) = int(modulo(47_8*d + base1*i*d*12000_8 + base2*3_8*d, 2147483647_8))
     end do
     call random_seed(put = seedrand)
     deallocate(seedrand)

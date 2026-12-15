@@ -9,6 +9,8 @@ integer nb,nbr,npast,rea, nnr
 integer inteiro, inteiro2
 integer n2,auxiliar_continua,DeAllocateStatus
 integer nfreq, contfreqinteiro1, contfreqinteiro2, multiplofreq
+! Seed of the random number generator (0 = system clock), optional input
+integer :: rng_seed = 0
 
 ! REAL (NON ALLOCATABLE)
 real, parameter :: pi = acos(-1.0)

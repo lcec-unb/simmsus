@@ -1142,6 +1142,10 @@ cat > simconfig.dat <<EOF
  STATISTICAL ANALYSIS...................: FALSE
  CALCULATE THE STRUCTURE FACTOR.........: FALSE
  PRINT LOCAL MAPS OF PHI................: FALSE 
+
+- RANDOM NUMBER GENERATOR
+
+ RANDOM SEED (0 = SYSTEM CLOCK).........: 00000
 EOF
 
 echo "✅ simconfig.dat gerado na pasta atual."
