@@ -12,6 +12,7 @@ subroutine statistics
   ! Local variables
   integer :: i, j, k
   integer :: ncor
+  integer :: nt0
   real    :: UMEDIAFINAL
   real    :: DESVFINAL
   
@@ -269,28 +270,31 @@ subroutine statistics
     close(uoff+rea + j)
   end do
 
-  do j = 1, rea
-    do i = 1, npast
-      do k = 1, npast - i
+  ! For each lag i-1, the normalized correlation is averaged over the
+  ! npast-i initial times of each realization; R is the ensemble mean over
+  ! the realizations and DR the standard deviation among them.
+  funcaor = 0.0
+  errocor = 0.0
+  do i = 1, npast - 1
+    nt0 = npast - i
+    do j = 1, rea
+      do k = 1, nt0
         auxcor(j,k,1) = sum( flut(:,k,j,1) * flut(:,k+i-1,j,1) ) / sum( flut(:,k,j,1)**2.0 )
         auxcor(j,k,2) = sum( flut(:,k,j,2) * flut(:,k+i-1,j,2) ) / sum( flut(:,k,j,2)**2.0 )
         auxcor(j,k,3) = sum( flut(:,k,j,3) * flut(:,k+i-1,j,3) ) / sum( flut(:,k,j,3)**2.0 )
       end do
-
-      funcaor(i,1) = sum( auxcor(:,:,1) ) / ( (npast - i + 1) )
-      funcaor(i,2) = sum( auxcor(:,:,2) ) / ( (npast - i + 1) )
-      funcaor(i,3) = sum( auxcor(:,:,3) ) / ( (npast - i + 1) )
-
-      auxiliarcor(j,1) = ( funcaor(i,1) - (auxcor(j,i,1) / (npast - i + 1)) )**2.0
-      auxiliarcor(j,2) = ( funcaor(i,2) - (auxcor(j,i,2) / (npast - i + 1)) )**2.0
-      auxiliarcor(j,3) = ( funcaor(i,3) - (auxcor(j,i,3) / (npast - i + 1)) )**2.0
-
-      errocor(i,1) = ( (1.0/rea) * sum(auxiliarcor(:,1)) )**0.5
-      errocor(i,2) = ( (1.0/rea) * sum(auxiliarcor(:,2)) )**0.5
-      errocor(i,3) = ( (1.0/rea) * sum(auxiliarcor(:,3)) )**0.5
-
-      auxcor = 0.0
+      auxiliarcor(j,1) = sum( auxcor(j,1:nt0,1) ) / nt0
+      auxiliarcor(j,2) = sum( auxcor(j,1:nt0,2) ) / nt0
+      auxiliarcor(j,3) = sum( auxcor(j,1:nt0,3) ) / nt0
     end do
+
+    funcaor(i,1) = sum( auxiliarcor(:,1) ) / rea
+    funcaor(i,2) = sum( auxiliarcor(:,2) ) / rea
+    funcaor(i,3) = sum( auxiliarcor(:,3) ) / rea
+
+    errocor(i,1) = ( sum( (auxiliarcor(:,1) - funcaor(i,1))**2.0 ) / rea )**0.5
+    errocor(i,2) = ( sum( (auxiliarcor(:,2) - funcaor(i,2))**2.0 ) / rea )**0.5
+    errocor(i,3) = ( sum( (auxiliarcor(:,3) - funcaor(i,3))**2.0 ) / rea )**0.5
   end do
 
   i = uoff + 2*rea + 3
