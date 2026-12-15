@@ -1410,6 +1410,7 @@ subroutine forca_magnetica
   integer :: auxiliary
   integer :: i, j, q
   real    :: r, termo1, termo2, termo3, termo4
+  real    :: rij(3), modrij
 
   if (mistura) then
     auxiliary = (percentual*N) + 1
@@ -1429,8 +1430,14 @@ subroutine forca_magnetica
     do i = auxiliary, N
       do q = auxiliary, N
         if (i .ne. q) then
-          ! distância entre partículas
-          r = sqrt( (X(j,i,1)-X(j,q,1))**2.0 + (X(j,i,2)-X(j,q,2))**2.0 + (X(j,i,3)-X(j,q,3))**2.0 )
+          ! distância entre partículas (convenção de imagem mínima)
+          rij(1) = X(j,i,1) - X(j,q,1)
+          rij(2) = X(j,i,2) - X(j,q,2)
+          rij(3) = X(j,i,3) - X(j,q,3)
+          rij(1) = rij(1) - l*nint(rij(1)/l)
+          rij(2) = rij(2) - l*nint(rij(2)/l)
+          rij(3) = rij(3) - h*nint(rij(3)/h)
+          r = sqrt( rij(1)**2.0 + rij(2)**2.0 + rij(3)**2.0 )
 
           ! desliga interação magnética quando próximas
           if (r .le. 2.2) then
@@ -1438,11 +1445,7 @@ subroutine forca_magnetica
             aux2(j,q) = 0.0
             aux3(j,q) = 0.0
           else
-            ! vetor R_ij
-            rij(1) = X(j,i,1) - X(j,q,1)
-            rij(2) = X(j,i,2) - X(j,q,2)
-            rij(3) = X(j,i,3) - X(j,q,3)
-            ! normalização
+            ! normalização do vetor R_ij
             modrij = sqrt(rij(1)**2.0 + rij(2)**2.0 + rij(3)**2.0)
             rij(1) = rij(1)/modrij
             rij(2) = rij(2)/modrij
@@ -1916,6 +1919,7 @@ subroutine torque_magnetico
   integer :: i, j, q
   real    :: r, modrij
   real    :: termo1, termo2, termo3
+  real    :: rij(3)
 
 if(gravidade)then
 lambda=alpha2*24.0
@@ -1945,7 +1949,14 @@ do i=auxiliary,N
 do q=auxiliary,N
 if(i.ne.q) then
 ! Calculating the distance between all the pairs of particles
-r=(((X(j,i,1)-X(j,q,1))**2.0)+((X(j,i,2)-X(j,q,2))**2.0)+((X(j,i,3)-X(j,q,3))**2.0))**0.5
+! (minimum image convention)
+rij(1)=X(j,i,1)-X(j,q,1)
+rij(2)=X(j,i,2)-X(j,q,2)
+rij(3)=X(j,i,3)-X(j,q,3)
+rij(1)=rij(1)-l*nint(rij(1)/l)
+rij(2)=rij(2)-l*nint(rij(2)/l)
+rij(3)=rij(3)-h*nint(rij(3)/h)
+r=((rij(1)**2.0)+(rij(2)**2.0)+(rij(3)**2.0))**0.5
 if(r.le.2.0) then
 !if(r.le.2.0) then
 aux1(j,q)=0.0
@@ -1953,11 +1964,7 @@ aux2(j,q)=0.0
 aux3(j,q)=0.0
 else
 
-! Calculating the vector that connects a particle i to a particle j
-rij(1)=X(j,i,1)-X(j,q,1)
-rij(2)=X(j,i,2)-X(j,q,2)
-rij(3)=X(j,i,3)-X(j,q,3)
-! Normalizing this vector
+! Normalizing the vector that connects a particle i to a particle j
 modrij=((rij(1)**2.0)+(rij(2)**2.0)+(rij(3)**2.0))**0.5
 rij(1)=rij(1)/modrij
 rij(2)=rij(2)/modrij
