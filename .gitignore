@@ -2,3 +2,6 @@ src/build/
 src/*.ex
 validation/**/.gp_*.dat
 validation/**/.gp_*.txt
+tests/ablation/bin/
+tests/ablation/runs/
+tests/ablation/runs_quick/

@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# ======================================================================
+# SIMMSUS - builds one executable per ablation stage
+#
+#   B0  original code + seed control + diagnostics (no physics change)
+#   B1  + periodic boundary fix
+#   B2  + repulsion/contact fix
+#   B3  + minimum image in the direct dipolar force/torque
+#   B4  + random number generator seeded once
+#
+# Each git tag ablation-B* is checked out in a temporary worktree and
+# compiled with the requested makefile profile.
+#
+# Usage:  ./build_binaries.sh [openacc|gfortran|openmp|ifx]   (default openacc)
+# ======================================================================
+
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO="$(git -C "$HERE" rev-parse --show-toplevel)"
+PROFILE="${1:-openacc}"
+STAGES=(B0 B1 B2 B3 B4)
+
+mkdir -p "${HERE}/bin"
+
+for B in "${STAGES[@]}"; do
+  TAG="ablation-${B}"
+  git -C "$REPO" rev-parse -q --verify "refs/tags/${TAG}" > /dev/null \
+    || { echo "ERROR: tag ${TAG} not found"; exit 1; }
+
+  WT="$(mktemp -d)/simmsus_${B}"
+  echo ">> ${B} (${TAG}) - make ${PROFILE}"
+  git -C "$REPO" worktree add -q --detach "$WT" "$TAG"
+  if ( cd "${WT}/src" && make "$PROFILE" > "${HERE}/bin/${B}.build.log" 2>&1 ); then
+    cp -f "${WT}/src/simmsus.ex" "${HERE}/bin/${B}.ex"
+    echo "   ok -> bin/${B}.ex"
+  else
+    echo "   ERROR: build failed, see bin/${B}.build.log"
+  fi
+  git -C "$REPO" worktree remove --force "$WT"
+done
