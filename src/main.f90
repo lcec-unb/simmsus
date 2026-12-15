@@ -49,6 +49,9 @@ subroutine main
   ! File units of the output files
   call define_units
 
+  ! Coefficients of the dipolar forces and torques (time-scale dependent)
+  call dipolar_prefactors
+
   ! Defining number formats for the output files
 1012 format(E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2)
 2024 format(E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2)

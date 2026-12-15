@@ -35,16 +35,23 @@ integer, parameter :: T_DIPOLAR   = 1   ! dipolar torques (direct or Ewald)
 integer, parameter :: T_EXTERNAL  = 2   ! torque of the applied field
 integer, parameter :: T_BROWNIAN  = 3   ! Brownian torque
 integer, parameter :: N_TORQUE_SLOTS = 3
-! lambda = coefficient of the dipolar interactions derived from alpha2 inside
-!          each force/torque routine (depends on the time scale used)
-real lambda, bifmax, aux_real, k_real
+! Dipolar prefactors, set once by dipolar_prefactors (magnetic.f90) from
+! lambda = alpha2 = mu0 m^2 / (4 pi d^3 kT), d = 2a, positions in radius units:
+!   force  on i = lambda_force /r^4 [(di.dj)r + (di.r)dj + (dj.r)di - 5(di.r)(dj.r)r]
+!   torque on i = lambda_torque/r^3  di x [3(dj.r)r - dj]
+! with lambda_force = 24 lambda/Pe*, lambda_torque = 6 lambda/Pe*, where
+! Pe* = Pe for the a/Us and 1/gamma_dot time scales and 1 for a^2/D (same
+! convention as the external torque 3 alpha/(4 Pe*) and the Brownian terms)
+real lambda_force, lambda_torque
+real bifmax, aux_real, k_real
 real intervalo
 real dt, percentual, qsi
 real freqmax, C1, C2, C3, C4
 ! l, h = box sides (radius units); phi = volume fraction; Pe = Peclet number;
 ! Per = rotational Peclet number; ragreg = radius of the initial aggregate
 real l, h, phi, Pe, Per, ragreg
-! alpha2 = dipolar coupling parameter lambda read from simconfig.dat ("LAMBDA")
+! alpha2 = dipolar coupling parameter lambda = mu0 m^2/(4 pi d^3 kT) read from
+!          simconfig.dat ("LAMBDA")
 ! alpha  = field strength parameter (Langevin parameter, "ALPHA")
 real alpha2, alpha
 real freq, shearratei
@@ -110,6 +117,7 @@ logical duffing,bifurcation, bifshear, ovito,magpart
 !$acc declare create(fmagper, forcas)
 !$acc declare create(tmagper, torques)
 !$acc declare create(alpha2, Pe, gravidade)
+!$acc declare create(lambda_force, lambda_torque)
 
  
 end module variables

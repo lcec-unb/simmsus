@@ -142,14 +142,6 @@ subroutine forca_magnetica
     auxiliary = 1
   end if
 
-  if (gravidade) then
-    lambda = alpha2*6.0/Pe
-  else if (shear) then
-    lambda = alpha2*6.0/Pe
-  else
-    lambda = alpha2*6.0
-  end if
-
   do j = 1, rea
     do i = auxiliary, N
       do q = auxiliary, N
@@ -180,21 +172,21 @@ subroutine forca_magnetica
             termo3 = (Di(j,q,1)*rij(1) + Di(j,q,2)*rij(2) + Di(j,q,3)*rij(3)) * Di(j,i,1)
             termo4 = ((Di(j,i,1)*rij(1) + Di(j,i,2)*rij(2) + Di(j,i,3)*rij(3)) * &
                       (Di(j,q,1)*rij(1) + Di(j,q,2)*rij(2) + Di(j,q,3)*rij(3))) * rij(1)
-            aux1(j,q) = (lambda/(r**4.0)) * (termo1 + termo2 + termo3 - 5.0*termo4)
+            aux1(j,q) = (lambda_force/(r**4.0)) * (termo1 + termo2 + termo3 - 5.0*termo4)
 
             termo1 = (Di(j,i,1)*Di(j,q,1) + Di(j,i,2)*Di(j,q,2) + Di(j,i,3)*Di(j,q,3)) * rij(2)
             termo2 = (Di(j,i,1)*rij(1) + Di(j,i,2)*rij(2) + Di(j,i,3)*rij(3)) * Di(j,q,2)
             termo3 = (Di(j,q,1)*rij(1) + Di(j,q,2)*rij(2) + Di(j,q,3)*rij(3)) * Di(j,i,2)
             termo4 = ((Di(j,i,1)*rij(1) + Di(j,i,2)*rij(2) + Di(j,i,3)*rij(3)) * &
                       (Di(j,q,1)*rij(1) + Di(j,q,2)*rij(2) + Di(j,q,3)*rij(3))) * rij(2)
-            aux2(j,q) = (lambda/(r**4.0)) * (termo1 + termo2 + termo3 - 5.0*termo4)
+            aux2(j,q) = (lambda_force/(r**4.0)) * (termo1 + termo2 + termo3 - 5.0*termo4)
 
             termo1 = (Di(j,i,1)*Di(j,q,1) + Di(j,i,2)*Di(j,q,2) + Di(j,i,3)*Di(j,q,3)) * rij(3)
             termo2 = (Di(j,i,1)*rij(1) + Di(j,i,2)*rij(2) + Di(j,i,3)*rij(3)) * Di(j,q,3)
             termo3 = (Di(j,q,1)*rij(1) + Di(j,q,2)*rij(2) + Di(j,q,3)*rij(3)) * Di(j,i,3)
             termo4 = ((Di(j,i,1)*rij(1) + Di(j,i,2)*rij(2) + Di(j,i,3)*rij(3)) * &
                       (Di(j,q,1)*rij(1) + Di(j,q,2)*rij(2) + Di(j,q,3)*rij(3))) * rij(3)
-            aux3(j,q) = (lambda/(r**4.0)) * (termo1 + termo2 + termo3 - 5.0*termo4)
+            aux3(j,q) = (lambda_force/(r**4.0)) * (termo1 + termo2 + termo3 - 5.0*termo4)
           end if
         end if
       end do

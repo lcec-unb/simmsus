@@ -40,6 +40,7 @@ subroutine tabelagreen(a,e,f,g,y)
   ! local variables
   integer i
   real RR1, RR2, RR3, RR4, RR5, RR7
+  real kmin_tab, kmax_tab
   real SIG, SIG2, SIG3, SIG4, SIG5, SIG7
   real b(2,10000), c(2,10000), d(2,10000)
   real tb(2,10000), tc(2,10000), td(2,10000), tf(2,10000)
@@ -96,12 +97,11 @@ subroutine tabelagreen(a,e,f,g,y)
 
     ! Same procedure done now for the reciprocal space
     ! Calculating all possible wave numbers
-    if (nint(g**(1.0/3.0)) .eq. 5) then
-      d(1,i) = (2.0*pi/e) + (i-1)*(((4.0*(3.0**0.5)*pi/e) - (2.0*pi/e))/9999.0)
-    end if
-    if (nint(g**(1.0/3.0)) .eq. 3) then
-      d(1,i) = (2.0*pi/e) + (i-1)*(((2.0*(3.0**0.5)*pi/e) - (2.0*pi/e))/9999.0)
-    end if
+    ! from the smallest |k| (2pi/max(L,H)) to the largest |k| of the
+    ! reciprocal lattice (n = -1..1 for 27 cells, -2..2 for 125 cells)
+    kmin_tab = 2.0*pi/max(e,y)
+    kmax_tab = real((nint(g**(1.0/3.0)) - 1)/2) * 2.0*pi*sqrt(2.0/(e*e) + 1.0/(y*y))
+    d(1,i) = kmin_tab + (i-1)*((kmax_tab - kmin_tab)/9999.0)
 
     ! Determining the 2th and 4th powers of these possible wave numbers
     RR2 = d(1,i)**2.0
@@ -116,13 +116,16 @@ subroutine tabelagreen(a,e,f,g,y)
     ! Computing the functions used to calculate periodic magnetic torques (in reciprocal space)
     if (tmagper) then
       te(1,i) = d(1,i)
-      te(2,i) = -(1.0/(e*e*y))*(4.0*pi*EXP(-((pi/e)**2.0)*RR2/SIG2))
+      ! field of a lattice of dipoles (tin-foil), k = 2 pi n / L:
+      ! -(4 pi/V) exp(-k^2/(4 qsi^2))/k^2 (d.k) k cos(k.r)
+      te(2,i) = -(4.0*pi/(e*e*y))*EXP(-0.25*RR2/SIG2)/RR2
     end if
 
     ! Computing the functions used to calculate periodic magnetic forces (in reciprocal space)
     if (fmagper) then
       tf(1,i) = d(1,i)
-      tf(2,i) = ((8.0*(pi**2.0))/((e**4.0)*RR2))*EXP(-((pi**2.0)*RR2)/(SIG2*(e**2.0)))/RR2
+      ! gradient of the term above: +(4 pi/V) exp(-k^2/(4 qsi^2))/k^2 (di.k)(dj.k) k sin(k.r)
+      tf(2,i) = (4.0*pi/(e*e*y))*EXP(-0.25*RR2/SIG2)/RR2
     end if
 
     cof1(1,i) = b(1,i)
@@ -346,30 +349,17 @@ subroutine interpola_reciproco(a,b,c,d,e,f)
   real   , intent(in)  :: b(2,10000), c(2,10000), e, f
   real   , intent(out) :: d
 
-  integer :: nside, g
+  integer :: g
   real    :: kmin, kmax, t, diferenca_interpol2
-  real    :: two_pi_over_l, root3
+  real    :: two_pi_over_l
 
   two_pi_over_l = 2.0*pi / f
-  root3         = sqrt(3.0)
 
-  ! nside = a^(1/3) arredondado: esperamos 3 (27) ou 5 (125)
-  nside = nint(a**(1.0/3.0))
-
-  ! Definição do intervalo tabulado de |k| para a malha recíproca usada
-  select case (nside)
-  case (5)      ! 125 = 5^3
-    kmin = two_pi_over_l                                ! 1ª casca: 1*2π/L
-    kmax = (4.0*two_pi_over_l)*root3                    ! casca máxima ~ 4√3 * 2π/L
-  case (3)      ! 27 = 3^3
-    kmin = two_pi_over_l
-    kmax = (2.0*two_pi_over_l)*root3
-  case default
-    ! fallback conservador (evita divisão por zero e mantém funcional)
-    kmin = two_pi_over_l
-    kmax = (real(nside-1)*two_pi_over_l)*root3
-    if (kmax <= kmin) kmax = kmin + two_pi_over_l
-  end select
+  ! Tabulated |k| interval, taken from the table itself (tabelagreen fills
+  ! b(1,:) from 2pi/L up to the largest |k| of the reciprocal lattice used)
+  kmin = b(1,1)
+  kmax = b(1,10000)
+  if (kmax <= kmin) kmax = kmin + two_pi_over_l
 
   ! Parametrização no intervalo [0,1] com clamp para robustez
   if (e <= kmin) then

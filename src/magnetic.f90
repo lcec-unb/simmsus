@@ -173,16 +173,6 @@ subroutine torque_magnetico
   real    :: termo1, termo2, termo3
   real    :: rij(3)
 
-if(gravidade)then
-lambda=alpha2*24.0
-else
-if(shear) then
-lambda=alpha2*3.0/Pe
-else
-lambda=alpha2*9.0/2.0
-end if
-end if
-
 ! These subroutine may consider a magnetic fluidized 
 ! bed mixing magnetic and non-magnetic particles, 
 ! the logical variable "mistura" activates this po-
@@ -227,17 +217,17 @@ termo2=((Di(j,q,1)*rij(1))+(Di(j,q,2)*rij(2))+(Di(j,q,3)*rij(3)))
 termo1=((Di(j,i,2)*Di(j,q,3))-(Di(j,i,3)*Di(j,q,2)))
 termo3=((Di(j,i,2)*rij(3))-(Di(j,i,3)*rij(2)))
 
-aux1(j,q)=(lambda/(1.0*(r**3.0)))*(((-1.0/3.0)*termo1)+(termo2*termo3))
+aux1(j,q)=(lambda_torque/(r**3.0))*(-termo1+(3.0*termo2*termo3))
 
 termo1=((Di(j,i,3)*Di(j,q,1))-(Di(j,i,1)*Di(j,q,3)))
 termo3=((Di(j,i,3)*rij(1))-(Di(j,i,1)*rij(3)))
 
-aux2(j,q)=(lambda/(1.0*(r**3.0)))*(((-1.0/3.0)*termo1)+(termo2*termo3))
+aux2(j,q)=(lambda_torque/(r**3.0))*(-termo1+(3.0*termo2*termo3))
 
 termo1=((Di(j,i,1)*Di(j,q,2))-(Di(j,i,2)*Di(j,q,1)))
 termo3=((Di(j,i,1)*rij(2))-(Di(j,i,2)*rij(1)))
 
-aux3(j,q)=(lambda/(1.0*(r**3.0)))*(((-1.0/3.0)*termo1)+(termo2*termo3))
+aux3(j,q)=(lambda_torque/(r**3.0))*(-termo1+(3.0*termo2*termo3))
 
 end if
 end if
@@ -464,5 +454,28 @@ subroutine sum_torques
     end do
   end do
 end subroutine sum_torques
+
+!*************************************************!
+! 		     SIMMSUS			  !
+!SUBROUTINE: dipolar_prefactors			  !
+!*************************************************!
+! Single place where the coefficients of the dipo-!
+! lar forces and torques are derived from lambda  !
+! (alpha2) and the time scale (see variables.f90).!
+! Used by the direct and the Ewald paths.         !
+!*************************************************!
+subroutine dipolar_prefactors
+  implicit none
+  real :: pestar
+
+  if (gravidade .or. shear) then
+    pestar = Pe
+  else
+    pestar = 1.0
+  end if
+
+  lambda_force  = 24.0*alpha2/pestar
+  lambda_torque =  6.0*alpha2/pestar
+end subroutine dipolar_prefactors
 
 end module magnetic_module

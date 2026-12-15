@@ -16,6 +16,7 @@ program test_dipolar_image
   rea = 1; N = 2; l = 20.0; h = 20.0
   mistura = .false.; gravidade = .false.; shear = .false.
   alpha2 = 1.0; Pe = 1.0
+  call dipolar_prefactors
   allocate(X(rea,N,3), Di(rea,N,3), FORCAS(6,rea,N,3), TORQUES(3,rea,N,3))
   allocate(aux1(rea,N), aux2(rea,N), aux3(rea,N))
   aux1 = 0.0; aux2 = 0.0; aux3 = 0.0

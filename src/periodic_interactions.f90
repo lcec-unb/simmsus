@@ -59,7 +59,7 @@ subroutine periodic_interactions(k)
 !==================== REAL SPACE ====================
 !$acc update device(X, FT, ILF, Di, cof1, cof2, cof4, cof5, cof6)
 !$acc update device(ligaih, fmagper, tmagper, gravidade)
-!$acc update device(alpha2, Pe, pi)
+!$acc update device(alpha2, Pe, pi, lambda_force, lambda_torque)
  call periodic_real_space_kernel(k, cutoff, rcut_h2, rcut_m2, rcut_max, diag_caixa)
 !$acc update self(U, FORCAS, TORQUES)
 
@@ -73,7 +73,7 @@ subroutine periodic_interactions(k)
 
 !$acc update device(X, FT, ILF, Di, cof1, cof2, cof4, cof5, cof6)
 !$acc update device(ligaih, fmagper, tmagper, gravidade)
-!$acc update device(alpha2, Pe, pi)
+!$acc update device(alpha2, Pe, pi, lambda_force, lambda_torque)
  call periodic_reciprocal_space_kernel(cutoff, kcut_h, kcut_m, kcut_max, &
                                 konda_x_s, konda_y_s, konda_z_s, &
                                 knormal_x_s, knormal_y_s, knormal_z_s, &
@@ -490,11 +490,7 @@ subroutine periodic_real_torque_accumulation(q, i, j, rijx, rijy, rijz, coeficie
  termo5 = 0.0
  termo2 = (Di(q,j,1)*rijx) + (Di(q,j,2)*rijy) + (Di(q,j,3)*rijz)
 
-if (gravidade) then ! Beginning of the conditional (gravidade)
- lambda_local=alpha2*6.0*pi/Pe
-else ! Alternative branch of the conditional (gravidade)
- lambda_local=alpha2*6.0*pi
-end if ! End of the conditional (gravidade)
+ lambda_local = lambda_torque
 
  termo1 = (Di(q,i,3)*Di(q,j,2))-(Di(q,i,2)*Di(q,j,3))
  termo3 = (Di(q,i,2)*rijz)-(Di(q,i,3)*rijy)
@@ -623,11 +619,8 @@ subroutine periodic_real_force_accumulation(q, i, j, rijx, rijy, rijz, coeficien
 
  real :: termo1, termo2, termo3, termo4, lambda_local
 
-if (gravidade) then ! Beginning of the conditional (gravidade)
- lambda_local=alpha2*8.0*pi/Pe
-else ! Alternative branch of the conditional (gravidade)
- lambda_local=alpha2*8.0*pi
-end if ! End of the conditional (gravidade)
+! coeficiente5 ~ 3/r^5 and coeficiente6 ~ 15/r^7 for large r (rij not normalized)
+ lambda_local = lambda_force/3.0
 
 ! (di.dj)rij_x                                      !
  termo1 = ( (Di(q,i,1)*Di(q,j,1)) + (Di(q,i,2)*Di(q,j,2)) + (Di(q,i,3)*Di(q,j,3)) ) * rijx
@@ -741,7 +734,7 @@ end do ! End of the loop in "q"
 
 !$acc update device(ligaih, fmagper, tmagper, gravidade)
 !$acc update device(shear, l, h, dt, shearrate)
-!$acc update device(N, Nb, qsi, pi, alpha2, Pe)
+!$acc update device(N, Nb, qsi, pi, alpha2, Pe, lambda_force, lambda_torque)
 !$acc update device(X, U, Di, FT, ILF)
 !$acc update device(cof1, cof2, cof4, cof5, cof6)
 
@@ -1290,11 +1283,7 @@ if ( .not. cutoff .or. modk <= kcut_m ) then ! Beginning of the conditional ( .n
 
  termo2 = (Di(q,j,1)*kondax)+(Di(q,j,2)*konday)+(Di(q,j,3)*kondaz)
 
-if (gravidade) then ! Beginning of the conditional (gravidade)
- lambda_local=alpha2*6.0*pi/Pe
-else ! Alternative branch of the conditional (gravidade)
- lambda_local=alpha2*6.0*pi
-end if ! End of the conditional (gravidade)
+ lambda_local = lambda_torque
 
  termo1=(Di(q,i,2)*kondaz)-(Di(q,i,3)*konday)
  tx_recip_local =  tx_recip_local + lambda_local*(coeficiente7*(termo1*termo2)*cos(kr2))
@@ -1373,11 +1362,8 @@ if ( .not. cutoff .or. modk <= kcut_m ) then ! Beginning of the conditional ( .n
  termo1 = (Di(q,i,1)*kondax)+(Di(q,i,2)*konday)+(Di(q,i,3)*kondaz)
  termo2 = (Di(q,j,1)*kondax)+(Di(q,j,2)*konday)+(Di(q,j,3)*kondaz)
 
-if (Pe.eq.0.0) then ! Beginning of the conditional (Pe.eq.0.0)
- lambda_local=alpha2*8.0
-else ! Alternative branch of the conditional (Pe.eq.0.0)
- lambda_local=alpha2*8.0/Pe
-end if ! End of the conditional (Pe.eq.0.0)
+! same scaling as the real-space part (periodic_real_force_accumulation)
+ lambda_local = lambda_force/3.0
 
  fx_recip_local =  fx_recip_local + lambda_local*(coeficiente8*termo1*termo2*sin(kr))*kondax
  fy_recip_local =  fy_recip_local + lambda_local*(coeficiente8*termo1*termo2*sin(kr))*konday
@@ -1482,7 +1468,7 @@ end do ! End of the loop in "q"
  case ("OPENACC")
 
 !$acc update device(ligaih, fmagper, tmagper, gravidade)
-!$acc update device(n, nbr, alpha2, Pe, pi, qsi)
+!$acc update device(n, nbr, alpha2, Pe, pi, qsi, lambda_force, lambda_torque)
 !$acc update device(X, Di)
 !$acc update device(U, FORCAS, TORQUES)
 
