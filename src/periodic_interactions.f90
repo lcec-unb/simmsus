@@ -1004,9 +1004,14 @@ do s = 1, nbr ! Beginning of the precompute loop in "s"
   knormal_y_s(s) = konda_y_s(s)/modk_s(s)
   knormal_z_s(s) = konda_z_s(s)/modk_s(s)
 
-  call interpola_reciproco(nbr,cof3,cof3,coef3_s(s),modk_s(s),l)
-  call interpola_reciproco(nbr,cof3,cof7,coef7_s(s),modk_s(s),l)
-  call interpola_reciproco(nbr,cof3,cof8,coef8_s(s),modk_s(s),l)
+  ! Only the tables actually filled by tabelagreen are interpolated
+  ! (an empty table has null abscissas and gives 0/0)
+  coef3_s(s) = 0.0
+  coef7_s(s) = 0.0
+  coef8_s(s) = 0.0
+  if (ligaih)  call interpola_reciproco(nbr,cof3,cof3,coef3_s(s),modk_s(s),l)
+  if (tmagper) call interpola_reciproco(nbr,cof3,cof7,coef7_s(s),modk_s(s),l)
+  if (fmagper) call interpola_reciproco(nbr,cof3,cof8,coef8_s(s),modk_s(s),l)
  else
   knormal_x_s(s) = 0.0
   knormal_y_s(s) = 0.0

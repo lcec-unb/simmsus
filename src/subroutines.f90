@@ -111,7 +111,26 @@ subroutine allocatevariables
 
   if (allocated(S_rea)) deallocate(S_rea, stat=istat)
   allocate(S_rea(rea), stat=istat); if (istat/=0) goto 900
-  
+
+  ! allocate does not initialize memory: every array starts from zero.
+  ! Without this, W (used by resomega through its previous value) and the
+  ! torque slots never written in a given run start with garbage.
+  if (bifshear) gpvetor = 0.0
+  trap = 0.0
+  X = 0.0;  U = 0.0;  W = 0.0
+  FORCAS = 0.0;  TORQUES = 0.0
+  FT = 0.0;  Tt = 0.0;  Di = 0.0
+  aux1 = 0.0;  aux2 = 0.0;  aux3 = 0.0;  aux4 = 0.0
+  nr = 0.0;  XI = 0.0
+  if (leito) usistema = 0.0
+  if (grafmag) then
+    magtempo = 0.0;  flutmag = 0.0;  Qrea = 0.0
+  end if
+  tempototal = 0.0
+  if (agregado_inicial) centro_massa = 0.0
+  DIAM = 0.0;  beta = 0.0;  diarand = 0.0
+  campo = 0.0;  y = 0.0;  S_rea = 0.0
+
   return
 
 900 continue
@@ -373,10 +392,10 @@ subroutine tabelagreen(a,e,f,g,y)
 
     ! Same procedure done now for the reciprocal space
     ! Calculating all possible wave numbers
-    if (g**(1.0/3.0) .eq. 5.0) then
+    if (nint(g**(1.0/3.0)) .eq. 5) then
       d(1,i) = (2.0*pi/e) + (i-1)*(((4.0*(3.0**0.5)*pi/e) - (2.0*pi/e))/9999.0)
     end if
-    if (g**(1.0/3.0) .eq. 3.0) then
+    if (nint(g**(1.0/3.0)) .eq. 3) then
       d(1,i) = (2.0*pi/e) + (i-1)*(((2.0*(3.0**0.5)*pi/e) - (2.0*pi/e))/9999.0)
     end if
 
