@@ -18,8 +18,16 @@ BUILDDIR := build
 
 # Source files and objects
 SRC = variables.f90 \
-      input.f90 \
+      brownian.f90 \
+      setup.f90 \
+      ewald_tables.f90 \
+      forces.f90 \
+      magnetic.f90 \
+      integrators.f90 \
+      io_output.f90 \
+      analysis.f90 \
       subroutines.f90 \
+      input.f90 \
       diagnostics.f90 \
       periodic_interactions.f90 \
       main.f90 \
@@ -93,7 +101,13 @@ $(OBJDIR)/%.o: %.f90 | dirs
 # Module dependencies
 #-----------------------------------------------------#
 
-$(OBJDIR)/subroutines.o:           $(OBJDIR)/variables.o
+THEMATIC = $(OBJDIR)/brownian.o $(OBJDIR)/setup.o $(OBJDIR)/ewald_tables.o \
+           $(OBJDIR)/forces.o $(OBJDIR)/magnetic.o $(OBJDIR)/integrators.o \
+           $(OBJDIR)/io_output.o $(OBJDIR)/analysis.o
+
+$(THEMATIC):                       $(OBJDIR)/variables.o
+$(OBJDIR)/setup.o:                 $(OBJDIR)/brownian.o
+$(OBJDIR)/subroutines.o:           $(OBJDIR)/variables.o $(THEMATIC)
 $(OBJDIR)/input.o:                 $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o
 $(OBJDIR)/periodic_interactions.o: $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o
 $(OBJDIR)/statistics.o:            $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o
