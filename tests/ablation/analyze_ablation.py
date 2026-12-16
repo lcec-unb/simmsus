@@ -4,7 +4,7 @@ SIMMSUS - analysis of the ablation campaign (run_ablation.sh).
 
 Usage:  analyze_ablation.py <runs_dir>
 
-For every case and executable (B0 ... B5), over the last 30% of the run:
+For every case and executable (B0 ... B6), over the last 30% of the run:
   Mz        mean magnetization along the field, averaged in time for each
             realization; mean and standard error (SE) among realizations
   S         nematic order parameter (nematic_order.plt)
@@ -25,10 +25,11 @@ import re
 import subprocess
 import sys
 
-STAGES = ['B0', 'B1', 'B2', 'B3', 'B4', 'B5']
+STAGES = ['B0', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6']
 FIX = {'B1': 'contorno periódico', 'B2': 'repulsão/contato',
        'B3': 'imagem mínima dipolar', 'B4': 'gerador aleatório',
-       'B5': 'pré-fatores de lambda + Ewald recíproco'}
+       'B5': 'pré-fatores de lambda + Ewald recíproco',
+       'B6': 'gerador portável (xoshiro128**)'}
 WINDOW = 0.30
 NUM = re.compile(r'[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?')
 
@@ -230,30 +231,30 @@ def write_gnuplot(runs):
         f.write('''set terminal pngcairo size 1000,700 enhanced font "Helvetica,14"
 set key outside right
 set grid
-stages = "B0 B1 B2 B3 B4 B5"
+stages = "''' + ' '.join(STAGES) + '''"
 
 set output "ablation_M1.png"
 set xlabel "{/Symbol f}"; set ylabel "<M_z>"
-plot for [i=0:5] "ablation_M1.dat" index i using 1:2:3 with yerrorlines lw 2 title word(stages,i+1)
+plot for [i=0:words(stages)-1] "ablation_M1.dat" index i using 1:2:3 with yerrorlines lw 2 title word(stages,i+1)
 
 set output "ablation_M1_literature.png"
 set xlabel "{/Symbol f}"; set ylabel "{/Symbol f} <M_z>"
 models = "Langevin MMF1 MMF2"
 plot for [i=0:2] "ablation_literature.dat" index i using 1:2 with lines lw 3 lc rgb word("black gray50 gray75",i+1) title word(models,i+1), \\
-     for [i=0:5] "ablation_M1.dat" index i using 1:($1*$2):($1*$3) with yerrorbars pt 7 title word(stages,i+1)
+     for [i=0:words(stages)-1] "ablation_M1.dat" index i using 1:($1*$2):($1*$3) with yerrorbars pt 7 title word(stages,i+1)
 
 set output "ablation_M2.png"
 set xlabel "{/Symbol l}"; set ylabel "<M_z>"
-plot for [i=0:5] "ablation_M2.dat" index i using 1:2:3 with yerrorlines lw 2 title word(stages,i+1)
+plot for [i=0:words(stages)-1] "ablation_M2.dat" index i using 1:2:3 with yerrorlines lw 2 title word(stages,i+1)
 
 set output "ablation_S1.png"
 set xlabel "{/Symbol f}"; set ylabel "<W>"
-plot for [i=0:5] "ablation_S1.dat" index i using 1:2:3 with yerrorlines lw 2 title word(stages,i+1)
+plot for [i=0:words(stages)-1] "ablation_S1.dat" index i using 1:2:3 with yerrorlines lw 2 title word(stages,i+1)
 
 set output "ablation_overlap.png"
 set logscale y
 set xlabel "{/Symbol f}"; set ylabel "fraction of overlapping pairs"
-plot for [i=0:5] "ablation_M1.dat" index i using 1:4 with linespoints lw 2 title word(stages,i+1)
+plot for [i=0:words(stages)-1] "ablation_M1.dat" index i using 1:4 with linespoints lw 2 title word(stages,i+1)
 ''')
     try:
         subprocess.run(['gnuplot', gp], cwd=runs, check=True, capture_output=True)

@@ -8,6 +8,7 @@
 #   B3  + minimum image in the direct dipolar force/torque
 #   B4  + random number generator seeded once
 #   B5  + standard lambda prefactors and corrected reciprocal Ewald sums
+#   B6  + portable random number generator (other sequences, same physics)
 #
 # Each git tag ablation-B* is checked out in a temporary worktree and
 # compiled with the requested makefile profile.
@@ -20,7 +21,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(git -C "$HERE" rev-parse --show-toplevel)"
 PROFILE="${1:-openacc}"
-STAGES=(B0 B1 B2 B3 B4 B5)
+STAGES=(B0 B1 B2 B3 B4 B5 B6)
 
 mkdir -p "${HERE}/bin"
 

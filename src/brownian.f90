@@ -3,7 +3,7 @@
 ! MODULE: brownian_module                         !
 !*************************************************!
 ! Brownian forces and torques, random number generator
-! (routines moved unchanged from subroutines.f90)
+! (portable generator: same sequence with every compiler)
 !*************************************************!
 
 module brownian_module
@@ -105,7 +105,7 @@ end subroutine brownian
 !*************************************************!
 ! 		     SIMMSUS			  ! 
 !SUBROUTINE: randomica				  !					         
-!Last update: 16/07/2023			  !
+!Last update: 15/12/2026			  !
 !*************************************************!
 
 !*************************************************!
@@ -123,10 +123,14 @@ implicit none
   ! c = generated random sequence (size = n)
   real,    intent(out) :: c(*)
 
-  integer :: m, i
+  ! Draws discarded after seeding: without them the first numbers of
+  ! consecutive seeds are correlated
+  integer, parameter :: nwarmup = 20
+
+  integer :: i
   integer :: f(8)
-  integer(8) :: e, state
-  integer, allocatable :: seedrand(:)
+  integer(8) :: e, state, r
+  integer(8), save :: s(4) = 0_8
   logical, save :: seeded = .false.
 
   ! The generator is seeded only in the first call, from rng_seed or, if it
@@ -143,23 +147,58 @@ implicit none
     end if
     state = modulo(state, 2147483646_8) + 1
 
-    call random_seed(size = m)
-    if (m > 0) then
-      allocate(seedrand(m))
-      ! Park-Miller sequence: distinct, well spread seed elements
-      do i = 1, m
-        state = modulo(48271_8*state, 2147483647_8)
-        seedrand(i) = int(state)
-      end do
-      call random_seed(put = seedrand)
-      deallocate(seedrand)
-    end if
+    ! Park-Miller sequence: distinct, well spread, nonzero seed elements
+    do i = 1, 4
+      state = modulo(48271_8*state, 2147483647_8)
+      s(i) = state
+    end do
+    do i = 1, nwarmup
+      call xoshiro128(s, r)
+    end do
     seeded = .true.
   end if
 
-  call random_number(c(1:n))
-  c(1:n) = a + (b - a) * c(1:n)
+  ! The 24 most significant bits give a multiple of 2**(-24) in [0,1), which
+  ! is exactly representable in single precision
+  do i = 1, n
+    call xoshiro128(s, r)
+    c(i) = a + (b - a)*(real(ishft(r,-8))*2.0**(-24))
+  end do
 
 end subroutine randomica
+
+!*************************************************!
+!                      SIMMSUS                    !
+! SUBROUTINE: xoshiro128                          !
+!*************************************************!
+! One step of the xoshiro128** generator (Blackman!
+! and Vigna, ACM Trans. Math. Softw. 47, 2021):   !
+! state s (four 32-bit words), output r (32 bits).!
+! The intrinsic random_number is not used because !
+! its sequence depends on the compiler. The words !
+! are stored in 64-bit integers and masked, so no !
+! operation overflows and gfortran, ifx and       !
+! nvfortran give the same sequence bit by bit.    !
+!*************************************************!
+
+pure subroutine xoshiro128(s, r)
+  implicit none
+  integer(8), intent(inout) :: s(4)
+  integer(8), intent(out)   :: r
+  integer(8), parameter :: mask32 = 4294967295_8
+  integer(8) :: t
+
+  r = iand(s(2)*5_8, mask32)
+  r = iand(ior(ishft(r,7), ishft(r,-25)), mask32)
+  r = iand(r*9_8, mask32)
+
+  t = iand(ishft(s(2),9), mask32)
+  s(3) = ieor(s(3), s(1))
+  s(4) = ieor(s(4), s(2))
+  s(2) = ieor(s(2), s(3))
+  s(1) = ieor(s(1), s(4))
+  s(3) = ieor(s(3), t)
+  s(4) = iand(ior(ishft(s(4),11), ishft(s(4),-21)), mask32)
+end subroutine xoshiro128
 
 end module brownian_module

@@ -255,8 +255,9 @@ $\langle\Delta\bx\Delta\bx\rangle=2D^{*}\Delta t\,\bI$ with $D^{*}=1/\Pes$, and
 the rotational analogue gives $D_r^{*}=3/(4\Pes)$, the dimensionless
 Stokes--Einstein--Debye values. The noise has a fixed modulus. Its increments
 are therefore not Gaussian, but their sum over many steps converges to the
-Wiener process by the central limit theorem. The generator is seeded once,
-from \code{RANDOM SEED} or, when that is zero, from the clock.
+Wiener process by the central limit theorem. The generator is a built-in
+xoshiro128** (\code{randomica}), whose sequence does not depend on the
+compiler. It is seeded once, from \code{RANDOM SEED} or, when that is zero, from the clock.
 
 \subsection{Direct dipolar interactions}
 \label{sec:dipdirect}
