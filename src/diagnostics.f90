@@ -40,10 +40,10 @@ contains
 
   subroutine diagnostics_open
     open(newunit=u_contacts, file='contacts.plt')
-    write(u_contacts,*) 'Variables="t","overlap_fraction","min_gap","mean_overlap"'
+    write(u_contacts,'(1X,A)') 'Variables="t","overlap_fraction","min_gap","mean_overlap"'
     if (magpart) then
       open(newunit=u_magrea, file='magnetization_realizations.plt')
-      write(u_magrea,*) 'Variables="t","rea","Mx","My","Mz"'
+      write(u_magrea,'(1X,A)') 'Variables="t","rea","Mx","My","Mz"'
     end if
     opened = .true.
   end subroutine diagnostics_open
@@ -127,7 +127,7 @@ contains
     if (gr_nsamples > 0) then
       rho = dble(N) / (dble(l)*dble(l)*dble(h))
       open(newunit=u, file='pair_distribution.plt')
-      write(u,*) 'Variables="r","g"'
+      write(u,'(1X,A)') 'Variables="r","g"'
       do ib = 1, gr_nbins
         rin   = (ib - 1)*dble(gr_dr)
         rout  = ib*dble(gr_dr)

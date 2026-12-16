@@ -48,20 +48,20 @@ integer c,i
 ! Creating a file that will be used to plot the trajectory of an arbitrary test particle
 
 open(u_test,file='test_particle.plt')
-write(u_test,*) 'Variables="X","Y","Z","Dx","Dy","Dz","t"'
+write(u_test,'(1X,A)') 'Variables="X","Y","Z","Dx","Dy","Dz","t"'
 
 
 if(bifurcation.or.bifshear) then
 do i=1,nfreq
 write(rea_char, '(I3)') i
 open (u_bif0+i,file='magnetization'//rea_char//'.plt')
-write(u_bif0+i,*) 'Variables="Hx","Hy","Hz","Mx","My","Mz","t"'
+write(u_bif0+i,'(1X,A)') 'Variables="Hx","Hy","Hz","Mx","My","Mz","t"'
 end do
 end if
 
 if(duffing) then
 open(u_duffing,file='duffing_field.plt')
-write(u_duffing,*)'Variables="t","H(t)","dH/dt"'
+write(u_duffing,'(1X,A)') 'Variables="t","H(t)","dH/dt"'
 end if
 
 if(fator)then
@@ -80,9 +80,9 @@ open (u_pos(i),file='position'//rea_char//'.xyz')
 end if
 if(.not.ovito)then
 if(gravadipolo) then
-write(u_pos(i),*) 'Variables="X","Y","Z","Dx","Dy","Dz","D"'
+write(u_pos(i),'(1X,A)') 'Variables="X","Y","Z","Dx","Dy","Dz","D"'
 else
-write(u_pos(i),*) 'Variables="X","Y","Z","D"'
+write(u_pos(i),'(1X,A)') 'Variables="X","Y","Z","D"'
 end if
 end if
 end do
@@ -92,24 +92,24 @@ if(b)then
 do i=1,c
 write(rea_char, '(I3)') i
 open (u_vel(i),file='velocity'//rea_char//'.plt')
-write(u_vel(i),*) 'Variables="U","V","W"'
+write(u_vel(i),'(1X,A)') 'Variables="U","V","W"'
 end do
 end if
 
 if(grafmag) then
   open(u_mag,file='magnetization.plt')
-  write(u_mag,*)'Variables="Hx","Hy","Hz","Mx","My","Mz","t"'
+  write(u_mag,'(1X,A)') 'Variables="Hx","Hy","Hz","Mx","My","Mz","t"'
   open(u_nematic, file="nematic_order.plt")
-  write(u_nematic,*) 'Variables= "t", "mean_nematic_order","std_no", "n_nematic_x", "n_nematic_y","n_nematic_z","nH_align"'
+  write(u_nematic,'(1X,A)') 'Variables= "t", "mean_nematic_order","std_no", "n_nematic_x", "n_nematic_y","n_nematic_z","nH_align"'
   open(u_qtensor, file="nematic_tensor.plt")
-  write(u_qtensor,*) 'Variables="t","rea","Q11","Q12","Q13","Q22","Q23","Q33"'
+  write(u_qtensor,'(1X,A)') 'Variables="t","rea","Q11","Q12","Q13","Q22","Q23","Q33"'
 end if
 
 if(printphi) then
 do i=1,rea
 write(rea_char, '(I3)') i
 open (u_phi(i),file='local_phi'//rea_char//'.plt')
-write(u_phi(i),*) 'Variables="X","Y","Z","Phi"'
+write(u_phi(i),'(1X,A)') 'Variables="X","Y","Z","Phi"'
 end do
 end if
 
@@ -153,8 +153,8 @@ do j=1,rea
 if(.not.ovito) then
 write(u_pos(j),'(A12,I6,A1)') 'zone t="',k,'"'
 else
-write(u_pos(j),*) N
-write(u_pos(j),*) 'Time =',k*dt
+write(u_pos(j),'(I12)') N
+write(u_pos(j),'(1X,A,1X,ES15.8E2)') 'Time =',k*dt
 end if
 do i=1,N
 write(u_pos(j),666)X(j,i,1),X(j,i,2),   &
@@ -163,14 +163,14 @@ end do
 end do
 end if
 
-write(u_test,*) X(1,1,1),X(1,1,2),X(1,1,3), Di(1,1,1), Di(1,1,2), Di(1,1,3), k*dt
+write(u_test,'(7(1X,ES15.8E2))') X(1,1,1),X(1,1,2),X(1,1,3), Di(1,1,1), Di(1,1,2), Di(1,1,3), k*dt
 
 write(error_unit,'(A,"     🧲 SIMULATION PROGRESS:  ",F6.2," %")',advance='no') &
      achar(27)//'[2K'//achar(13), 100.0d0*real(k_real,8)/real(aux_real,8)
 flush(error_unit)
 
 if(agregado_inicial) then
-write(666,*) k*dt, sum(U(:,:,1))/(N*rea),sum(U(:,:,2))/(N*rea),sum(U(:,:,3))/(N*rea)
+write(666,'(4(1X,ES15.8E2))') k*dt, sum(U(:,:,1))/(N*rea),sum(U(:,:,2))/(N*rea),sum(U(:,:,3))/(N*rea)
 end if
 
 if(velocidade)then
@@ -193,8 +193,8 @@ do j=1,rea
 if(.not.ovito) then
 write(u_pos(j),'(A12,I6,A1)') 'zone t="',k,'"'
 else
-write(u_pos(j),*) N
-write(u_pos(j),*) 'Time =',k*dt
+write(u_pos(j),'(I12)') N
+write(u_pos(j),'(1X,A,1X,ES15.8E2)') 'Time =',k*dt
 end if
 do i=1,N
 if(gravadipolo)then
@@ -207,14 +207,14 @@ end do
 end do
 end if
 
-write(u_test,*) X(1,1,1),X(1,1,2),X(1,1,3), Di(1,1,1), Di(1,1,2), Di(1,1,3), k*dt
+write(u_test,'(7(1X,ES15.8E2))') X(1,1,1),X(1,1,2),X(1,1,3), Di(1,1,1), Di(1,1,2), Di(1,1,3), k*dt
 
 write(error_unit,'(A,"     🧲 SIMULATION PROGRESS: ",F6.2," %")',advance='no') &
      achar(27)//'[2K'//achar(13), 100.0d0*real(k_real,8)/real(aux_real,8)
 flush(error_unit)
 
 if(agregado_inicial) then
-write(666,*) k*dt, sum(U(:,:,1))/(N*rea),sum(U(:,:,2))/(N*rea),sum(U(:,:,3))/(N*rea)
+write(666,'(4(1X,ES15.8E2))') k*dt, sum(U(:,:,1))/(N*rea),sum(U(:,:,2))/(N*rea),sum(U(:,:,3))/(N*rea)
 end if
 
 if(velocidade)then
@@ -238,10 +238,10 @@ if(teste1.eq.teste2) then
 if(posicao)then
 do j=1,rea
 if(.not.ovito) then
-write(u_pos(j),*) 'zone t="',k,'"'
+write(u_pos(j),'(A12,I6,A1)') 'zone t="',k,'"'
 else
-write(u_pos(j),*) N
-write(u_pos(j),*) 'Time =',k*dt
+write(u_pos(j),'(I12)') N
+write(u_pos(j),'(1X,A,1X,ES15.8E2)') 'Time =',k*dt
 end if
 do i=1,N
 if(gravadipolo)then
@@ -254,7 +254,7 @@ end do
 end do
 end if
 
-write(u_test,*) X(1,1,1),X(1,1,2),X(1,1,3), Di(1,1,1), Di(1,1,2), Di(1,1,3), k*dt
+write(u_test,'(7(1X,ES15.8E2))') X(1,1,1),X(1,1,2),X(1,1,3), Di(1,1,1), Di(1,1,2), Di(1,1,3), k*dt
 
 write(error_unit,'(A,"     🧲 SIMULATION PROGRESS: ",F6.2," %")',advance='no') &
      achar(27)//'[2K'//achar(13), 100.0d0*real(k_real,8)/real(aux_real,8)
@@ -262,7 +262,7 @@ flush(error_unit)
 
 
 if(agregado_inicial) then
-write(666,*) k*dt, sum(U(:,:,1))/(N*rea),sum(U(:,:,2))/(N*rea),sum(U(:,:,3))/(N*rea)
+write(666,'(4(1X,ES15.8E2))') k*dt, sum(U(:,:,1))/(N*rea),sum(U(:,:,2))/(N*rea),sum(U(:,:,3))/(N*rea)
 end if
 
 if(velocidade)then
@@ -352,14 +352,14 @@ subroutine campo_phi(a,s)
 
   do p = 1, rea
     ! (Se quiser, troque "10" por nc no texto:)
-    write(u_phi(p),*) 'zone F=POINT,I=10,J=10,K=10'
+    write(u_phi(p),'(1X,A)') 'zone F=POINT,I=10,J=10,K=10'
     do i = 1, nc
       do j = 1, nc
         do k = 1, nc
           auxiliar = auxper3(k) + auxper2(j) + auxper(i)
 
           reali = i; realj = j; realk = k
-          write(u_phi(p),*) (reali-1.0)*dx*(1.0 + 1.2/realn), &
+          write(u_phi(p),'(4(1X,ES15.8E2))') (reali-1.0)*dx*(1.0 + 1.2/realn), &
                            (realj-1.0)*dy*(1.0 + 1.2/realn), &
                            (realk-1.0)*dz*(1.0 + 1.2/realn),  &
                            philocal(p,auxiliar)

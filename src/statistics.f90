@@ -137,7 +137,7 @@ subroutine statistics
   end do
 
   open (newunit=i, file='average_velocity.plt')
-  write(i,*) 'Variables="U","V","W","UAVERAGE","DU","DV","DW","T"'
+  write(i,'(1X,A)') 'Variables="U","V","W","UAVERAGE","DU","DV","DW","T"'
 
   do k = 1, npast - 1
     write(i,510) vmedia(k,1), vmedia(k,2), vmedia(k,3), &
@@ -240,7 +240,7 @@ subroutine statistics
   end do
 
   open (newunit=i, file='variance.plt')
-  write(i,*) 'Variables="V11","V12","V13","V22","V23","V33","DV11","DV12","DV13","DV22","DV23","DV33","T"'
+  write(i,'(1X,A)') 'Variables="V11","V12","V13","V22","V23","V33","DV11","DV12","DV13","DV22","DV23","DV33","T"'
 
   do k = 2, npast - 1
     write(i,510) var(k,1), var(k,2), var(k,3), &
@@ -317,7 +317,7 @@ subroutine statistics
   end do
 
   open (newunit=i, file='self_correlation.plt')
-  write(i,*) 'Variables="R1","R2","R3","DR1","DR2","DR3","T"'
+  write(i,'(1X,A)') 'Variables="R1","R2","R3","DR1","DR2","DR3","T"'
 
   do k = 1, npast - 1
     write(i,510) funcaor(k,1), funcaor(k,2), funcaor(k,3), errocor(k,1), errocor(k,2), errocor(k,3), k*dt*n2
@@ -339,7 +339,7 @@ subroutine statistics
   end do
 
   open (newunit=i, file='correlation_time.plt')
-  write(i,*) 'Variables="T1","T2","T3","T"'
+  write(i,'(1X,A)') 'Variables="T1","T2","T3","T"'
 
   do k = 1, npast - 1
     write(i,510) dif(k,1), dif(k,2), dif(k,3), k*dt*n2
@@ -623,14 +623,14 @@ subroutine nematic_autocorrelation
   !-------------------------------- Output -----------------------------------!
 
   open(newunit=u, file='nematic_autocorrelation.plt')
-  write(u,*) 'Variables="DT","CQ","DCQ"'
+  write(u,'(1X,A)') 'Variables="DT","CQ","DCQ"'
   do L = 0, Lmax
     write(u,1012) L*ds, CQ(L), DCQ(L)
   end do
   close(u)
 
   open(newunit=u, file='nematic_correlation_time.plt')
-  write(u,*) 'Variables="DT","TAU_INT"'
+  write(u,'(1X,A)') 'Variables="DT","TAU_INT"'
   do L = 0, Lmax
     write(u,1013) L*ds, tauint(L)
   end do

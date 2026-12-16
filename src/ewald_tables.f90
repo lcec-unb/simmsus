@@ -250,10 +250,10 @@ end do
 
 if(k.eq.0)then
 open(872,file='typical_initial_lattice.plt')
-write(872,*)'Variables= "X1","X2","X3"'
+write(872,'(1X,A)') 'Variables= "X1","X2","X3"'
 do a=1,nb
 do b=1,N
-write(872,*) X(1,b,1) + ILF(a,1)*l, X(1,b,2) + ILF(a,2)*l, X(1,b,3) + ILF(a,3)*h
+write(872,'(3(1X,ES15.8E2))') X(1,b,1) + ILF(a,1)*l, X(1,b,2) + ILF(a,2)*l, X(1,b,3) + ILF(a,3)*h
 end do
 end do
 close(872)

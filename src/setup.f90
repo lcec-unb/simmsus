@@ -393,7 +393,7 @@ subroutine initial_condition
     if (agregado_inicial) then
 
       open(666, file='vel_tempo.plt')
-      write(666,*) 'Variables="t","Ux","Uy","Uz"'
+      write(666,'(1X,A)') 'Variables="t","Ux","Uy","Uz"'
 
       ragreg = (N/phi)**(1.0/3.0)
       l = 100.0*ragreg
