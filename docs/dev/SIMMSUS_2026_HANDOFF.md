@@ -111,6 +111,9 @@ Branch `dev-2026`, criado a partir de `refactor/limpeza-correcoes`.
 | `ablation-B7` | soma recíproca das interações hidrodinâmicas com cos(k·r) |
 | `ablation-B8` | tensor de Rotne–Prager para pares sobrepostos na HI |
 | `ablation-B9` | força e torque dipolares saturados no contato (r = 2) para pares sobrepostos |
+| `ablation-B10` | cisalhamento: ω e velocidade com inércia relaxam para o escoamento local |
+| `ablation-B11` | Lees–Edwards completo: deformação acumulada, redes real e recíproca inclinadas, salto nas faces em z |
+| `ablation-B12` | forças dipolares de Ewald calculadas antes da soma de forças |
 
 Também foram feitos, sem tag por não alterarem a dinâmica:
 - `private` corretos nos laços OpenMP;
@@ -120,7 +123,9 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
   slots nomeados e unidades de arquivo nomeadas;
 - formatos explícitos em todos os arquivos de dados;
 - vetores recíprocos e ξ adequados a caixas alongadas (`ewald_parameters`).
-  Caixas cúbicas não mudam.
+  Caixas cúbicas não mudam;
+- tabela `cof5` preenchida também quando só as forças dipolares são periódicas
+  (antes as forças eram NaN com `PERIODIC MAGNETIC TORQUES = F`).
 
 ### Fatos técnicos estabelecidos
 
@@ -138,9 +143,26 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
 - **Caos e compiladores:** SERIAL, OPENMP e OPENACC coincidem em ~10⁻⁶ por
   avaliação, mas os contatos amplificam o arredondamento. Trajetórias longas
   só podem ser comparadas estatisticamente.
-- **Acoplamento forte exige Δt menor.** Com λ = 5, φ = 0,15 e N = 256, o número
-  de vizinhos em contato passa de 1,3 (Δt = 0,01) para 2,2 (Δt = 0,002). Com
-  λ = 1 a magnetização não muda dentro do erro.
+- **Cisalhamento:** as somas de Ewald em rede inclinada batem com somas
+  convergidas (erro < 10⁻⁴) nos três modos. Dipolos Brownianos livres em
+  cisalhamento seguem a resposta linear, mas só com St_r = 0 e rotação exata do
+  dipolo (ver F10 e F22). A HI não inclui os stresslets. Toda execução anterior
+  com cisalhamento precisa ser refeita.
+- **Convergência em Δt** (B12, forças e torques de Ewald, φ = 0,15, N = 256,
+  20 realizações, t = 10, α = 1). Vizinhos em contato por partícula / M_z
+  (erro de M_z: 0,004 a 0,006 com λ ≤ 3 e até 0,014 com λ = 5):
+
+  | Δt | λ = 1 | λ = 3 | λ = 5 |
+  |---|---|---|---|
+  | 0,01 | 0,39 / 0,402 | 0,86 / 0,576 | 1,26 / 0,696 |
+  | 0,005 | 0,44 / 0,397 | 1,19 / 0,601 | 2,03 / 0,707 |
+  | 0,002 | 0,47 / 0,403 | 1,34 / 0,613 | 2,18 / 0,705 |
+  | 0,001 | 0,48 / 0,416 | 1,36 / 0,618 | 2,22 / 0,688 |
+  | 0,0005 | — | 1,39 / 0,628 | 2,22 / 0,698 |
+
+  Com Δt = 0,002 os contatos ficam a menos de 4 % do valor convergido. Com
+  Δt = 0,01 e λ = 5 a sobreposição máxima chega a 1,8 raios, contra 0,7 com Δt
+  pequeno.
 - **Contato mole.** O Hertz (100 ε^1,5) equilibra a atração dipolar no contato,
   3λ/Pe*, com sobreposição de 0,10 (λ = 1) a 0,28 (λ = 5) raios.
 - **Custo:** as forças dipolares diretas rodam em um só núcleo da CPU, mesmo no
@@ -167,20 +189,24 @@ Testes unitários, em `tests/unit/`: `test_pbc`, `test_contact`,
 `test_dipolar_image`, `test_dipolar_contact` (pares sobrepostos),
 `test_elongated_box` (caixas alongadas, nos três modos), `test_rng`,
 `test_prefactors` (caminhos direto, Ewald e analítico), `test_parallel_modes` (SERIAL = OPENMP = OPENACC em uma avaliação
-de HI, forças e torques) e `test_hydro_ewald` (Hasimoto, par convergido,
-invariância em ξ, simetria e pares sobrepostos).
+de HI, forças e torques), `test_hydro_ewald` (Hasimoto, par convergido,
+invariância em ξ, simetria e pares sobrepostos), `test_shear_flow` (esfera livre
+em cisalhamento, rotina `main` completa), `test_lees_edwards` (redes inclinadas,
+faces em z e trajetória de um par) e `test_force_order` (velocidade de cada
+passo com as forças do mesmo passo). A regressão tem quatro casos;
+`shear_ewald` cobre cisalhamento, HI e forças de Ewald juntos.
 
 A comparação com tolerância da regressão é frouxa: não detecta um erro de 1 %
 no torque da GPU. Quem detecta é `test_parallel_modes`.
 
 A ablação está em `tests/ablation/`. Os comandos estão no README da pasta; os
-executáveis B0–B9 são compilados a partir das tags.
+executáveis B0–B12 são compilados a partir das tags.
 
 ### Pendências na GPU (ainda não executadas)
 
 - [x] `make openacc` do branch atual: compila no servidor (dezembro de 2026)
 - [x] regressão com `--tol` no build nvfortran, em SERIAL e OPENACC (F0)
-- [ ] campanha de ablação B0–B9 (e as próximas tags)
+- [ ] campanha de ablação B0–B12 (e as próximas tags)
 - [ ] validação dipolar completa com o código corrigido
 - [ ] varredura τ_M(λ) em `campaigns/tau_M_lambda_rotating/`, a refazer:
       F8 e F19 já foram corrigidas, mas falta resolver o F21 (passo de tempo)
@@ -202,32 +228,39 @@ autor escolha o modelo antes da implementação.
 - [x] **F19, pares sobrepostos:** Rotne–Prager na HI (B8) e dipolos saturados em
       r = 2 (B9), nos caminhos direto e de Ewald (`overlap_table`).
 - [x] **F20, caixas alongadas** (`ewald_parameters`, `test_elongated_box`).
-- [ ] **F21 [decisão], passo de tempo e rigidez do contato com λ alto.** Ver
-      "Fatos técnicos". Definir critério de Δt por λ e, talvez, a constante do
-      Hertz, antes de refazer campanhas com λ ≥ 3.
+- [ ] **F22 [aprovar], rotação do dipolo.** `evoldip` atualiza as três
+      componentes em sequência, usando as já atualizadas. Com ruído, isso enviesa
+      a orientação: M fica 2 % abaixo de Langevin com St_r = 0,1 (é o viés de
+      λ = 0 já conhecido, 0,307 contra 0,313) e 35 % abaixo com St_r = 0.
+      Correção testada fora do repositório: rotação exata de |ω|Δt. Muda todas as
+      execuções com dipolos. Fazer **antes** da F10.
+- [ ] **F21 [decisão], passo de tempo e rigidez do contato com λ alto.**
+      Convergência medida (ver "Fatos técnicos"). Proposta: Δt ≤ 0,002 para
+      λ ≥ 3 ou quando a estrutura importa; Δt = 0,005 para magnetização com
+      λ ≤ 3. Falta decidir a constante do Hertz.
 - [ ] **F18, continuação de simulação.** `setup.f90` lê `posicao*.plt`,
       `velocidade*.plt` e `particula_teste.plt`, mas o código grava
       `position*`, `velocity*` e `test_particle.plt` (visto por leitura, não
-      executado).
-- [ ] **F9, vorticidade do cisalhamento acumulada.** Em `main.f90`, ω_x −= γ̇/2
-      após `resomega`, sobre um ω que persiste entre passos. O estacionário fica
-      ≈ 10,5 × (−γ̇/2) com dt = 0,01. Correção: relaxar em direção a
-      T + ½∇×u∞. O mesmo acúmulo acontece com u_y += γ̇z no caminho com inércia
-      (T2).
+      executado). Com cisalhamento, a continuação também precisa gravar e ler
+      `shear_offset`.
+- [x] **F9, escoamento acumulado em ω e em u** (B10), com `test_shear_flow`.
 - [ ] **F10 [decisão], relaxação rotacional sempre ativa** (Str = 0,1 fixo,
       mesmo com `PARTICLE INERTIA = F`). Opções:
-  - ω = T sem inércia;
+  - ω = T sem inércia (exige a F22 antes);
   - Str como entrada opcional.
+
+      Com Str = 0,1, M_z sob cisalhamento fica 8 % (γ̇ = 3) e 34 % (γ̇ = 6) abaixo
+      da resposta linear (λ = 0, α = 0,5, Pe = 1); com Str = 0 e rotação exata,
+      concorda. Também deve afetar τ_M e campos rotativos rápidos.
 - [ ] **F11 [decisão], polidispersidade:**
   - β é relativo à partícula 1, que é sorteada;
   - a sedimentação escala com β³ e o Browniano com β⁻²;
   - o correto, com mobilidade 1/β, seria β² e β⁻¹ᐟ²;
   - definir também a escala de referência (raio médio?).
-- [ ] **F12, força dipolar de Ewald com um passo de atraso.** O
-      `sum_forces` roda antes de `periodic_interactions`. Os torques diretos
-      usam X^{n+1} e os de Ewald usam X^n.
-- [ ] **F13, Lees–Edwards.** Usar a deformação acumulada ∫γ̇dt (essencial em
-      cisalhamento oscilatório) e reduzi-la módulo L.
+- [x] **F12, força dipolar de Ewald com um passo de atraso** (B12), com
+      `test_force_order`. Os torques diretos ainda usam X^{n+1} e os de Ewald,
+      X^n (diferença O(Δt)).
+- [x] **F13, Lees–Edwards** (B11), com `test_lees_edwards`.
 - [ ] **F14, rampa de frequência do campo.** Falta o fator 1/n_f; além disso,
       `intervalo` não é definido quando só a rampa de cisalhamento está ligada.
 - [ ] **F15, Duffing.** Corrigir o RK4 dos estágios de h.

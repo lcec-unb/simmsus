@@ -1,4 +1,4 @@
-# Próxima sessão: cisalhamento (F9, F13) e passo de tempo (F21)
+# Próxima sessão: rotação do dipolo (F22), relaxação rotacional (F10) e Δt (F21)
 
 Leia este arquivo inteiro e depois `docs/dev/SIMMSUS_2026_HANDOFF.md`, que tem
 as convenções, o fluxo git e o roteiro completo. Ao fim da sessão, atualize o
@@ -6,41 +6,43 @@ handoff e substitua o conteúdo deste arquivo pelo plano da sessão seguinte.
 
 ## Contexto imediato
 
-- Concluídas: F0, F8, F19 e F20 (tags até `ablation-B9`).
+- Concluídas: F0, F8, F9, F12, F13, F19 e F20 (tags até `ablation-B12`).
 - As somas de Ewald hidrodinâmicas e dipolares estão verificadas contra
-  referências independentes em caixas cúbicas e alongadas, com e sem pares
-  sobrepostos, nos modos SERIAL, OPENMP e OPENACC. **Exceção:** cisalhamento
-  (a rede recíproca não é deformada).
+  referências independentes em caixas cúbicas, alongadas e cisalhadas, com e sem
+  pares sobrepostos, nos modos SERIAL, OPENMP e OPENACC.
 - `make test-all` passa no servidor com todos os compiladores.
+- Limites conhecidos da HI: sem rotação, sem stresslets e com ruído Browniano
+  que não satisfaz flutuação-dissipação (Fase E).
 - O PDF da formulação está desatualizado: falta `algorithm.sty` no servidor
   (pacote `texlive-science`).
 
-## Tarefas, em ordem
+## Tarefas, em ordem (todas dependem de aprovação do autor)
 
-### 1. F9, vorticidade do cisalhamento
+### 1. F22, rotação do dipolo
 
-- Relaxar ω em direção a T + ½∇×u∞, em vez de somar −γ̇/2 a cada passo. O mesmo
-  para u_y += γ̇z no caminho com inércia.
-- Teste: esfera livre gira com ω = −γ̇/2 (hoje ≈ 10,5 vezes mais).
+- Trocar a atualização componente a componente (`evoldip`) pela rotação exata de
+  ângulo |ω|Δt em torno de ω.
+- Teste: dipolos livres em campo fraco, M contra Langevin (hoje 2 % abaixo com
+  St_r = 0,1 e 35 % abaixo com St_r = 0).
+- Muda todas as execuções com dipolos: tag `ablation-B13` e novas referências.
 
-### 2. F13, Lees–Edwards
+### 2. F10 [decisão], relaxação rotacional com St_r = 0,1 fixo
 
-- Usar a deformação acumulada ∫γ̇dt, reduzida módulo L.
-- Deformar também a rede recíproca com a mesma deformação. Sem isso as somas
-  de Ewald não são consistentes sob cisalhamento.
-- Teste: invariância em ξ e comparação com somas convergidas em rede deformada.
+- Opções: ω = T sem inércia de partícula, ou St_r como entrada opcional.
+- Só depois da F22: com o `evoldip` atual, St_r = 0 piora o resultado.
+- Teste: resposta linear sob cisalhamento, M_y e M_z em função de γ̇.
 
-### 3. F12, força de Ewald com um passo de atraso
+### 3. F21 [decisão], passo de tempo e rigidez do contato
 
-- Calcular as forças periódicas antes de `sum_forces`.
+- A tabela de convergência está no handoff ("Fatos técnicos").
+- Proposta: Δt ≤ 0,002 para λ ≥ 3 ou quando a estrutura importa. Repetir a tabela
+  depois da F22 e da F10.
 
-### 4. F21 [decisão], passo de tempo com λ alto
+### 4. F18, continuação de simulação
 
-- Medir a convergência em Δt de M e do número de contatos para λ = 1, 3 e 5 e
-  propor um critério ao autor.
+- Nomes de arquivos e gravação de `shear_offset`.
 
-Depois: F18 (continuação de simulação), F10 e F11 (decisões do autor), antes
-das validações da Fase C.
+Depois: F11, F14 a F17, campanha de ablação e validações da Fase C.
 
 ## Regras
 

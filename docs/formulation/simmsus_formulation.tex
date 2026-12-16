@@ -711,7 +711,23 @@ drift correction is needed.
 integrated with $\mathrm{St}_r=0.1$, independently of \code{PARTICLE INERTIA}.
 For $\Delta t=0.01$, the angular velocity therefore lags the torque by
 $\mathrm{St}_r=10\Delta t$. Rotational Brownian noise is filtered at short
-times, while the long-time rotational diffusivity is preserved.
+times, while the long-time rotational diffusivity is preserved. The lag matters
+when the dipoles turn fast: for free Brownian dipoles in a weak field and shear,
+linear response gives $M_z=M_0/(1+x^2)$ and $M_y=xM_0/(1+x^2)$, with
+$x=\dot\gamma\,\mathrm{Pe}/3$. With $\mathrm{St}_r=0.1$, $\mathrm{Pe}=1$ and
+$\alpha=0.5$, $M_z$ is $8\%$ low for $\dot\gamma=3$ and $34\%$ low for
+$\dot\gamma=6$. With $\mathrm{St}_r=0$ (and an exact rotation of the dipoles,
+next item) both components agree with the theory within $3\%$, except $M_z$ at
+$\dot\gamma=6$ ($6\%$); all the differences are below three standard errors.
+
+\item \textbf{Dipoles updated in place.} The three components of
+$\bd+\Delta t\,\bom\times\bd$ are computed one after the other, each with the
+values already updated. With Brownian rotation the second-order terms do not
+average out and bias the orientation. For free dipoles with $\alpha=0.5$ and
+$\Delta t=0.01$, $M$ is $2\%$ below Langevin with $\mathrm{St}_r=0.1$ and $35\%$
+below with $\mathrm{St}_r=0$. An exact rotation by the angle $|\bom|\Delta t$
+removes the bias in both cases ($0.1644\pm0.0007$ and $0.1639\pm0.0007$,
+Langevin $0.1640$).
 
 \item \textbf{Flow accumulated in $\bom$ and $\bu$ (corrected,
 \code{ablation-B10}).} Up to \code{ablation-B9}, $-\dot\gamma/2$ was

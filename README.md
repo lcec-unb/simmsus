@@ -412,8 +412,8 @@ make test-openacc  # nvfortran, needs a GPU
 make test-all      # all of them
 ```
 
-- `tests/unit/`: small programs that call a single SIMMSUS routine on a known configuration (periodic boundary, repulsion/contact, minimum image of the dipolar interactions, random number generator, consistency of the dipolar prefactors between the direct and the Ewald paths, agreement of the SERIAL, OPENMP and OPENACC kernels, periodic hydrodynamic interactions against the Hasimoto lattice and converged reference sums, dipolar interactions of overlapping pairs).
-- `tests/regression/`: three short runs with a fixed seed (Brownian + dipolar Ewald torques, sedimentation + hydrodynamic interactions, rotating field + hydrodynamic interactions) compared with stored reference outputs. Byte-identical comparison by default; `run_regression.sh --mode <SERIAL|OPENMP|OPENACC> --tol <tol>` runs the same cases in another parallel mode and compares the first half of the time records within a tolerance (other compilers and OpenACC builds). `--update` regenerates the references after a deliberate change of the physics.
+- `tests/unit/`: small programs that call a single SIMMSUS routine on a known configuration (periodic boundary, repulsion/contact, minimum image of the dipolar interactions, random number generator, consistency of the dipolar prefactors between the direct and the Ewald paths, agreement of the SERIAL, OPENMP and OPENACC kernels, periodic hydrodynamic interactions against the Hasimoto lattice and converged reference sums, dipolar interactions of overlapping pairs, elongated boxes, sheared lattices and Lees-Edwards boundary conditions, free particles in shear, order of the force evaluation).
+- `tests/regression/`: four short runs with a fixed seed (Brownian + dipolar Ewald torques, sedimentation + hydrodynamic interactions, rotating field + hydrodynamic interactions, shear + hydrodynamic interactions + dipolar Ewald forces and torques) compared with stored reference outputs. Byte-identical comparison by default; `run_regression.sh --mode <SERIAL|OPENMP|OPENACC> --tol <tol>` runs the same cases in another parallel mode and compares the first half of the time records within a tolerance (other compilers and OpenACC builds). `--update` regenerates the references after a deliberate change of the physics.
 - `tests/ablation/`: campaign measuring the effect of each physics correction on mean properties of the suspension (see its README).
 
 ---
@@ -517,6 +517,8 @@ It also includes several torque contributions:
 Periodic magnetic torques and forces are computed inside `periodic_interactions.f90`.
 
 For overlapping particles (r < 2a) the interactions stay continuous at contact: the hydrodynamic mobility is the Rotne-Prager tensor of overlapping spheres, and the dipolar force and torque are those of point dipoles with the distance saturated at the contact value. The direct and the Ewald paths follow the same rule.
+
+With shear flow ($u_y = \dot\gamma z$) the periodic images follow Lees-Edwards boundary conditions: the accumulated strain tilts both the real and the reciprocal lattices of the Ewald sums, and particles that cross the z faces are shifted in position and velocity.
 
 ### Dipolar coupling parameter
 
