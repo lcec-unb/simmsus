@@ -167,14 +167,22 @@ subroutine main
       end if
     end if
 
+    ! Periodic dipolar forces (and torques): before the sum of forces
+    if (fmagper) then
+      call periodic_dipolar(k)
+    end if
+
     ! Campo externo desativado aqui
     FORCAS(F_EXTERNAL,:,:,:) = 0.0
 
     ! Soma de forças
     call sum_forces
 
-    ! Periodic interactions
-    if (periodicidade) then
+    ! Hydrodynamic interactions, with the total force of this step. Periodic
+    ! torques are computed in the same call unless periodic_dipolar did it
+    if (fmagper) then
+      if (ligaih) call periodic_hydrodynamics(k)
+    else if (periodicidade) then
       call periodic_interactions(k)
     end if
 

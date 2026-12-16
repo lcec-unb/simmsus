@@ -511,9 +511,9 @@ Duffing signal & four-stage scheme of Runge--Kutta type, pre-tabulated \\
 \State update $\dot\gamma(t_n)$ (oscillatory shear)
 \State $\bF^{\mathrm B},\bT^{\mathrm B}$ \Comment{if Brownian}
 \State $\bF^{\mathrm g}$; \ $\bF^{\mathrm{rep}},\bF^{\mathrm{cont}}$
-\State $\bF^{\mathrm{dip}}$ by the direct path \Comment{if magnetic and not periodic forces}
+\State $\bF^{\mathrm{dip}}$ at $(\bx^n,\bd^n)$ \Comment{direct or Ewald path; with the latter, also $\bT^{\mathrm{dip}}$ if periodic}
 \State $\bF_i\gets\sum_{\text{slots}}$ (Eq.~\ref{eq:Fsum})
-\State Ewald: $\bu=\bM\cdot\bF$ (if HI); $\bF^{\mathrm{dip}}$, $\bT^{\mathrm{dip}}$ (if periodic) at $(\bx^n,\bd^n)$
+\State Ewald: $\bu=\bM(\bx^n)\cdot\bF$ (if HI); $\bT^{\mathrm{dip}}$ (if periodic and not yet computed)
 \State if no HI: $\bu=\bF$ (T1) or RK4 of (T2)
 \State $\bu\gets\bu+\dot\gamma z\hat{\bm y}$ (already in (T2)); remove mean velocity (fluctuation mode)
 \State $\bx^{n+1}=\bx^{n}+\Delta t\,\bu$; $\delta^{n+1}$ (shear); periodic wrapping; output
@@ -526,9 +526,6 @@ Duffing signal & four-stage scheme of Runge--Kutta type, pre-tabulated \\
 \State diagnostics (contacts, $g(r)$, per-realization magnetization)
 \end{algorithmic}
 \end{algorithm}
-
-Note that the periodic dipolar force computed in line~6 enters $\bF$ only at
-the next step, because the sum of line~5 precedes it.
 
 %======================================================================
 \section{Initial conditions and particle sizes}
@@ -730,10 +727,14 @@ $\beta^{3}$ instead of $\beta^{2}$, and the Brownian displacement amplitude as
 $\beta^{-2}$ instead of $\beta^{-1/2}$. Hydrodynamic and dipolar interactions
 assume equal radii.
 
-\item \textbf{Lagged periodic dipolar forces.} The Ewald dipolar force enters
-the velocity one step late (Algorithm~\ref{alg:step}). This is an $O(\Delta t)$
-error, of the same order as the Euler scheme. The direct dipolar torques use
-$\bx^{n+1}$, whereas the Ewald torques use $\bx^{n}$.
+\item \textbf{Lagged periodic dipolar forces (corrected,
+\code{ablation-B12}).} Up to \code{ablation-B11} the Ewald dipolar force was
+computed after the sum of forces and entered the velocity one step late; in the
+first step it was absent. It is now computed before the sum
+(Algorithm~\ref{alg:step}, \code{test\_force\_order}). With hydrodynamic
+interactions this requires two passes over the pairs. The direct dipolar
+torques still use $\bx^{n+1}$, whereas the Ewald torques use $\bx^{n}$; the
+difference is $O(\Delta t)$, as the error of the Euler scheme.
 
 \item \textbf{Lees--Edwards (corrected, \code{ablation-B11}).} Up to
 \code{ablation-B10} the images were displaced by $k\,\dot\gamma(t_k)\,\Delta t$

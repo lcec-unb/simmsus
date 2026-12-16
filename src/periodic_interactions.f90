@@ -83,6 +83,46 @@ subroutine periodic_interactions(k)
   
 end subroutine periodic_interactions
 
+!***************************************************!
+! SIMMSUS                                           !
+! SUBROUTINES: periodic_dipolar                     !
+!              periodic_hydrodynamics               !
+!***************************************************!
+! Dipolar part (forces and torques) and hydrodynamic!
+! part (velocities) of periodic_interactions, for   !
+! runs with periodic magnetic forces: the forces    !
+! must be known before the velocities are computed. !
+! The kernels select what to compute by the flags   !
+! ligaih, fmagper and tmagper.                      !
+!***************************************************!
+
+subroutine periodic_dipolar(k)
+ implicit none
+ integer, intent(in) :: k
+ logical :: hydro
+
+ hydro   = ligaih
+ ligaih  = .false.
+ call periodic_interactions(k)
+ ligaih  = hydro
+
+end subroutine periodic_dipolar
+
+subroutine periodic_hydrodynamics(k)
+ implicit none
+ integer, intent(in) :: k
+ logical :: forces, torques_on
+
+ forces     = fmagper
+ torques_on = tmagper
+ fmagper    = .false.
+ tmagper    = .false.
+ call periodic_interactions(k)
+ fmagper    = forces
+ tmagper    = torques_on
+
+end subroutine periodic_hydrodynamics
+
 !====================================================
 ! Cutoff parameters and general geometric           !
 ! preprocessing.                                    !
