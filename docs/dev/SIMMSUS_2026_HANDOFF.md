@@ -109,6 +109,8 @@ Branch `dev-2026`, criado a partir de `refactor/limpeza-correcoes`.
 | `ablation-B5` | convenção padrão de λ (`dipolar_prefactors`) e somas de Ewald recíprocas magnéticas corrigidas |
 | `ablation-B6` | gerador aleatório próprio (xoshiro128**), igual em todos os compiladores |
 | `ablation-B7` | soma recíproca das interações hidrodinâmicas com cos(k·r) |
+| `ablation-B8` | tensor de Rotne–Prager para pares sobrepostos na HI |
+| `ablation-B9` | força e torque dipolares saturados no contato (r = 2) para pares sobrepostos |
 
 Também foram feitos, sem tag por não alterarem a dinâmica:
 - `private` corretos nos laços OpenMP;
@@ -116,7 +118,9 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
 - arrays alocados zerados;
 - reorganização em módulos temáticos, livro-caixa de forças e torques com
   slots nomeados e unidades de arquivo nomeadas;
-- formatos explícitos em todos os arquivos de dados.
+- formatos explícitos em todos os arquivos de dados;
+- vetores recíprocos e ξ adequados a caixas alongadas (`ewald_parameters`).
+  Caixas cúbicas não mudam.
 
 ### Fatos técnicos estabelecidos
 
@@ -134,6 +138,13 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
 - **Caos e compiladores:** SERIAL, OPENMP e OPENACC coincidem em ~10⁻⁶ por
   avaliação, mas os contatos amplificam o arredondamento. Trajetórias longas
   só podem ser comparadas estatisticamente.
+- **Acoplamento forte exige Δt menor.** Com λ = 5, φ = 0,15 e N = 256, o número
+  de vizinhos em contato passa de 1,3 (Δt = 0,01) para 2,2 (Δt = 0,002). Com
+  λ = 1 a magnetização não muda dentro do erro.
+- **Contato mole.** O Hertz (100 ε^1,5) equilibra a atração dipolar no contato,
+  3λ/Pe*, com sobreposição de 0,10 (λ = 1) a 0,28 (λ = 5) raios.
+- **Custo:** as forças dipolares diretas rodam em um só núcleo da CPU, mesmo no
+  modo OPENACC, e dominam o tempo quando `PERIODIC MAGNETIC FORCES = F`.
 - **Soma direta:** por imagem mínima, não reproduz a magnetização de volume,
   porque falta o campo de reação. Use torques de Ewald.
 - **Descrição matemática completa:** `docs/formulation/simmsus_formulation.tex`,
@@ -153,25 +164,26 @@ make test-all                # tudo (recompila a cada alvo)
 Rode `make test-all` no servidor antes de cada commit que mexa nos kernels.
 
 Testes unitários, em `tests/unit/`: `test_pbc`, `test_contact`,
-`test_dipolar_image`, `test_rng`, `test_prefactors` (caminhos direto, Ewald e
-analítico), `test_parallel_modes` (SERIAL = OPENMP = OPENACC em uma avaliação
+`test_dipolar_image`, `test_dipolar_contact` (pares sobrepostos),
+`test_elongated_box` (caixas alongadas, nos três modos), `test_rng`,
+`test_prefactors` (caminhos direto, Ewald e analítico), `test_parallel_modes` (SERIAL = OPENMP = OPENACC em uma avaliação
 de HI, forças e torques) e `test_hydro_ewald` (Hasimoto, par convergido,
-invariância em ξ e simetria).
+invariância em ξ, simetria e pares sobrepostos).
 
 A comparação com tolerância da regressão é frouxa: não detecta um erro de 1 %
 no torque da GPU. Quem detecta é `test_parallel_modes`.
 
 A ablação está em `tests/ablation/`. Os comandos estão no README da pasta; os
-executáveis B0–B7 são compilados a partir das tags.
+executáveis B0–B9 são compilados a partir das tags.
 
 ### Pendências na GPU (ainda não executadas)
 
 - [x] `make openacc` do branch atual: compila no servidor (dezembro de 2026)
 - [x] regressão com `--tol` no build nvfortran, em SERIAL e OPENACC (F0)
-- [ ] campanha de ablação B0–B7 (e as próximas tags)
+- [ ] campanha de ablação B0–B9 (e as próximas tags)
 - [ ] validação dipolar completa com o código corrigido
-- [ ] varredura τ_M(λ) em `campaigns/tau_M_lambda_rotating/`, a refazer
-      depois de F19 (a F8 já foi corrigida)
+- [ ] varredura τ_M(λ) em `campaigns/tau_M_lambda_rotating/`, a refazer:
+      F8 e F19 já foram corrigidas, mas falta resolver o F21 (passo de tempo)
 
 ---
 
@@ -187,19 +199,12 @@ autor escolha o modelo antes da implementação.
       xoshiro128** em `randomica` (B6), `run_regression.sh --mode`,
       `test_parallel_modes` e alvos `make test-*`.
 - [x] **F8, HI recíproco** (B7), com `test_hydro_ewald`.
-- [ ] **F19 [decisão], pares sobrepostos nas somas de Ewald.** Para r ≤ 2 a
-      parte real é pulada e a recíproca não. A interação salta no contato e o
-      resto depende de ξ.
-  - Evidência: mobilidade longitudinal de 0,400 (r = 2,01) para 0,227
-    (r = 1,99); força e torque dipolares vão a ~0.
-  - Frequência: 0,2 a 0,7 vizinhos sobrepostos por partícula (φ = 0,10–0,15).
-  - HI: usar o tensor RPY para r < 2, contínuo e positivo definido.
-  - Dipolos: o autor escolhe o modelo. Os caminhos diretos também desligam a
-    interação (força em r ≤ 2,2 e torque em r ≤ 2).
-- [ ] **F20, caixas alongadas.** Os 27 vetores recíprocos só bastam para caixa
-      cúbica. Com `BOX ASPECT RATIO` = 2 e 4 (L = 12), a mobilidade de par
-      transversal fica 4 % e 23 % abaixo da soma convergida, e o torque
-      dipolar erra até 5 %. Nenhuma configuração versionada usa razão ≠ 1.
+- [x] **F19, pares sobrepostos:** Rotne–Prager na HI (B8) e dipolos saturados em
+      r = 2 (B9), nos caminhos direto e de Ewald (`overlap_table`).
+- [x] **F20, caixas alongadas** (`ewald_parameters`, `test_elongated_box`).
+- [ ] **F21 [decisão], passo de tempo e rigidez do contato com λ alto.** Ver
+      "Fatos técnicos". Definir critério de Δt por λ e, talvez, a constante do
+      Hertz, antes de refazer campanhas com λ ≥ 3.
 - [ ] **F18, continuação de simulação.** `setup.f90` lê `posicao*.plt`,
       `velocidade*.plt` e `particula_teste.plt`, mas o código grava
       `position*`, `velocity*` e `test_particle.plt` (visto por leitura, não

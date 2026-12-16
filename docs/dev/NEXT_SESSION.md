@@ -1,4 +1,4 @@
-# Próxima sessão: pares sobrepostos (F19) e caixas alongadas (F20)
+# Próxima sessão: cisalhamento (F9, F13) e passo de tempo (F21)
 
 Leia este arquivo inteiro e depois `docs/dev/SIMMSUS_2026_HANDOFF.md`, que tem
 as convenções, o fluxo git e o roteiro completo. Ao fim da sessão, atualize o
@@ -6,39 +6,41 @@ handoff e substitua o conteúdo deste arquivo pelo plano da sessão seguinte.
 
 ## Contexto imediato
 
-- F0 e F8 estão concluídas (tags `ablation-B6` e `ablation-B7`).
-- `make test-all` passa no servidor com gfortran, ifx, OpenMP e nvfortran
-  (SERIAL e OPENACC na GPU).
-- Em caixa cúbica e sem sobreposições, as somas de Ewald hidrodinâmicas e
-  dipolares estão verificadas contra referências independentes.
+- Concluídas: F0, F8, F19 e F20 (tags até `ablation-B9`).
+- As somas de Ewald hidrodinâmicas e dipolares estão verificadas contra
+  referências independentes em caixas cúbicas e alongadas, com e sem pares
+  sobrepostos, nos modos SERIAL, OPENMP e OPENACC. **Exceção:** cisalhamento
+  (a rede recíproca não é deformada).
+- `make test-all` passa no servidor com todos os compiladores.
 - O PDF da formulação está desatualizado: falta `algorithm.sty` no servidor
-  (pacote `texlive-science`). Recompilar na máquina pessoal ou instalar.
+  (pacote `texlive-science`).
 
 ## Tarefas, em ordem
 
-### 1. F19 [decisão], pares sobrepostos
+### 1. F9, vorticidade do cisalhamento
 
-- **HI:** para r < 2, acrescentar à parte real a diferença entre o tensor RPY
-  de sobreposição, (1 − 9r/32) I + (3r/32) r̂r̂, e a forma de campo distante.
-- **Dipolos:** decisão do autor. Opções:
-  1. manter a interação de dipolos pontuais com r saturado em 2 (contínua);
-  2. desligar a interação por completo, removendo também o resto recíproco;
-  3. manter como está.
-- **Teste:** varredura em r através de r = 2, com continuidade e invariância
-  em ξ; autovalores da mobilidade positivos com sobreposições.
-- Mesma regra nos caminhos direto e de Ewald.
+- Relaxar ω em direção a T + ½∇×u∞, em vez de somar −γ̇/2 a cada passo. O mesmo
+  para u_y += γ̇z no caminho com inércia.
+- Teste: esfera livre gira com ω = −γ̇/2 (hoje ≈ 10,5 vezes mais).
 
-### 2. F20, caixas alongadas
+### 2. F13, Lees–Edwards
 
-- Escolher ξ pelo menor lado e estender n_z até a razão de aspecto;
-  dimensionar os arrays recíprocos por `nbr` em vez de 27.
-- Teste: caixa 12 × 12 × 24 contra somas convergidas.
-- Com razão 1 o resultado não pode mudar (referências bit a bit).
+- Usar a deformação acumulada ∫γ̇dt, reduzida módulo L.
+- Deformar também a rede recíproca com a mesma deformação. Sem isso as somas
+  de Ewald não são consistentes sob cisalhamento.
+- Teste: invariância em ξ e comparação com somas convergidas em rede deformada.
 
-### 3. Depois
+### 3. F12, força de Ewald com um passo de atraso
 
-F9 (vorticidade), F12 (atraso da força de Ewald), F13 (Lees–Edwards) e F18
-(continuação), antes das validações da Fase C.
+- Calcular as forças periódicas antes de `sum_forces`.
+
+### 4. F21 [decisão], passo de tempo com λ alto
+
+- Medir a convergência em Δt de M e do número de contatos para λ = 1, 3 e 5 e
+  propor um critério ao autor.
+
+Depois: F18 (continuação de simulação), F10 e F11 (decisões do autor), antes
+das validações da Fase C.
 
 ## Regras
 
