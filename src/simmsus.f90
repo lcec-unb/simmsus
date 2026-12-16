@@ -8,7 +8,7 @@ use statistics_module
 
 implicit none
   real    :: tpros
-  integer :: ti, tf, count_rate
+  integer(8) :: ti, tf, count_rate   ! 64 bits: the count of nvfortran wraps after 36 min in 32
   
 print *,"*****************************************"
 print *,'*               SIMMSUS                 *'
