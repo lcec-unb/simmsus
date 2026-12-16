@@ -129,7 +129,7 @@ $(OBJDIR)/main.o:                  $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o
 
 TESTDIR   := ../tests
 UNITTESTS := test_pbc test_contact test_dipolar_image test_rng test_prefactors \
-             test_parallel_modes
+             test_parallel_modes test_hydro_ewald
 TEST_OBJ   = $(filter-out $(OBJDIR)/simmsus.o,$(OBJ))
 
 unit-tests: all

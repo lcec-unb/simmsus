@@ -1176,7 +1176,7 @@ subroutine periodic_hydrodynamic_reciprocal(q, j, cutoff, modk, kcut_h, &
  real, intent(inout) :: ux_recip_local, uy_recip_local, uz_recip_local
 
  real :: mobilidade2(3,3)
- real :: kr, kr2
+ real :: kr2
 
 if (ligaih) then ! Beginning of the conditional (ligaih)
 if ( .not. cutoff .or. modk <= kcut_h ) then ! Beginning of the conditional ( .not. cutoff .or. modk <= kcut_h )
@@ -1191,17 +1191,19 @@ if ( .not. cutoff .or. modk <= kcut_h ) then ! Beginning of the conditional ( .n
  mobilidade2(3,2)=coeficiente3*(-knormalz*knormaly)
  mobilidade2(3,3)=coeficiente3*(1.0 - knormalz*knormalz)
 
- kr  = (knormalx*rn(1)) + (knormaly*rn(2)) + (knormalz*rn(3))
+! Phase of the lattice sum: cos(k.r), equal to 1 in the self term (j = i).
+! (k/|k|).(r/|r|), used here until ablation-B6, is odd in k and made the
+! whole reciprocal sum vanish between k and -k.
  kr2 = cos((kondax*rijx)+(konday*rijy)+(kondaz*rijz))
 
  ux_recip_local = ux_recip_local + &
- kr*(mobilidade2(1,1)*FT(q,j,1)+mobilidade2(1,2)*FT(q,j,2)+mobilidade2(1,3)*FT(q,j,3))
+ kr2*(mobilidade2(1,1)*FT(q,j,1)+mobilidade2(1,2)*FT(q,j,2)+mobilidade2(1,3)*FT(q,j,3))
  
  uy_recip_local= uy_recip_local + &
- kr*(mobilidade2(2,1)*FT(q,j,1)+mobilidade2(2,2)*FT(q,j,2)+mobilidade2(2,3)*FT(q,j,3))
+ kr2*(mobilidade2(2,1)*FT(q,j,1)+mobilidade2(2,2)*FT(q,j,2)+mobilidade2(2,3)*FT(q,j,3))
  
  uz_recip_local= uz_recip_local + &
- kr*(mobilidade2(3,1)*FT(q,j,1)+mobilidade2(3,2)*FT(q,j,2)+mobilidade2(3,3)*FT(q,j,3))
+ kr2*(mobilidade2(3,1)*FT(q,j,1)+mobilidade2(3,2)*FT(q,j,2)+mobilidade2(3,3)*FT(q,j,3))
  
 end if ! End of the conditional ( .not. cutoff .or. modk <= kcut_h )
 end if ! End of the conditional (ligaih)

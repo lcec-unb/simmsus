@@ -9,6 +9,7 @@
 #   B4  + random number generator seeded once
 #   B5  + standard lambda prefactors and corrected reciprocal Ewald sums
 #   B6  + portable random number generator (other sequences, same physics)
+#   B7  + reciprocal sum of the hydrodynamic interactions, cos(k.r)
 #
 # Each git tag ablation-B* is checked out in a temporary worktree and
 # compiled with the requested makefile profile.
@@ -21,7 +22,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(git -C "$HERE" rev-parse --show-toplevel)"
 PROFILE="${1:-openacc}"
-STAGES=(B0 B1 B2 B3 B4 B5 B6)
+STAGES=(B0 B1 B2 B3 B4 B5 B6 B7)
 
 mkdir -p "${HERE}/bin"
 

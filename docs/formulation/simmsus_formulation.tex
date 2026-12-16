@@ -48,9 +48,8 @@ hydrodynamic and dipolar interactions, the time-integration schemes, the
 initial conditions and the statistical estimators. The configuration flags of
 \texttt{simconfig.dat} select among several physical paths; each path is mapped
 explicitly to the equations it activates. A final section lists implementation
-features that depart from the ideal formulation, including one inconsistency in
-the reciprocal-space hydrodynamic sum identified and quantified during the
-preparation of this document.
+features that depart from the ideal formulation, and records the correction of
+the reciprocal-space hydrodynamic sum.
 \end{abstract}
 
 \tableofcontents
@@ -381,8 +380,8 @@ where the prime excludes $j=i$ in the central cell, and
   (\bI-\hk\hk).
 \end{align}
 Equation~\eqref{eq:beenakker} is the Beenakker form, which the tables
-reproduce. The current kernel departs from it in the reciprocal term; see
-item~\ref{sec:issueHI} of \S\ref{sec:issues}.
+reproduce. Versions before the tag \code{ablation-B7} departed from it in the
+reciprocal term; see item~\ref{sec:issueHI} of \S\ref{sec:issues}.
 
 \subsection{Dipolar torques and forces}
 \label{sec:ewaldmag}
@@ -576,33 +575,40 @@ local volume-fraction maps on a $10^{3}$ grid.
 %======================================================================
 
 The items below describe features of the current implementation that depart
-from the ideal formulation above. Item~1 was verified numerically; the other
-items follow from reading the code and are listed so that their relevance can
+from the ideal formulation above. Items marked as verified or corrected were
+checked numerically; the others follow from reading the code and are listed so that their relevance can
 be judged case by case.
 
 \begin{enumerate}[leftmargin=*,label=\textbf{\arabic*.},ref=\arabic*]
 
-\item \label{sec:issueHI}\textbf{Reciprocal hydrodynamic sum (verified).} The kernel
-multiplies $\bM^{(2)}(\bk)\cdot\bF_j$ by $\hk\cdot\hr_{ij}$ instead of
-$\cos(\bk\cdot\br_{ij})$. The cosine is computed but not used. As a
-consequence, the self term $j=i$ of the reciprocal sum vanishes, because
-$\hr_{ii}=\bm0$. This form predates the 2025 reorganization of the repository.
-A test with $N=20$ random particles and random forces gives the following:
+\item \label{sec:issueHI}\textbf{Reciprocal hydrodynamic sum (corrected,
+\code{ablation-B7}).} Up to \code{ablation-B6} the kernel multiplied
+$\bM^{(2)}(\bk)\cdot\bF_j$ by $\hk\cdot\hr_{ij}$ instead of
+$\cos(\bk\cdot\br_{ij})$. Since $\hk\cdot\hr_{ij}$ is odd in $\bk$ and
+$\bM^{(2)}$ is even, the contributions of $\bk$ and $-\bk$ cancelled and the
+whole reciprocal sum was zero for any configuration: only the self and
+real-space parts were active. The corrected sums are checked by
+\code{test\_hydro\_ewald}:
 \begin{itemize}
-\item with the current kernel, the velocities change by up to 32\% when $\xi$
-varies between $0.7\xi_0$ and $\xi_0$;
-\item with $\cos(\bk\cdot\br_{ij})$, the variation falls to
-$5\times10^{-3}$ at $0.7\xi_0$ and $2\times10^{-4}$ at $0.85\xi_0$.
+\item one particle per cubic box reproduces the exact lattice mobility
+$1-1.7601\,\phi^{1/3}+\phi$ (Hasimoto with the Rotne--Prager finite-size term)
+with errors between $3\times10^{-5}$ ($L=12$) and $4\times10^{-4}$ ($L=4$);
+before the correction the errors were $0.03$--$0.22$;
+\item the pair mobility agrees with converged sums computed independently,
+with error $10^{-5}$;
+\item for a random suspension without overlaps the velocities change by less
+than $10^{-3}$ when $\xi$ varies by $\pm10\%$.
 \end{itemize}
-For simple cubic arrays both versions coincide exactly, which is why the
-comparison with Hasimoto did not reveal the problem. For random suspensions
-($N=125$, four configurations), the mean settling velocity is:
+For simple cubic arrays with several particles per box and equal forces the
+cosine sum also vanishes, which is why the earlier comparison with Hasimoto
+did not reveal the problem. For random suspensions ($N=125$, four
+configurations) the mean settling velocity is:
 
 \medskip
 \begin{center}
 \begin{tabular}{@{}cccc@{}}
 \toprule
-$\phi$ & current & with $\cos(\bk\cdot\br)$ & Batchelor $1-6.55\phi$ \\
+$\phi$ & before & corrected & Batchelor $1-6.55\phi$ \\
 \midrule
 0.01 & 0.816 & 0.883 & 0.935 \\
 0.05 & 0.580 & 0.677 & 0.673 \\
@@ -612,9 +618,28 @@ $\phi$ & current & with $\cos(\bk\cdot\br)$ & Batchelor $1-6.55\phi$ \\
 \end{center}
 \medskip
 
-At these $\phi$ the current kernel underestimates the settling velocity by
-10--15\%. Batchelor's result is a dilute, infinite-system limit and includes
-near-field lubrication, so it is given for orientation only.
+Batchelor's result is a dilute, infinite-system limit and includes near-field
+lubrication, so it is given for orientation only.
+
+\item \textbf{Overlapping pairs in the Ewald sums (verified).} Pairs with
+$r\le2$ are skipped in the real-space sums but kept in the reciprocal ones.
+The interaction is therefore discontinuous at contact, and what remains
+depends on the numerical parameter $\xi$. For $L=12$ the longitudinal pair
+mobility falls from $0.400$ at $r=2.01$ to $0.227$ at $r=1.99$ ($0.151$ to
+$0.293$ for $\xi/\xi_0$ from $0.8$ to $1.2$). The dipolar force and torque
+fall practically to zero. Overlaps are frequent: $0.2$--$0.7$ overlapping
+neighbours per particle in runs with $\phi=0.10$--$0.15$. The consistent
+hydrodynamic form is the Rotne--Prager tensor for $r<2$,
+$(1-\tfrac{9r}{32})\bI+\tfrac{3r}{32}\hr\hr$, which is continuous at $r=2$ and
+keeps $\bM$ positive definite. The direct dipolar routines also switch the
+interaction off, at $r\le2.2$ (force) and $r\le2$ (torque).
+
+\item \textbf{Elongated boxes (verified).} The reciprocal lattice has
+$n_\alpha=-1,0,1$ in every direction, which is enough only for a cubic box.
+For \code{BOX ASPECT RATIO} $=2$ and $4$, with $L=12$, the transverse pair
+mobility is $4\%$ and $23\%$ below the converged sum, and the largest error of
+the dipolar torque is $4\%$ and $5\%$. Until this is corrected, periodic
+interactions should be used with cubic boxes only.
 
 \item \textbf{Brownian motion with hydrodynamic interactions.} In path (T3) the
 Brownian force is multiplied by $\bM$. The resulting displacement covariance is

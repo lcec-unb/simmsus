@@ -11,12 +11,13 @@ Esta campanha mede o efeito de cada correção física sobre propriedades média
 | B4 | `ablation-B4` | + gerador aleatório semeado uma única vez |
 | B5 | `ablation-B5` | + λ padrão (μ₀m²/4πd³kT) em todos os caminhos e somas recíprocas de Ewald corrigidas |
 | B6 | `ablation-B6` | + gerador aleatório próprio (xoshiro128**): mesma física, outras sequências; serve de controle estatístico |
+| B7 | `ablation-B7` | + soma recíproca das interações hidrodinâmicas com cos(k·r) (antes era nula) |
 
 ## Como rodar (máquina com GPU)
 
 ```bash
 cd tests/ablation
-./build_binaries.sh openacc      # compila bin/B0.ex ... bin/B6.ex a partir das tags
+./build_binaries.sh openacc      # compila bin/B0.ex ... bin/B7.ex a partir das tags
 ./run_ablation.sh                # roda em segundo plano, um caso após o outro
 tail -f runs/ablation.log        # acompanhar
 python3 analyze_ablation.py runs # relatório e gráficos (pode rodar a qualquer momento)
