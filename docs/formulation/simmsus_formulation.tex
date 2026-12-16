@@ -3,8 +3,7 @@
 \usepackage[margin=2.3cm]{geometry}
 \usepackage{amsmath,amssymb,bm}
 \usepackage{booktabs,tabularx,longtable}
-\usepackage{algorithm,algpseudocode}
-\usepackage{enumitem}
+\usepackage{graphicx,float}
 \usepackage{xcolor}
 \usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
 
@@ -31,7 +30,7 @@
 \title{The physical and mathematical engine of \textsc{SIMMSUS}:\\
 governing equations, interaction models and numerical schemes}
 \author{Laboratory of Energy and Complex Fluids (LCEC), University of Bras\'ilia}
-\date{Code state: branch \texttt{refactor/limpeza-correcoes}, commit \texttt{94721bc} (December 2026)}
+\date{December 2026}
 
 \begin{document}
 \maketitle
@@ -41,15 +40,15 @@ governing equations, interaction models and numerical schemes}
 Langevin and Stokesian dynamics of $N$ rigid spheres carrying permanent point
 dipoles, immersed in a Newtonian fluid at vanishing Reynolds number, in a
 triply periodic box and over $N_r$ independent realizations. This document
-presents the mathematical formulation implemented in the code in its current
-form. It covers the nondimensionalization and its dependence on the selected
-physical regime, every force and torque mechanism, the Ewald summations for
-hydrodynamic and dipolar interactions, the time-integration schemes, the
-initial conditions and the statistical estimators. The configuration flags of
-\texttt{simconfig.dat} select among several physical paths; each path is mapped
-explicitly to the equations it activates. A final section lists implementation
-features that depart from the ideal formulation, and records the correction of
-the reciprocal-space hydrodynamic sum.
+presents the mathematical formulation implemented in the code. It covers the
+nondimensionalization and its dependence on the selected physical regime, every
+force and torque mechanism, the Ewald summations for hydrodynamic and dipolar
+interactions, the time-integration schemes, the initial conditions and the
+statistical estimators. The options of the configuration file
+\texttt{simconfig.dat} select among several physical paths, and each path is
+mapped explicitly to the equations it activates. The last sections compare the
+code with theoretical results for the equilibrium magnetization and for the
+sedimentation velocity, and discuss the limits of the model.
 \end{abstract}
 
 \tableofcontents
@@ -95,7 +94,7 @@ $\lambda$ & \code{LAMBDA} / \code{alpha2} & dipolar coupling, $\lambda=\mu_0 m^2
 $\alpha$ & \code{ALPHA} / \code{alpha} & Langevin parameter, $\alpha=\mu_0 m H_0/k_BT$ \\
 $\mathrm{Pe}$ & \code{BROWNIAN PECLET NUMBER} / \code{Pe} & $U_s a/D$ (sedimentation) or $\dot\gamma a^{2}/D$ (shear) \\
 $\mathrm{St}$ & \code{TRANSLATIONAL STOKES NUMBER} / \code{St} & ratio of the particle relaxation time $m_p/6\pi\eta a$ to the reference time \\
-$\mathrm{St}_r$ & \code{Str} (fixed, $0.1$) & rotational Stokes number \\
+$\mathrm{St}_r$ & \code{Str} & rotational Stokes number: $0.1$ with \code{PARTICLE INERTIA}, $0$ without it \\
 $\phi$ & \code{VOLUME FRACTION} / \code{phi} & solid volume fraction \\
 $\dot\gamma^{*}$ & \code{DIMENSIONLESS SHEAR RATE} & imposed shear rate in reference-time units \\
 $\omega^{*}$ & \code{FREQUENCY 1, 2} & field frequencies in reference-time units \\
@@ -165,8 +164,8 @@ In all cases the total force is the sum of the entries of the force ledger
         + \bF_i^{\mathrm{dip}} + \bF_i^{\mathrm{ext}} + \bF_i^{\mathrm{B}},
   \label{eq:Fsum}
 \end{equation}
-with $\bF^{\mathrm{ext}}\equiv\bm{0}$ in the present version (the external field
-is uniform and exerts no force).
+with $\bF^{\mathrm{ext}}\equiv\bm{0}$, since the external field is uniform and
+exerts no force.
 
 Two kinematic modifications follow. With imposed shear, the undisturbed flow
 $\bu^{\infty}=\dot\gamma\,z\,\hat{\bm{y}}$ is added,
@@ -193,8 +192,7 @@ where the Brownian slot enters only when Brownian motion is on and
 $\tfrac12\nabla\times\bu^{\infty}=-\tfrac12\dot\gamma\,\hat{\bm{x}}$ with
 imposed shear (a torque-free sphere rotates with half of the vorticity).
 Without \code{PARTICLE INERTIA}, $\mathrm{St}_r=0$ and
-$\bom_i=\bT_i+\tfrac12\nabla\times\bu^{\infty}$; with it, $\mathrm{St}_r=0.1$ is
-fixed in the code.
+$\bom_i=\bT_i+\tfrac12\nabla\times\bu^{\infty}$; with it, $\mathrm{St}_r=0.1$.
 Rotational hydrodynamic interactions are not included: each particle rotates
 with its free-particle rotational mobility. The dipole is carried by the
 particle,
@@ -229,12 +227,34 @@ units of $a$, $r_c=2$ for equal spheres) and gap $\delta=r-r_c$:
 \begin{align}
   \bF_i^{\mathrm{rep}} &= \sum_{j\neq i} 10\,e^{-\delta/0.01}\;\hr,
   && 0\le\delta\le 0.2, \label{eq:rep}\\
-  \bF_i^{\mathrm{cont}} &= \sum_{j\neq i} 100\,(-\delta)^{3/2}\;\hr,
+  \bF_i^{\mathrm{cont}} &= \sum_{j\neq i} k_n\,(-\delta)^{3/2}\;\hr,
   && \delta<0 \quad\text{(Hertz)}. \label{eq:hertz}
 \end{align}
-The exponential repulsion mimics the lubrication barrier that prevents
-overlap; the Hertz law corrects the overlaps that the finite time step still
-allows. Both prefactors are fixed numbers and are not rescaled with $\Pes$.
+The exponential repulsion represents the resistance of the thin liquid film
+between two particles, which keeps them from touching. The Hertz law separates
+the particles that overlap.
+
+\paragraph{Stiffness of the contact.}
+The constant $k_n$ is chosen at the beginning of the simulation
+(\code{set\_contact\_stiffness}) so that the forces that press two particles
+produce an overlap of about one tenth of the radius. The expected overlap
+$\epsilon$ is the one at which the Hertz force balances these forces,
+\begin{equation}
+  k_n\,\epsilon^{3/2} = \frac{3\lambda}{\Pes} + 1 + \dot\gamma
+  + k_n\Big(\frac{5}{2\,k_n\Pes}\Big)^{3/5},
+  \label{eq:overlap}
+\end{equation}
+where the terms on the right are the dipolar attraction at contact, the weight
+of a particle, the drag of the shear flow and the effect of Brownian motion (the
+force at the overlap whose Hertz energy $\tfrac25k_n\epsilon^{5/2}$ equals the
+thermal energy). Only the mechanisms active in the simulation are counted. The
+code solves Eq.~\eqref{eq:overlap} for $k_n$ with $\epsilon=0.1$, and uses
+$k_n=100$ when the result is smaller than that. For a Brownian suspension with
+$\Pes=1$, $k_n\simeq 940$ for $\lambda=1$ and $k_n\simeq1500$ for $\lambda=5$.
+
+A stiff contact requires a small time step. When the time step is given by the
+user, $k_n$ is therefore limited to the largest value that this time step
+resolves (\S\ref{sec:dt}), but never below $100$.
 
 \subsection{Brownian force and torque}
 \label{sec:brown}
@@ -389,9 +409,8 @@ where the prime excludes $j=i$ in the central cell, and
   \Big(1+\frac{k^{2}}{4\xi^{2}}+\frac{k^{4}}{8\xi^{4}}\Big)\frac{e^{-k^{2}/4\xi^{2}}}{k^{2}}\,
   (\bI-\hk\hk).
 \end{align}
-Equation~\eqref{eq:beenakker} is the Beenakker form, which the tables
-reproduce. Versions before the tag \code{ablation-B7} departed from it in the
-reciprocal term; see item~\ref{sec:issueHI} of \S\ref{sec:issues}.
+This mobility describes the far field of the interactions between the
+particles; its consequences are discussed in \S\ref{sec:limits}.
 
 \subsection{Dipolar torques and forces}
 \label{sec:ewaldmag}
@@ -422,8 +441,7 @@ pair laws \eqref{eq:fdip}--\eqref{eq:tdip}. The self term $j=i$ in the
 reciprocal torque sum is the interaction with the particle's own images. The
 corresponding self-energy correction, $\propto\bd_i$, exerts no torque. In a
 cubic box the images exert no torque either; in an elongated box they do. The
-sums are independent of $\xi$ to about $10^{-4}$ and agree with an independent
-Python implementation (\code{tests/unit/test\_prefactors.f90}).
+sums are independent of $\xi$ to about $10^{-4}$.
 
 \subsection{Overlapping pairs}
 \label{sec:overlap}
@@ -444,9 +462,9 @@ continuous at $r=2$, tends to the self-mobility for $r\to0$ and keeps the
 mobility matrix positive definite.
 \item \textbf{Dipoles:} Eqs.~\eqref{eq:fdip}--\eqref{eq:tdip} with $r$ replaced
 by the contact value $2$ in $r^{-4}$ and $r^{-3}$, keeping the direction $\hr$.
-This is a modelling choice: the attraction of touching dipoles is neither
-switched off nor allowed to grow inside the overlap, where the Hertz force
-balances it. The direct path uses the same rule.
+The attraction of touching dipoles is therefore neither switched off nor
+allowed to grow inside the overlap, where the Hertz force balances it. The
+direct path uses the same rule.
 \end{itemize}
 The radial coefficients are tabulated on $2001$ points in $r\in[0,2]$
 (\code{overlap\_table}), in double precision because $\bm{P}^{\infty}$ and
@@ -507,28 +525,27 @@ Duffing signal & four-stage scheme of Runge--Kutta type, pre-tabulated \\
 \end{tabularx}
 \end{table}
 
-\begin{algorithm}[h]
-\caption{One time step $t_n\to t_{n+1}$ of \code{main}.}
-\label{alg:step}
-\begin{algorithmic}[1]
-\State update $\dot\gamma(t_n)$ (oscillatory shear)
-\State $\bF^{\mathrm B},\bT^{\mathrm B}$ \Comment{if Brownian}
-\State $\bF^{\mathrm g}$; \ $\bF^{\mathrm{rep}},\bF^{\mathrm{cont}}$
-\State $\bF^{\mathrm{dip}}$ at $(\bx^n,\bd^n)$ \Comment{direct or Ewald path; with the latter, also $\bT^{\mathrm{dip}}$ if periodic}
-\State $\bF_i\gets\sum_{\text{slots}}$ (Eq.~\ref{eq:Fsum})
-\State Ewald: $\bu=\bM(\bx^n)\cdot\bF$ (if HI); $\bT^{\mathrm{dip}}$ (if periodic and not yet computed)
-\State if no HI: $\bu=\bF$ (T1) or RK4 of (T2)
-\State $\bu\gets\bu+\dot\gamma z\hat{\bm y}$ (already in (T2)); remove mean velocity (fluctuation mode)
-\State $\bx^{n+1}=\bx^{n}+\Delta t\,\bu$; $\delta^{n+1}$ (shear); periodic wrapping; output
-\If{torque equation}
-  \State $\bT^{\mathrm{dip}}$ by the direct path at $(\bx^{n+1},\bd^{n})$ \Comment{if not periodic torques}
-  \State $\bT^{\mathrm{ext}}(t_n)$; \ $\bT\gets\sum_{\text{slots}}$
-  \State $\bom^{n+1}$ (exponential integrator, with $\tfrac12\nabla\times\bu^\infty$)
-  \State $\bd^{n+1}$; renormalize; nematic tensor, magnetization
-\EndIf
-\State diagnostics (contacts, $g(r)$, per-realization magnetization)
-\end{algorithmic}
-\end{algorithm}
+\subsection{Sequence of a time step}
+\label{sec:step}
+The step from $t_n$ to $t_{n+1}$ consists of:
+\begin{enumerate}
+\item shear rate $\dot\gamma(t_n)$, if the shear is oscillatory;
+\item Brownian forces and torques $\bF^{\mathrm B}$, $\bT^{\mathrm B}$;
+\item weight $\bF^{\mathrm g}$ and short-range forces $\bF^{\mathrm{rep}}$, $\bF^{\mathrm{cont}}$;
+\item dipolar forces $\bF^{\mathrm{dip}}$ at $(\bx^n,\bd^n)$, by the direct or by
+the periodic path, and the total force $\bF$ (Eq.~\ref{eq:Fsum});
+\item velocities: $\bu=\bM(\bx^n)\cdot\bF$ with hydrodynamic interactions,
+$\bu=\bF$ (T1) or Runge--Kutta integration of (T2) without them; the velocity of
+the shear flow is added, and the mean velocity is removed in the fluctuation
+mode;
+\item positions $\bx^{n+1}=\bx^{n}+\Delta t\,\bu$ and periodic boundary
+conditions;
+\item if rotation is solved: dipolar torques $\bT^{\mathrm{dip}}$ (periodic ones
+at $\bx^{n}$, direct ones at $\bx^{n+1}$), torque of the field
+$\bT^{\mathrm{ext}}(t_n)$, angular velocities $\bom^{n+1}$ and dipoles
+$\bd^{n+1}$;
+\item magnetization, orientational order, contacts and pair distribution.
+\end{enumerate}
 
 \subsection{Automatic time step}
 \label{sec:dt}
@@ -545,7 +562,7 @@ and $c_m$ the fraction of its time scale covered by one step:
 \toprule
 Mechanism & $\kappa_m$ & $c_m$ \\
 \midrule
-Relaxation of an overlap & $3k_n\sqrt{\epsilon}$, $k_n=100$ & 0.30 \\
+Relaxation of an overlap & $3k_n\sqrt{\epsilon}$ & 0.30 \\
 Relaxation of a dipole & $(3\lambda+\tfrac34\alpha+\tfrac34)/\Pes$ & 0.05 \\
 Strain of the shear & $\max|\dot\gamma|$ & 0.02 \\
 Field or oscillatory shear & largest imposed frequency & 0.03 \\
@@ -554,27 +571,48 @@ Particle inertia & $1/\mathrm{St}$ & 0.10 \\
 \end{tabular}
 \end{center}
 
-Only the active mechanisms and terms are counted. The overlap $\epsilon$ is the
-one at which the Hertz force $k_n\epsilon^{3/2}$ balances the forces that press
-two particles: dipolar attraction at contact $3\lambda/\Pes$, weight $1$, shear
-drag $\dot\gamma$, and, with Brownian motion, the force at the overlap whose
-Hertz energy $\tfrac25k_n\epsilon^{5/2}$ equals $1/\Pes$. For
-$\epsilon>0.5$ a warning is printed: the contact is too soft for the forces. A
+Only the mechanisms active in the simulation are counted, $k_n$ is the stiffness
+of the contact and $\epsilon$ the expected overlap (Eq.~\ref{eq:overlap}). A
 time step given by the user is kept, with a warning if it is larger than the
 automatic one.
 
-The contact is the limiting mechanism in most cases ($\Delta t\simeq0.0015$ for
-$\Pes=1$ and $\lambda=1$--$5$). The coefficients were checked with twelve
-configurations ($N=128$, 20 realizations, $\phi=0.15$): $\lambda=0$--$5$,
-$\alpha=20$, rotating field, particle inertia, shear with $\mathrm{Pe}=0.1$, $1$
-and $10$, and sedimentation with and without Brownian motion. Compared with a
-time step four times smaller, the number of contacts changes by less than $5\%$
-(about $7\%$ in sedimentation, where contacts are few) and the magnetization and
-the settling velocity agree within the statistical error. With a time step four
-times larger the number of contacts is $12$--$17\%$ low for $\lambda=0$--$5$. The
-short-range repulsion, with decay length $0.01$, is not resolved by any of
-these time steps, so that the structure at gaps of that order is not converged.
-Polydispersity is not taken into account.
+The contact is the limiting mechanism in most cases. For $\Pes=1$ the
+automatic time step is $3\times10^{-4}$ with $\lambda=1$ and $2\times10^{-4}$
+with $\lambda=5$. The coefficients $c_m$ are such that a smaller time step does
+not change the magnetization and the mean velocities beyond the statistical
+error, nor the number of contacts by more than about $5\%$. The short-range
+repulsion, with decay length $0.01$, is not resolved by these time steps, so
+that the structure at gaps of that order is not converged. The difference of size
+between the particles is not considered.
+
+\paragraph{Importance of the contact for the mean properties.}
+Table~\ref{tab:contact} compares the automatic stiffness with a softer and
+cheaper contact, $k_n=100$, for $\phi=0.20$ and $\alpha=1$. The softer contact
+doubles the number of overlapping neighbours, but for $\lambda\le1$ the
+magnetization and the settling velocity stay the same within the statistical
+error. For strong magnetic interactions the contact does matter: particles that
+overlap more attract each other for longer distances inside the contact, which
+is equivalent to a stronger coupling, and the magnetization for $\lambda=4$ is
+$11\%$ larger.
+
+\begin{table}[H]
+\centering
+\caption{Effect of the stiffness of the contact ($N=128$, 50 realizations,
+average after $t=4$). The overlapping neighbours are per particle. The
+simulations with $\lambda=4$ are still evolving slowly at the end ($t=10$).}
+\label{tab:contact}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Simulation & Quantity & $k_n=100$ & automatic $k_n$ & neighbours \\
+\midrule
+$\lambda=1$ & $M_z$ & $0.433\pm0.003$ & $0.431\pm0.004$ & $0.67$ / $0.32$ \\
+$\lambda=2$ & $M_z$ & $0.537\pm0.003$ & $0.525\pm0.004$ & $0.99$ / $0.44$ \\
+$\lambda=4$ & $M_z$ & $0.719\pm0.005$ & $0.647\pm0.005$ & $1.94$ / $0.89$ \\
+$\lambda=1$, shear, $\mathrm{Pe}=1$ & $M_z$ & $0.369\pm0.004$ & $0.367\pm0.004$ & $0.58$ / $0.26$ \\
+$\lambda=1$, sedimentation, $\mathrm{Pe}=5$ & $U/U_s$ & $0.311\pm0.008$ & $0.322\pm0.015$ & $0.21$ / $0.15$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 
 %======================================================================
@@ -582,11 +620,17 @@ Polydispersity is not taken into account.
 %======================================================================
 
 \subsection{Positions and dipoles}
-\begin{itemize}[leftmargin=*]
-\item \textbf{Random} (default): uniform positions in the box. Overlaps
-($r<2.01$, without minimum image) are removed by random kicks of length $0.25$,
-in a single pass over the pairs, with at most 200 kicks per pair.
-\item \textbf{Ordered}: simple cubic arrangement of $N^{1/3}$ particles per side.
+\begin{itemize}
+\item \textbf{Random} (default): equilibrium arrangement of hard spheres. The
+particles are placed one by one, at positions drawn uniformly in the box until
+they do not overlap with those already placed ($r>2.01$, with the closest
+periodic images). One hundred sweeps of a hard-sphere Monte Carlo follow: random
+displacements of up to $0.5$ in each direction, rejected when they cause an
+overlap. For $\phi$ above approximately $0.35$ there may be no room for the last
+particles; they are then placed at the position with the smallest overlap, a
+warning is printed, and the contact force separates them.
+\item \textbf{Ordered}: simple cubic arrangement with $N^{1/3}$ particles per
+side. If $N$ is not a perfect cube, some sites stay empty.
 \item \textbf{Spherical aggregate}: particles uniformly inside a sphere of
 radius $R=(N/\phi)^{1/3}$ centred at $(L/2,L/2,H-2R)$, in a box $L=H=100R$.
 \item \textbf{Dipoles}: random isotropic (normalized cube vectors) or aligned
@@ -604,7 +648,7 @@ are drawn uniformly in $[1.5,2.5]$, and $\beta_i=D_i/D_1$ is the ratio to the
 diameter of the first particle of the realization. $D_i$ enters the contact
 distance, and $\beta_i$ enters gravity (Eq.~\ref{eq:grav}) and the Brownian
 amplitudes (Eq.~\ref{eq:brown}). The mobilities, the RPY tensor and the
-dipolar moments are those of equal spheres (\S\ref{sec:issues}).
+dipolar moments are those of equal spheres (\S\ref{sec:limits}).
 
 %======================================================================
 \section{Map of physical paths}
@@ -645,7 +689,7 @@ any periodic option & Ewald setup, $\xi=\sqrt\pi/L$ \\
 \section{Computed quantities}
 %======================================================================
 
-\begin{description}[leftmargin=0pt]
+\begin{description}
 \item[Magnetization.] $\bm{M}(t)=\langle\bd\rangle=(NN_r)^{-1}\sum_{j,i}\bd_i^{(j)}$
 (units of the saturation magnetization $M_d=n m$), written with the field
 direction. The per-realization values are written separately, for standard
@@ -677,158 +721,138 @@ local volume-fraction maps on a $10^{3}$ grid.
 \end{description}
 
 %======================================================================
-\section{Implementation remarks and open issues}
-\label{sec:issues}
+\section{Validation}
+\label{sec:validation}
 %======================================================================
 
-The items below describe features of the current implementation that depart
-from the ideal formulation above. Items marked as verified or corrected were
-checked numerically; the others follow from reading the code and are listed so that their relevance can
-be judged case by case.
+The simulations of this section can be repeated with the scripts of the folder
+\code{validation/}. Both cases test the Ewald sums of \S\ref{sec:ewald}: the
+first one the dipolar interactions, and the second one the hydrodynamic
+interactions.
 
-\begin{enumerate}[leftmargin=*,label=\textbf{\arabic*.},ref=\arabic*]
+\subsection{Equilibrium magnetization}
+The magnetization of particles that do not interact is given by the Langevin
+function, $M/M_s=L(\alpha)=\coth\alpha-1/\alpha$. The second-order modified
+mean-field theory of Ivanov and Kuznetsova (2001) includes the dipolar
+interactions:
+\begin{equation}
+  \frac{M}{M_s}=L(\alpha_e),\qquad
+  \alpha_e=\alpha+\chi_L L(\alpha)+\frac{\chi_L^{2}}{16}\,L(\alpha)L'(\alpha),
+  \qquad \chi_L=8\lambda\phi .
+  \label{eq:mmf2}
+\end{equation}
+It is an expansion in $\chi_L$ for suspensions without chains, which restricts it
+to $\lambda\lesssim2$. The simulations use $\alpha=1$, $N=128$, $50$
+realizations, periodic dipolar forces and torques, and averages for $4<t<12$. The
+standard error is about $0.003$.
 
-\item \label{sec:issueHI}\textbf{Reciprocal hydrodynamic sum (corrected,
-\code{ablation-B7}).} Up to \code{ablation-B6} the kernel multiplied
-$\bM^{(2)}(\bk)\cdot\bF_j$ by $\hk\cdot\hr_{ij}$ instead of
-$\cos(\bk\cdot\br_{ij})$. Since $\hk\cdot\hr_{ij}$ is odd in $\bk$ and
-$\bM^{(2)}$ is even, the contributions of $\bk$ and $-\bk$ cancelled and the
-whole reciprocal sum was zero for any configuration: only the self and
-real-space parts were active. The corrected sums are checked by
-\code{test\_hydro\_ewald}:
+Figure~\ref{fig:mag} compares them with Eq.~\eqref{eq:mmf2}. For $\lambda=0.5$ the
+differences are below $1\%$ up to $\phi=0.20$. For $\lambda=1$ they are below
+$1\%$ up to $\phi=0.12$ and reach $-2\%$ at $\phi=0.20$. For $\lambda=2$ they are
+$+2\%$ at $\phi=0.04$ and $0.08$, $-1\%$ at $\phi=0.12$, and $-5\%$ at
+$\phi=0.20$ ($\chi_L=3.2$).
+The last difference does not come from the size of the box: with $N=32$, $128$ and
+$400$ the magnetization is $0.514$, $0.522$ and $0.518$ ($\pm0.003$). For this
+value of $\chi_L$ the terms neglected in the expansion are no longer small.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{../../validation/equilibrium_magnetization/magnetization.png}
+\caption{Equilibrium magnetization as a function of the volume fraction for
+$\alpha=1$.}
+\label{fig:mag}
+\end{figure}
+
+\subsection{Sedimentation velocity}
+The particles are equal, non-magnetic and non-Brownian. Velocities are divided by
+the Stokes velocity $U_s$ of an isolated particle.
+
+\paragraph{Cubic arrangement.} For a simple cubic lattice, Hasimoto (1959)
+obtained
+\begin{equation}
+  \frac{U}{U_s}=1-1.7601\,\phi^{1/3}+\phi-1.5593\,\phi^{2}+\dots
+  \label{eq:hasimoto}
+\end{equation}
+The Rotne--Prager mobility contains the first three terms. The simulations
+reproduce them with differences smaller than $10^{-4}$ for $\phi$ between $0.001$
+and $0.20$ (Fig.~\ref{fig:sed}, left). The term in $\phi^{2}$ comes from the
+stresses on the surface of the particles beyond the force and the finite size,
+and is not part of the model.
+
+\paragraph{Random arrangement.} The mean velocity of hard spheres distributed at
+random is compared with the results of Batchelor (1972), $1-6.55\,\phi$, of Brady
+and Durlofsky (1988), $(1-\phi)^{3}/(1+2\phi)$, and with the empirical law of
+Richardson and Zaki (1954), $(1-\phi)^{5.1}$. In a periodic box with $N$ particles
+the velocity is smaller than that of an unbounded suspension by
+\begin{equation}
+  \Delta U = 1.7601\,S_0\Big(\frac{\phi}{N}\Big)^{1/3}U_s,\qquad
+  S_0=\frac{(1-\phi)^{4}}{(1+2\phi)^{2}},
+  \label{eq:size}
+\end{equation}
+where $S_0$ is the structure factor of hard spheres at zero wave number. For
+$N=1$, $S_0=1$ and the second term of Eq.~\eqref{eq:hasimoto} is recovered. At
+$\phi=0.10$, the velocities with $N=27$, $64$, $125$, $343$ and $1000$ are
+$0.485$, $0.513$, $0.534$, $0.553$ and $0.568$; after the correction they are
+between $0.605$ and $0.609$, and the theory of Brady and Durlofsky gives $0.6075$.
+
+Figure~\ref{fig:sed} (right) shows the corrected velocities for $N=500$, averaged
+over $200$ arrangements. They differ by less than $1\%$ from Brady and Durlofsky,
+whose theory uses the same mobility, up to $\phi=0.18$, and by $2\%$ at
+$\phi=0.20$. The results of Batchelor and of Richardson and Zaki include
+lubrication and are lower. When the particles move ($N=128$, $50$ realizations,
+averages for $20<t<60$), their distribution changes, and the velocity is $3$ to
+$6\%$ lower than the theory of Brady and Durlofsky for $\phi\ge0.05$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\textwidth]{../../validation/sedimentation_velocity/ordered_arrangement.png}\hfill
+\includegraphics[width=0.49\textwidth]{../../validation/sedimentation_velocity/random_suspension.png}
+\caption{Mean sedimentation velocity. Left: simple cubic arrangement. Right:
+random suspension, corrected for the size of the box with Eq.~\eqref{eq:size}.}
+\label{fig:sed}
+\end{figure}
+
+
+%======================================================================
+\section{Limits of the model}
+\label{sec:limits}
+%======================================================================
+
 \begin{itemize}
-\item one particle per cubic box reproduces the exact lattice mobility
-$1-1.7601\,\phi^{1/3}+\phi$ (Hasimoto with the Rotne--Prager finite-size term)
-with errors between $3\times10^{-5}$ ($L=12$) and $4\times10^{-4}$ ($L=4$);
-before the correction the errors were $0.03$--$0.22$;
-\item the pair mobility agrees with converged sums computed independently,
-with error $10^{-5}$;
-\item for a random suspension without overlaps the velocities change by less
-than $10^{-3}$ when $\xi$ varies by $\pm10\%$.
+\item \textbf{Far-field hydrodynamics.} The Rotne--Prager mobility describes the
+forces on the particles and their finite size, but not the lubrication between
+nearly touching particles nor the stresslets caused by the resistance of rigid
+particles to the rate of strain. The hydrodynamic interactions do not change the
+angular velocities. The results are most reliable for dilute and moderately
+concentrated suspensions; the viscosity of the suspension cannot be computed from
+the present formulation.
+\item \textbf{Brownian motion with hydrodynamic interactions.} The Brownian
+force is multiplied by $\bM$ in path (T3). The covariance of the displacements is
+then proportional to $\bM\cdot\bM$, while the fluctuation--dissipation theorem
+requires it to be proportional to $\bM$. Equilibrium properties of Brownian
+suspensions should be computed without hydrodynamic interactions, on which they
+do not depend. Quantities that combine both effects should be taken with
+caution.
+\item \textbf{Polydispersity.} The ratio $\beta_i$ is relative to the first
+particle, whose size is also random. Since the mobility is that of equal
+spheres, the settling velocity of an isolated particle varies as $\beta^{3}$
+instead of $\beta^{2}$, and its Brownian displacement as $\beta^{-2}$ instead of
+$\beta^{-1/2}$. The hydrodynamic and dipolar interactions assume equal radii.
+\item \textbf{Particle inertia.} The rotational Stokes number is $0.1$,
+whatever the translational one. For a homogeneous sphere the relation would be
+$\mathrm{St}_r=0.3\,\mathrm{St}$.
+\item \textbf{Contact.} The contact is elastic and frictionless, and allows
+overlaps of the order of one tenth of the radius.
+\item \textbf{Increase of the field frequency.} The frequency grows as
+$\Omega_m=\omega_1+m(\omega_{\max}-\omega_1)$ in each interval $m$. It is
+therefore larger than $\omega_{\max}$ from the second interval on. The ramp of the
+shear rate needs the oscillatory field to be active, because the duration of
+the intervals is defined there.
+\item \textbf{Duffing signal.} The scheme that integrates the Duffing equation is
+less accurate than a classical fourth-order Runge--Kutta method.
+\item \textbf{Structure factor.} The option \code{CALCULATE THE STRUCTURE FACTOR}
+creates an output file but does not compute the structure factor.
 \end{itemize}
-For simple cubic arrays with several particles per box and equal forces the
-cosine sum also vanishes, which is why the earlier comparison with Hasimoto
-did not reveal the problem. For random suspensions ($N=125$, four
-configurations) the mean settling velocity is:
-
-\medskip
-\begin{center}
-\begin{tabular}{@{}cccc@{}}
-\toprule
-$\phi$ & before & corrected & Batchelor $1-6.55\phi$ \\
-\midrule
-0.01 & 0.816 & 0.883 & 0.935 \\
-0.05 & 0.580 & 0.677 & 0.673 \\
-0.10 & 0.455 & 0.504 & 0.345 \\
-\bottomrule
-\end{tabular}
-\end{center}
-\medskip
-
-Batchelor's result is a dilute, infinite-system limit and includes near-field
-lubrication, so it is given for orientation only.
-
-\item \textbf{Overlapping pairs (corrected, \code{ablation-B8} and
-\code{ablation-B9}).} Up to \code{ablation-B7}, pairs with $r\le2$ were skipped
-in the real-space sums but kept in the reciprocal ones. The interaction was
-discontinuous at contact and what remained depended on $\xi$: for $L=12$ the
-longitudinal pair mobility fell from $0.400$ to $0.227$, and the dipolar force
-and torque fell practically to zero. The direct dipolar routines switched the
-interaction off at $r\le2.2$ (force) and $r\le2$ (torque). Overlaps are
-frequent ($0.2$--$0.7$ overlapping neighbours per particle in runs with
-$\phi=0.10$--$0.15$), so this matters. The present treatment is described in
-\S\ref{sec:overlap} and checked by \code{test\_hydro\_ewald} and
-\code{test\_dipolar\_contact} against converged sums.
-
-\item \textbf{Elongated boxes (corrected).} Up to \code{ablation-B9} the
-reciprocal lattice had $n_\alpha\in\{-1,0,1\}$ in every direction and
-$\xi=\sqrt\pi/V^{1/3}$, which is enough only for a cubic box. For
-\code{BOX ASPECT RATIO} $=2$ and $4$, with $L=12$, the transverse pair mobility
-was $4\%$ and $23\%$ below the converged sum; the dipolar torque was affected
-by at most $0.5\%$ and the force was not affected. With the parameters of
-\S\ref{sec:ewald} the errors of the mobilities are about $3\times10^{-5}$
-(\code{test\_elongated\_box}). Cubic boxes are unchanged.
-
-\item \textbf{Brownian motion with hydrodynamic interactions.} In path (T3) the
-Brownian force is multiplied by $\bM$. The resulting displacement covariance is
-$\propto\bM\cdot\bM$, whereas the fluctuation--dissipation theorem requires it
-to be $\propto\bM$. A consistent scheme would draw
-$\bm{B}\cdot\bm{\Psi}$ with $\bm B\bm B^{T}=\bM$, for example by Cholesky or a
-Chebyshev/Lanczos factorization. For the RPY tensor $\nabla\cdot\bM=0$, so no
-drift correction is needed.
-
-\item \textbf{Rotational relaxation always active (corrected,
-\code{ablation-B14}).} Up to \code{ablation-B13} Eq.~\eqref{eq:rot} was
-integrated with $\mathrm{St}_r=0.1$ even without \code{PARTICLE INERTIA}, so that
-the angular velocity lagged the torque. The lag does not change the equilibrium
-of free dipoles, but it matters when they turn fast. For $\alpha=2$,
-$\dot\gamma=3$ and $\mathrm{Pe}=1$, $(M_y,M_z)$ was $(0.297,\,0.319)$, against
-$(0.2777,\,0.3433)$ from the Fokker--Planck equation of the orientations; with
-$\mathrm{St}_r=0$ it is $(0.279,\,0.342)\pm0.002$
-(\code{test\_dipoles\_in\_shear}). With \code{PARTICLE INERTIA} the value $0.1$
-remains and is not tied to the translational Stokes number (for a homogeneous
-sphere, $\mathrm{St}_r=0.3\,\mathrm{St}$).
-
-\item \textbf{Dipoles updated in place (corrected, \code{ablation-B13}).} Up
-to \code{ablation-B12} the three components of $\bd+\Delta t\,\bom\times\bd$
-were computed one after the other, each with the values already updated. With
-Brownian rotation the second-order terms do not average out and bias the
-orientation: for free dipoles with $\alpha=0.5$ and $\Delta t=0.01$, $M$ was
-$2\%$ below Langevin with $\mathrm{St}_r=0.1$ and $35\%$ below with
-$\mathrm{St}_r=0$. The exact rotation (\code{rotate\_dipole}) removes the bias in
-both cases (\code{test\_free\_dipoles}).
-
-\item \textbf{Flow accumulated in $\bom$ and $\bu$ (corrected,
-\code{ablation-B10}).} Up to \code{ablation-B9}, $-\dot\gamma/2$ was
-subtracted from the stored $\bom_x$ after each update and fed the relaxation of
-the next step. The stationary value was
-$-\dot\gamma/[2(1-e^{-\Delta t/\mathrm{St}_r})]$, $10.5$ times the correct one
-for $\Delta t=0.01$. In path (T2) $\dot\gamma z$ accumulated in $\bu$ in the
-same way. Both now relax to the local flow (\code{test\_shear\_flow}).
-
-\item \textbf{Polydispersity.} $\beta_i$ is defined relative to a randomly
-sized reference particle. With unit mobility, the settling velocity scales as
-$\beta^{3}$ instead of $\beta^{2}$, and the Brownian displacement amplitude as
-$\beta^{-2}$ instead of $\beta^{-1/2}$. Hydrodynamic and dipolar interactions
-assume equal radii.
-
-\item \textbf{Lagged periodic dipolar forces (corrected,
-\code{ablation-B12}).} Up to \code{ablation-B11} the Ewald dipolar force was
-computed after the sum of forces and entered the velocity one step late; in the
-first step it was absent. It is now computed before the sum
-(Algorithm~\ref{alg:step}, \code{test\_force\_order}). With hydrodynamic
-interactions this requires two passes over the pairs. The direct dipolar
-torques still use $\bx^{n+1}$, whereas the Ewald torques use $\bx^{n}$; the
-difference is $O(\Delta t)$, as the error of the Euler scheme.
-
-\item \textbf{Lees--Edwards (corrected, \code{ablation-B11}).} Up to
-\code{ablation-B10} the images were displaced by $k\,\dot\gamma(t_k)\,\Delta t$
-in the real-space sums only: without the factor $H$, with the instantaneous
-instead of the accumulated strain, and not reduced modulo $L$. The reciprocal
-lattice was not tilted, and the particles that crossed the $z$ faces and the
-minimum-image distances ignored the displacement. The present treatment
-(\S\ref{sec:LE}) agrees with converged sums in the tilted lattice with errors
-below $10^{-4}$, and the relative trajectory of a pair does not depend on the
-position of the box faces (\code{test\_lees\_edwards}).
-
-\item \textbf{Field frequency ramp.} The ramp uses
-$\Omega_m=\omega_1+m(\omega_{\max}-\omega_1)$, without the factor $1/n_f$ used
-in the shear ramp. The interval $t_{\mathrm{sim}}/n_f$ is defined only in the
-oscillatory-field branch. The shear ramp alone therefore uses an undefined
-interval.
-
-\item \textbf{Duffing integration.} The stages for $h$ use $\dot h$-only
-increments and keep $h$ fixed in the force stages. The scheme is therefore not
-fourth-order accurate.
-
-\item \textbf{Initial overlap removal} is a single sequential pass without
-minimum image. Residual overlaps are later resolved by the Hertz force and are
-monitored in \code{contacts.plt}.
-
-\item \textbf{Structure factor.} The flag \code{CALCULATE THE STRUCTURE FACTOR}
-only creates the output file; no structure factor is computed.
-
-\end{enumerate}
 
 %======================================================================
 \appendix
@@ -857,13 +881,15 @@ $\mathbf Q$, $S$, $C_Q$, $\tau_M^{\mathrm{dyn}}$ & \code{Qrea, Smean}; \code{nem
 \end{center}
 
 \section*{References}
-\begin{itemize}[leftmargin=*,label={}]
-\item C.~W.~J. Beenakker, Ewald sum of the Rotne--Prager tensor, \emph{J. Chem. Phys.} \textbf{85}, 1581 (1986).
-\item G.~K. Batchelor, Sedimentation in a dilute dispersion of spheres, \emph{J. Fluid Mech.} \textbf{52}, 245 (1972).
-\item H.~Hasimoto, On the periodic fundamental solutions of the Stokes equations, \emph{J. Fluid Mech.} \textbf{5}, 317 (1959).
-\item A.~O. Ivanov and O.~B. Kuznetsova, Magnetic properties of dense ferrofluids, \emph{Phys. Rev. E} \textbf{64}, 041405 (2001).
-\item R.~G. Gontijo and F.~R. Cunha, Dynamic numerical simulations of magnetically interacting suspensions in creeping flow, \emph{Powder Technol.} \textbf{279}, 146 (2015).
-\item S.~W. de Leeuw, J.~W. Perram and E.~R. Smith, Simulation of electrostatic systems in periodic boundary conditions, \emph{Proc. R. Soc. Lond. A} \textbf{373}, 27 (1980).
+\begin{itemize}
+\item[] C.~W.~J. Beenakker, Ewald sum of the Rotne--Prager tensor, \emph{J. Chem. Phys.} \textbf{85}, 1581 (1986).
+\item[] J.~F. Brady and L.~J. Durlofsky, The sedimentation rate of disordered suspensions, \emph{Phys. Fluids} \textbf{31}, 717 (1988).
+\item[] J.~F. Richardson and W.~N. Zaki, Sedimentation and fluidisation: Part I, \emph{Trans. Inst. Chem. Eng.} \textbf{32}, 35 (1954).
+\item[] G.~K. Batchelor, Sedimentation in a dilute dispersion of spheres, \emph{J. Fluid Mech.} \textbf{52}, 245 (1972).
+\item[] H.~Hasimoto, On the periodic fundamental solutions of the Stokes equations, \emph{J. Fluid Mech.} \textbf{5}, 317 (1959).
+\item[] A.~O. Ivanov and O.~B. Kuznetsova, Magnetic properties of dense ferrofluids, \emph{Phys. Rev. E} \textbf{64}, 041405 (2001).
+\item[] R.~G. Gontijo and F.~R. Cunha, Dynamic numerical simulations of magnetically interacting suspensions in creeping flow, \emph{Powder Technol.} \textbf{279}, 146 (2015).
+\item[] S.~W. de Leeuw, J.~W. Perram and E.~R. Smith, Simulation of electrostatic systems in periodic boundary conditions, \emph{Proc. R. Soc. Lond. A} \textbf{373}, 27 (1980).
 \end{itemize}
 
 \end{document}

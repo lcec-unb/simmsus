@@ -1,126 +1,23 @@
-# SIMMSUS OpenACC Benchmark
+# Performance on a graphics card
 
-This benchmark case is intended to validate and evaluate the OpenACC implementation of the periodic interaction module in SIMMSUS.
-
-The benchmark uses the same physical configuration adopted in the OpenMP benchmark suite, allowing direct comparisons between CPU and GPU executions while preserving the underlying physics.
-
----
+This case measures the time SIMMSUS takes to simulate a suspension with hydrodynamic interactions on an NVIDIA graphics card: 250 particles, 10 realizations and 500 time steps. The physical problem is the same as in the [OpenMP case](../openmp/), so that the two can be compared; there the simulation has 3000 time steps.
 
 ## Requirements
 
-### Hardware
+- NVIDIA graphics card with CUDA support
+- NVIDIA HPC SDK, which includes the `nvfortran` compiler (version 26.3 was used here)
 
-- NVIDIA GPU with CUDA support
-
-### Software
-
-- NVIDIA HPC SDK (tested with version 26.3)
-- CUDA Driver (tested with version 595.xx)
-- GNU/Linux environment
-
----
-
-## Compilation
-
-From the root directory of SIMMSUS:
+## Running
 
 ```bash
-make openacc
-```
-
-This command compiles SIMMSUS using NVIDIA Fortran (`nvfortran`) and enables OpenACC acceleration.
-
----
-
-## Benchmark Case
-
-The benchmark configuration is defined in:
-
-```text
-simconfig.dat
-```
-
-This file contains the reference simulation setup used to validate:
-
-- Hydrodynamic periodic interactions
-- Magnetic periodic interactions
-- Long-range Ewald summation
-- OpenACC GPU execution
-
----
-
-## Running the Benchmark
-
-Execute:
-
-```bash
+cd src && make clean && make openacc && cd ..
+cp src/simmsus.ex benchmarks_HPC/openacc/
+cd benchmarks_HPC/openacc
 ./run_openacc_benchmark.sh
 ```
 
-The script:
+The script shows the graphics card found, runs the simulation and stores everything in `logs/openacc_benchmark.log`. The last lines give the total time. `./Allclean.sh` removes the files created.
 
-1. Prints GPU information using `nvidia-smi`
-2. Executes the simulation
-3. Collects detailed timing information
-4. Stores the execution log
+## How the work is divided
 
----
-
-## Cleaning the Case
-
-To remove generated files:
-
-```bash
-./Allclean.sh
-```
-
----
-
-## Validation
-
-The OpenACC implementation has been validated against the OpenMP version of SIMMSUS.
-
-The following physical quantities were verified:
-
-- Mean sedimentation velocity
-- Equilibrium magnetization
-- Hydrodynamic interactions
-- Dipolar magnetic interactions
-- Real-space and reciprocal-space Ewald contributions
-
-The OpenACC implementation reproduces the same physical results obtained with the reference OpenMP implementation.
-
----
-
-## OpenACC Strategy
-
-The original OpenMP implementation parallelizes the outer loops associated with particle realizations and particle indices.
-
-For GPU execution, the periodic interaction module was designed to expose a larger amount of parallel work by distributing the Ewald summation loops over:
-
-```text
-(s,j)
-```
-
-where:
-
-- `s` = periodic image index
-- `j` = particle index
-
-This strategy provides significantly higher GPU occupancy and improves overall performance while preserving the original numerical formulation.
-
----
-
-## Reference Hardware
-
-Validation and performance tests were performed on:
-
-- GPU: NVIDIA GeForce RTX 5070
-- CUDA: 13.2
-- NVIDIA HPC SDK: 26.3
-
----
-
-## Notes
-
-This benchmark is intended as a reproducible reference case for future OpenACC development and optimization within SIMMSUS.
+The graphics card needs a very large number of small independent tasks. The sums over the pairs of particles and over the periodic copies of the box are therefore distributed over its cores, while on a processor each core takes care of entire particles.

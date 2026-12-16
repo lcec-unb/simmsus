@@ -17,5 +17,5 @@ nvidia-smi
 
 echo
 echo "========================================"
-echo "Benchmark finalizado"
+echo "Benchmark finished"
 echo "========================================"
