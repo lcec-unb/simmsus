@@ -199,8 +199,8 @@ rij(1)=rij(1)-l*nint(rij(1)/l)
 rij(2)=rij(2)-l*nint(rij(2)/l)
 rij(3)=rij(3)-h*nint(rij(3)/h)
 r=((rij(1)**2.0)+(rij(2)**2.0)+(rij(3)**2.0))**0.5
-if(r.le.2.0) then
-!if(r.le.2.0) then
+if(r.lt.1.0e-6) then
+! coincident particles: undefined direction
 aux1(j,q)=0.0
 aux2(j,q)=0.0
 aux3(j,q)=0.0
@@ -211,6 +211,9 @@ modrij=((rij(1)**2.0)+(rij(2)**2.0)+(rij(3)**2.0))**0.5
 rij(1)=rij(1)/modrij
 rij(2)=rij(2)/modrij
 rij(3)=rij(3)/modrij
+
+! Overlapping pairs: interaction saturated at its contact value
+r=max(r,rsat)
 
 termo2=((Di(j,q,1)*rij(1))+(Di(j,q,2)*rij(2))+(Di(j,q,3)*rij(3)))
 

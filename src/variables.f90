@@ -43,6 +43,10 @@ integer, parameter :: N_TORQUE_SLOTS = 3
 ! Pe* = Pe for the a/Us and 1/gamma_dot time scales and 1 for a^2/D (same
 ! convention as the external torque 3 alpha/(4 Pe*) and the Brownian terms)
 real lambda_force, lambda_torque
+! Distance at which the dipolar pair interaction saturates: for overlapping
+! pairs (r < 2) r is replaced by the contact value 2 in 1/r^4 and 1/r^3,
+! keeping the direction of r. Used by the direct and by the Ewald paths.
+real, parameter :: rsat = 2.0
 real bifmax, aux_real, k_real
 real intervalo
 real dt, percentual, qsi
@@ -68,7 +72,7 @@ real cof7(2,10000), cof8(2,10000)
 ! Real-space coefficients for overlapping pairs (r < 2), tabulated at
 ! r = 2(m-1)/(nov-1), m = 1..nov (see overlap_table in ewald_tables.f90)
 integer, parameter :: nov = 2001
-real cofov(2,nov)
+real cofov(6,nov)
 real Smean, Sstd, ndir(3)
 real :: nH
 

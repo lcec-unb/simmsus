@@ -281,8 +281,9 @@ $3\mu_0m^{2}/(4\pi r^{4})$ becomes $24\lambda/r^{4}$ in units of $k_BT/a$, and
 the torque $8\lambda/r^{3}$ (units of $k_BT$) becomes $6\lambda/r^{3}$ after the
 factor $3/4$ of \S\ref{sec:scales}. The direct path
 (\code{forca\_magnetica}, \code{torque\_magnetico}) sums over the minimum
-images only, $\bF_i^{\mathrm{dip}}=\sum_{j\ne i}\bF_{ij}^{\mathrm{dip}}$. Pairs
-with $r\le2.2$ (forces) or $r\le2$ (torques) are skipped.
+images only, $\bF_i^{\mathrm{dip}}=\sum_{j\ne i}\bF_{ij}^{\mathrm{dip}}$. For
+overlapping pairs $r$ is replaced by $\max(r,2)$ in $r^{-4}$ and $r^{-3}$, see
+\S\ref{sec:overlap}.
 
 \begin{remark}
 A minimum-image sum truncates the dipolar field at a distance of order $L/2$.
@@ -354,7 +355,7 @@ nonzero wave vectors
 The radial functions are tabulated once (\code{tabelagreen}) on $10^{4}$
 points. They are linearly interpolated in $r\in[2,\sqrt3\,L\,5]$ and in
 $|\bk|\in[k_{\min},k_{\max}]$, the range of the actual reciprocal lattice.
-Pairs with $r\le2$ are excluded from the real-space sum. The $\bk=\bm 0$ term
+Pairs with $r\le2$ use the coefficients of \S\ref{sec:overlap}. The $\bk=\bm 0$ term
 is omitted, which for the dipolar sums corresponds to conducting
 (``tin-foil'') boundary conditions at infinity.
 
@@ -413,6 +414,33 @@ reciprocal torque sum is the interaction with the particle's own images. The
 corresponding self-energy correction, $\propto\bd_i$, exerts no torque. The
 sums are independent of $\xi$ to about $10^{-4}$ and agree with an independent
 Python implementation (\code{tests/unit/test\_prefactors.f90}).
+
+\subsection{Overlapping pairs}
+\label{sec:overlap}
+The soft repulsion and the finite time step allow small overlaps, $r<2$. The
+reciprocal sum contains the smooth part
+$\bm{S}(\br)=\bm{P}^{\infty}(\br)-\bm{P}^{(1)}(\br)$ of every pair, where
+$\bm{P}^{\infty}$ is the far-field pair interaction and $\bm{P}^{(1)}$ its
+real-space Ewald part. For an overlapping pair the real-space part is therefore
+\begin{equation}
+  \bm{P}^{\mathrm{ov}}(\br)-\bm{S}(\br),\qquad r<2,
+\end{equation}
+so that the total is $\bm{P}^{\mathrm{ov}}$ plus the periodic images, for any
+$\xi$. The near-field forms are:
+\begin{itemize}
+\item \textbf{Hydrodynamics:} the Rotne--Prager tensor of overlapping spheres,
+$\bM^{\mathrm{ov}}=\big(1-\tfrac{9r}{32}\big)\bI+\tfrac{3r}{32}\hr\hr$. It is
+continuous at $r=2$, tends to the self-mobility for $r\to0$ and keeps the
+mobility matrix positive definite.
+\item \textbf{Dipoles:} Eqs.~\eqref{eq:fdip}--\eqref{eq:tdip} with $r$ replaced
+by the contact value $2$ in $r^{-4}$ and $r^{-3}$, keeping the direction $\hr$.
+This is a modelling choice: the attraction of touching dipoles is neither
+switched off nor allowed to grow inside the overlap, where the Hertz force
+balances it. The direct path uses the same rule.
+\end{itemize}
+The radial coefficients are tabulated on $2001$ points in $r\in[0,2]$
+(\code{overlap\_table}), in double precision because $\bm{P}^{\infty}$ and
+$\bm{P}^{(1)}$ diverge as $r\to0$ and cancel.
 
 \subsection{Lees--Edwards offset}
 \label{sec:LE}
@@ -621,18 +649,17 @@ $\phi$ & before & corrected & Batchelor $1-6.55\phi$ \\
 Batchelor's result is a dilute, infinite-system limit and includes near-field
 lubrication, so it is given for orientation only.
 
-\item \textbf{Overlapping pairs in the Ewald sums (verified).} Pairs with
-$r\le2$ are skipped in the real-space sums but kept in the reciprocal ones.
-The interaction is therefore discontinuous at contact, and what remains
-depends on the numerical parameter $\xi$. For $L=12$ the longitudinal pair
-mobility falls from $0.400$ at $r=2.01$ to $0.227$ at $r=1.99$ ($0.151$ to
-$0.293$ for $\xi/\xi_0$ from $0.8$ to $1.2$). The dipolar force and torque
-fall practically to zero. Overlaps are frequent: $0.2$--$0.7$ overlapping
-neighbours per particle in runs with $\phi=0.10$--$0.15$. The consistent
-hydrodynamic form is the Rotne--Prager tensor for $r<2$,
-$(1-\tfrac{9r}{32})\bI+\tfrac{3r}{32}\hr\hr$, which is continuous at $r=2$ and
-keeps $\bM$ positive definite. The direct dipolar routines also switch the
-interaction off, at $r\le2.2$ (force) and $r\le2$ (torque).
+\item \textbf{Overlapping pairs (corrected, \code{ablation-B8} and
+\code{ablation-B9}).} Up to \code{ablation-B7}, pairs with $r\le2$ were skipped
+in the real-space sums but kept in the reciprocal ones. The interaction was
+discontinuous at contact and what remained depended on $\xi$: for $L=12$ the
+longitudinal pair mobility fell from $0.400$ to $0.227$, and the dipolar force
+and torque fell practically to zero. The direct dipolar routines switched the
+interaction off at $r\le2.2$ (force) and $r\le2$ (torque). Overlaps are
+frequent ($0.2$--$0.7$ overlapping neighbours per particle in runs with
+$\phi=0.10$--$0.15$), so this matters. The present treatment is described in
+\S\ref{sec:overlap} and checked by \code{test\_hydro\_ewald} and
+\code{test\_dipolar\_contact} against converged sums.
 
 \item \textbf{Elongated boxes (verified).} The reciprocal lattice has
 $n_\alpha=-1,0,1$ in every direction, which is enough only for a cubic box.

@@ -180,6 +180,15 @@ end subroutine tabelagreen
 !   cofov(1,:): coefficient of I                  !
 !   cofov(2,:): coefficient of rr (unit vectors)  !
 !                                                 !
+! Dipoles: near is the point-dipole interaction   !
+! with r replaced by the contact value rsat = 2   !
+! (see variables.f90), with unit vectors e = r/r: !
+!   cofov(3,:), cofov(4,:): torque                !
+!     di x [c4 (dj.e) e - c3 dj]                  !
+!   cofov(5,:), cofov(6,:): force                 !
+!     c5 [(di.dj) e + (di.e) dj + (dj.e) di]      !
+!     - c6 (di.e)(dj.e) e                         !
+!                                                 !
 ! Double precision: far and real diverge as       !
 ! 1/r^3 and cancel for small r. Below r0 the      !
 ! smooth part is replaced by its value at r = 0.  !
@@ -189,7 +198,7 @@ subroutine overlap_table
   implicit none
   integer :: m
   real(8), parameter :: r0 = 0.02d0
-  real(8) :: r, s, g, e, sqpi, smooth1, smooth2
+  real(8) :: r, s, g, e, x2, sqpi, smooth1, smooth2, smooth3, smooth4, smooth5, smooth6
 
   cofov = 0.0
   s    = dble(qsi)
@@ -213,6 +222,26 @@ subroutine overlap_table
       end if
       cofov(1,m) = real(1.0d0 - 9.0d0*r/32.0d0 - smooth1)
       cofov(2,m) = real(3.0d0*r/32.0d0 - smooth2)
+    end if
+
+    if (tmagper .or. fmagper) then
+      if (r > r0) then
+        x2 = (s*r)**2
+        g  = 2.0d0*s*r*g
+        smooth3 = (e - g)/r**3
+        smooth4 = (3.0d0*e - g*(3.0d0 + 2.0d0*x2))/r**3
+        smooth5 = smooth4/r
+        smooth6 = (15.0d0*e - g*(15.0d0 + 10.0d0*x2 + 4.0d0*x2**2))/r**4
+      else
+        smooth3 = 4.0d0*s**3/(3.0d0*sqpi)
+        smooth4 = 0.0d0
+        smooth5 = 0.0d0
+        smooth6 = 0.0d0
+      end if
+      cofov(3,m) = real( 1.0d0/rsat**3 - smooth3)
+      cofov(4,m) = real( 3.0d0/rsat**3 - smooth4)
+      cofov(5,m) = real( 3.0d0/rsat**4 - smooth5)
+      cofov(6,m) = real(15.0d0/rsat**4 - smooth6)
     end if
   end do
 

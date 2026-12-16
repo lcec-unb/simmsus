@@ -11,6 +11,7 @@
 #   B6  + portable random number generator (other sequences, same physics)
 #   B7  + reciprocal sum of the hydrodynamic interactions, cos(k.r)
 #   B8  + Rotne-Prager mobility of overlapping pairs (HI)
+#   B9  + dipolar force and torque saturated at contact for overlapping pairs
 #
 # Each git tag ablation-B* is checked out in a temporary worktree and
 # compiled with the requested makefile profile.
@@ -23,7 +24,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(git -C "$HERE" rev-parse --show-toplevel)"
 PROFILE="${1:-openacc}"
-STAGES=(B0 B1 B2 B3 B4 B5 B6 B7 B8)
+STAGES=(B0 B1 B2 B3 B4 B5 B6 B7 B8 B9)
 
 mkdir -p "${HERE}/bin"
 

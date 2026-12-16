@@ -163,6 +163,8 @@ subroutine periodic_real_space_qi(k, q, i, cutoff, rcut_h2, rcut_m2, rcut_max, d
 
 ! contribution of an overlapping pair               !
  real :: dux, duy, duz
+ real :: dfx, dfy, dfz
+ real :: dtx, dty, dtz
 
 ! robust numerical values                           !
  eps = max(1.0e-12, tiny(1.0))
@@ -232,10 +234,17 @@ end if ! End of the conditional (modrij .ge. eps)
 
 ! Overlapping pair (r <= 2a)                        !
 if (r2 <= 4.0) then
- call periodic_overlap_contrib(q, j, modrij, rn, dux, duy, duz)
+ call periodic_overlap_contrib(q, i, j, modrij, rn, dux, duy, duz, &
+                               dtx, dty, dtz, dfx, dfy, dfz)
  ux_real_local = ux_real_local + dux
  uy_real_local = uy_real_local + duy
  uz_real_local = uz_real_local + duz
+ fx_real_local = fx_real_local + dfx
+ fy_real_local = fy_real_local + dfy
+ fz_real_local = fz_real_local + dfz
+ tx_real_local = tx_real_local + dtx
+ ty_real_local = ty_real_local + dty
+ tz_real_local = tz_real_local + dtz
  cycle
 end if
 
@@ -428,12 +437,15 @@ end subroutine periodic_hydrodynamic_real_contrib
 ! (ewald_tables.f90). rn is the unit vector.         !
 !***************************************************!
 
-subroutine periodic_overlap_contrib(q, j, modrij, rn, dux, duy, duz)
+subroutine periodic_overlap_contrib(q, i, j, modrij, rn, dux, duy, duz, &
+                                    dtx, dty, dtz, dfx, dfy, dfz)
  implicit none
  !$acc routine seq
- integer, intent(in) :: q, j
+ integer, intent(in) :: q, i, j
  real, intent(in) :: modrij, rn(3)
  real, intent(out) :: dux, duy, duz
+ real, intent(out) :: dtx, dty, dtz
+ real, intent(out) :: dfx, dfy, dfz
 
  integer :: m
  real :: t, c1, c2
@@ -441,6 +453,12 @@ subroutine periodic_overlap_contrib(q, j, modrij, rn, dux, duy, duz)
  dux = 0.0
  duy = 0.0
  duz = 0.0
+ dtx = 0.0
+ dty = 0.0
+ dtz = 0.0
+ dfx = 0.0
+ dfy = 0.0
+ dfz = 0.0
 
  t = 0.5*modrij*(nov - 1)
  m = min(int(t) + 1, nov - 1)
@@ -451,6 +469,18 @@ if (ligaih) then ! Beginning of the conditional (ligaih)
  c2 = cofov(2,m) + t*(cofov(2,m+1) - cofov(2,m))
  call periodic_real_hydrodynamic_accumulation(q, j, rn, c1, c2, dux, duy, duz)
 end if ! End of the conditional (ligaih)
+
+if (tmagper) then ! Beginning of the conditional (tmagper)
+ c1 = cofov(3,m) + t*(cofov(3,m+1) - cofov(3,m))
+ c2 = cofov(4,m) + t*(cofov(4,m+1) - cofov(4,m))
+ call periodic_real_torque_accumulation(q, i, j, rn(1), rn(2), rn(3), c1, c2, dtx, dty, dtz)
+end if ! End of the conditional (tmagper)
+
+if (fmagper) then ! Beginning of the conditional (fmagper)
+ c1 = cofov(5,m) + t*(cofov(5,m+1) - cofov(5,m))
+ c2 = cofov(6,m) + t*(cofov(6,m+1) - cofov(6,m))
+ call periodic_real_force_accumulation(q, i, j, rn(1), rn(2), rn(3), c1, c2, dfx, dfy, dfz)
+end if ! End of the conditional (fmagper)
 
 end subroutine periodic_overlap_contrib
 
@@ -948,7 +978,8 @@ end if ! End of the conditional (modrij .ge. eps)
 
 ! Overlapping pair (r <= 2a)                        !
 if (r2 <= 4.0) then
- call periodic_overlap_contrib(q, j, modrij, rn, dux, duy, duz)
+ call periodic_overlap_contrib(q, i, j, modrij, rn, dux, duy, duz, &
+                               dtx, dty, dtz, dfx, dfy, dfz)
 else
  d = 1 + int(9999.0*(modrij-2.0)/((3.0**0.5)*l*(nb**(1.0/3.0))))
  if (d < dmin) d = dmin

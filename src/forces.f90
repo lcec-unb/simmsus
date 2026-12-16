@@ -155,8 +155,8 @@ subroutine forca_magnetica
           rij(3) = rij(3) - h*nint(rij(3)/h)
           r = sqrt( rij(1)**2.0 + rij(2)**2.0 + rij(3)**2.0 )
 
-          ! desliga interação magnética quando próximas
-          if (r .le. 2.2) then
+          ! partículas coincidentes: direção indefinida
+          if (r .lt. 1.0e-6) then
             aux1(j,q) = 0.0
             aux2(j,q) = 0.0
             aux3(j,q) = 0.0
@@ -166,6 +166,9 @@ subroutine forca_magnetica
             rij(1) = rij(1)/modrij
             rij(2) = rij(2)/modrij
             rij(3) = rij(3)/modrij
+
+            ! pares sobrepostos: interação saturada no valor de contato
+            r = max(r, rsat)
 
             termo1 = (Di(j,i,1)*Di(j,q,1) + Di(j,i,2)*Di(j,q,2) + Di(j,i,3)*Di(j,q,3)) * rij(1)
             termo2 = (Di(j,i,1)*rij(1) + Di(j,i,2)*rij(2) + Di(j,i,3)*rij(3)) * Di(j,q,1)
