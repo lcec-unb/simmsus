@@ -18,12 +18,13 @@ Esta campanha mede o efeito de cada correção física sobre propriedades média
 | B11 | `ablation-B11` | + Lees–Edwards: deformação acumulada, redes inclinadas e salto nas faces em z |
 | B12 | `ablation-B12` | + forças dipolares de Ewald calculadas antes da soma de forças |
 | B13 | `ablation-B13` | + rotação exata dos dipolos |
+| B14 | `ablation-B14` | + sem relaxação rotacional quando não há inércia de partícula |
 
 ## Como rodar (máquina com GPU)
 
 ```bash
 cd tests/ablation
-./build_binaries.sh openacc      # compila bin/B0.ex ... bin/B13.ex a partir das tags
+./build_binaries.sh openacc      # compila bin/B0.ex ... bin/B14.ex a partir das tags
 ./run_ablation.sh                # roda em segundo plano, um caso após o outro
 tail -f runs/ablation.log        # acompanhar
 python3 analyze_ablation.py runs # relatório e gráficos (pode rodar a qualquer momento)

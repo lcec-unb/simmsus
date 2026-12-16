@@ -4,7 +4,7 @@ SIMMSUS - analysis of the ablation campaign (run_ablation.sh).
 
 Usage:  analyze_ablation.py <runs_dir>
 
-For every case and executable (B0 ... B13), over the last 30% of the run:
+For every case and executable (B0 ... B14), over the last 30% of the run:
   Mz        mean magnetization along the field, averaged in time for each
             realization; mean and standard error (SE) among realizations
   S         nematic order parameter (nematic_order.plt)
@@ -25,7 +25,7 @@ import re
 import subprocess
 import sys
 
-STAGES = ['B0', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9', 'B10', 'B11', 'B12', 'B13']
+STAGES = ['B0', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9', 'B10', 'B11', 'B12', 'B13', 'B14']
 FIX = {'B1': 'contorno periódico', 'B2': 'repulsão/contato',
        'B3': 'imagem mínima dipolar', 'B4': 'gerador aleatório',
        'B5': 'pré-fatores de lambda + Ewald recíproco',
@@ -36,7 +36,8 @@ FIX = {'B1': 'contorno periódico', 'B2': 'repulsão/contato',
        'B10': 'cisalhamento sem acumulo',
        'B11': 'Lees-Edwards completo',
        'B12': 'forcas de Ewald sem atraso',
-       'B13': 'rotacao exata do dipolo'}
+       'B13': 'rotacao exata do dipolo',
+       'B14': 'sem relaxacao rotacional'}
 WINDOW = 0.30
 NUM = re.compile(r'[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?')
 

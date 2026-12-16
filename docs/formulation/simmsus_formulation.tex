@@ -181,8 +181,8 @@ advect the particles.
 \subsection{Rotational motion and dipole kinematics}
 
 Rotation is solved only when \code{SOLVE TORQUE EQUATION} is true. The angular
-velocity obeys a relaxation equation with the fixed rotational Stokes number
-$\mathrm{St}_r=0.1$,
+velocity obeys a relaxation equation with the rotational Stokes number
+$\mathrm{St}_r$,
 \begin{equation}
   \mathrm{St}_r\,\frac{d\bom_i}{dt} = -\bom_i + \bT_i + \tfrac12\nabla\times\bu^{\infty},
   \qquad
@@ -192,6 +192,9 @@ $\mathrm{St}_r=0.1$,
 where the Brownian slot enters only when Brownian motion is on and
 $\tfrac12\nabla\times\bu^{\infty}=-\tfrac12\dot\gamma\,\hat{\bm{x}}$ with
 imposed shear (a torque-free sphere rotates with half of the vorticity).
+Without \code{PARTICLE INERTIA}, $\mathrm{St}_r=0$ and
+$\bom_i=\bT_i+\tfrac12\nabla\times\bu^{\infty}$; with it, $\mathrm{St}_r=0.1$ is
+fixed in the code.
 Rotational hydrodynamic interactions are not included: each particle rotates
 with its free-particle rotational mobility. The dipole is carried by the
 particle,
@@ -707,18 +710,17 @@ $\bm{B}\cdot\bm{\Psi}$ with $\bm B\bm B^{T}=\bM$, for example by Cholesky or a
 Chebyshev/Lanczos factorization. For the RPY tensor $\nabla\cdot\bM=0$, so no
 drift correction is needed.
 
-\item \textbf{Rotational relaxation always active.} Equation~\eqref{eq:rot} is
-integrated with $\mathrm{St}_r=0.1$, independently of \code{PARTICLE INERTIA}.
-For $\Delta t=0.01$, the angular velocity therefore lags the torque by
-$\mathrm{St}_r=10\Delta t$. Rotational Brownian noise is filtered at short
-times, while the long-time rotational diffusivity is preserved. The lag matters
-when the dipoles turn fast: for free Brownian dipoles in a weak field and shear,
-linear response gives $M_z=M_0/(1+x^2)$ and $M_y=xM_0/(1+x^2)$, with
-$x=\dot\gamma\,\mathrm{Pe}/3$. With $\mathrm{St}_r=0.1$, $\mathrm{Pe}=1$ and
-$\alpha=0.5$, $M_z$ is $8\%$ low for $\dot\gamma=3$ and $34\%$ low for
-$\dot\gamma=6$. With $\mathrm{St}_r=0$ (and an exact rotation of the dipoles,
-next item) both components agree with the theory within $3\%$, except $M_z$ at
-$\dot\gamma=6$ ($6\%$); all the differences are below three standard errors.
+\item \textbf{Rotational relaxation always active (corrected,
+\code{ablation-B14}).} Up to \code{ablation-B13} Eq.~\eqref{eq:rot} was
+integrated with $\mathrm{St}_r=0.1$ even without \code{PARTICLE INERTIA}, so that
+the angular velocity lagged the torque. The lag does not change the equilibrium
+of free dipoles, but it matters when they turn fast. For $\alpha=2$,
+$\dot\gamma=3$ and $\mathrm{Pe}=1$, $(M_y,M_z)$ was $(0.297,\,0.319)$, against
+$(0.2777,\,0.3433)$ from the Fokker--Planck equation of the orientations; with
+$\mathrm{St}_r=0$ it is $(0.279,\,0.342)\pm0.002$
+(\code{test\_dipoles\_in\_shear}). With \code{PARTICLE INERTIA} the value $0.1$
+remains and is not tied to the translational Stokes number (for a homogeneous
+sphere, $\mathrm{St}_r=0.3\,\mathrm{St}$).
 
 \item \textbf{Dipoles updated in place (corrected, \code{ablation-B13}).} Up
 to \code{ablation-B12} the three components of $\bd+\Delta t\,\bom\times\bd$

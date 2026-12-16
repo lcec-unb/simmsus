@@ -60,7 +60,8 @@ real l, h, phi, Pe, Per, ragreg
 real alpha2, alpha
 real freq, shearratei
 real tempo
-! Str = rotational Stokes number (fixed in main); freqcampo/freqbeat = field
+! Str = rotational Stokes number (set in main: 0.1 with particle inertia, 0
+! without it); freqcampo/freqbeat = field
 ! frequencies
 real Str, freqcampo, freqbeat
 real n3, shearrate, St

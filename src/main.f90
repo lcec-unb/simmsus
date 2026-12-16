@@ -28,7 +28,13 @@ subroutine main
   real    :: omega_inf                 ! half of the vorticity of the undisturbed flow (x)
   ! Pre-calibrated numerical variables
   nb        = 125         ! number of phiscal cells for periodic interactions
-  Str       = 1.0E-01     ! rotational Stokes number
+  ! rotational Stokes number: without particle inertia the angular velocity
+  ! follows the torque and the flow without delay (Str = 0, see resomega)
+  if (inertia) then
+    Str     = 1.0E-01
+  else
+    Str     = 0.0
+  end if
   shearratei = shearrate  ! shear-rate
   Per       = (4.0/3.0)*Pe ! rotational Peclet number
 
