@@ -9,6 +9,10 @@
 ! 3. With the selected dt, two particles pressed  !
 !    by the expected force reach the equilibrium  !
 !    overlap without oscillations.                !
+! 4. The constant of the Hertz contact keeps the  !
+!    expected overlap at 0.1, is never below 100  !
+!    and does not exceed what the time step given !
+!    by the user resolves.                        !
 !*************************************************!
 program test_time_step
   use variables
@@ -78,17 +82,47 @@ program test_time_step
     call reset
     alpha2 = lambdas(i)
     dt = 0.0
+    call set_contact_stiffness
     call set_time_step
-    force = 100.0*contact_overlap()**1.5
+    force = hertz_constant*contact_overlap()**1.5
     eps = 0.0
     do k = 1, 200
       eps_old = eps
-      eps = eps + 2.0*dt*(force - 100.0*eps**1.5)
+      eps = eps + 2.0*dt*(force - hertz_constant*eps**1.5)
       if (eps < eps_old - 1.0e-5) ok = .false.
     end do
     write(*,'(3X,A,F5.1,A,ES9.2,A,2F8.4)') 'lambda =', lambdas(i), '  dt =', dt, '  overlap, expected =', eps, contact_overlap()
     call check('overlap without oscillations', abs(eps - contact_overlap()) < 1.0e-3)
   end do
+
+  ! 4. Constant of the Hertz contact
+  do i = 1, 4
+    call reset
+    alpha2 = lambdas(i)
+    dt = 0.0
+    call set_contact_stiffness
+    call check('expected overlap of 0.1 (dipoles)', abs(contact_overlap() - 0.1) < 1.0e-4)
+  end do
+  call reset
+  shear = .true.; shearrate = 1.0; Pe = 0.1; dt = 0.0
+  call set_contact_stiffness
+  call check('expected overlap of 0.1 (shear)', abs(contact_overlap() - 0.1) < 1.0e-4)
+
+  call reset
+  magpart = .false.; torque = .false.; externo = .false.; browniano = .false.
+  gravidade = .true.; dt = 0.0
+  call set_contact_stiffness
+  call check('weak forces: smallest constant', hertz_constant == 100.0 .and. contact_overlap() < 0.1)
+
+  call reset
+  dt = 0.01
+  call set_contact_stiffness
+  call check('large time step: smallest constant', hertz_constant == 100.0)
+  dt = 1.0e-3
+  call set_contact_stiffness
+  call time_step_limits(lim)
+  call check('constant limited by the time step', hertz_constant > 100.0 .and. &
+             contact_overlap() > 0.1 .and. abs(lim(1) - dt) < 1.0e-6)
 
   if (ok) then
     write(*,*) 'test_time_step: PASS'
@@ -101,6 +135,7 @@ contains
 
   ! Brownian suspension with dipoles in a steady field
   subroutine reset
+    hertz_constant = 100.0
     N = 64; Pe = 1.0; St = 0.0; alpha2 = 1.0; alpha = 1.0
     torque = .true.; magpart = .true.; externo = .true.; browniano = .true.
     gravidade = .false.; ligaih = .false.; inertia = .false.

@@ -68,7 +68,8 @@ subroutine repulsion
   !  - exponential repulsion for rc <= r <= rc + 0.2:
   !      F = 10 exp(-(r - rc)/0.01)          -> FORCAS(F_REPULSION,...)
   !  - Hertz contact for overlapping particles (eps = rc - r > 0):
-  !      F = 100 eps^(3/2)                   -> FORCAS(F_CONTACT,...)
+  !      F = hertz_constant eps^(3/2)        -> FORCAS(F_CONTACT,...)
+  !    (hertz_constant from set_contact_stiffness, time_step.f90)
   ! The contributions of all neighbors are added and distances use the
   ! minimum image convention.
 
@@ -103,7 +104,7 @@ subroutine repulsion
           end if
         else
           ! contact (Hertz) for overlapped particles
-          fmag = 100.0*(-gap)**1.5
+          fmag = hertz_constant*(-gap)**1.5
           scont(1) = scont(1) + fmag*dx/r
           scont(2) = scont(2) + fmag*dy/r
           scont(3) = scont(3) + fmag*dz/r

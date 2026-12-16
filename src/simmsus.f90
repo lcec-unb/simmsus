@@ -41,6 +41,9 @@ print *,''
 ! Informing to the user the main timescale based on the input data
 call print_time_scale(ligaih, browniano, shear, gravidade, inertia)
 
+! Constant of the Hertz contact, from the forces that press the particles
+call set_contact_stiffness
+
 ! Automatic time step (NUMERICAL TIME-STEP = 0) or check of the one given
 call set_time_step
 

@@ -3,8 +3,9 @@
 !                                                 !
 ! Model (repulsion): F = 10 exp(-(r-rc)/0.01) r^  !
 !   for rc <= r <= rc + 0.2                       !
-! Model (contact):   F = 100 eps^(3/2) r^         !
-!   for eps = rc - r > 0                          !
+! Model (contact):   F = kn eps^(3/2) r^          !
+!   for eps = rc - r > 0, kn = hertz_constant     !
+!   (100 by default)                              !
 ! with rc = (D_i + D_q)/2 and r^ = (X_i - X_q)/r. !
 ! Forces of every neighbor must add up, obey      !
 ! Newton's third law and use the minimum image.   !
@@ -39,6 +40,11 @@ program test_contact
   ! 4) Overlap through the periodic face x = 0 / x = l (eps = 0.05)
   call place((/ 0.95, 10.0, 10.0 /), (/ 19.0, 10.0, 10.0 /), (/ 10.0, 3.0, 3.0 /))
   call check('contact through the face', total(1), (/ 100.0*0.05**1.5, 0.0, 0.0 /))
+
+  ! 5) Stiffer contact (eps = 0.1)
+  hertz_constant = 1000.0
+  call place((/ 10.0, 10.0, 10.0 /), (/ 11.9, 10.0, 10.0 /), (/ 3.0, 3.0, 3.0 /))
+  call check('contact, hertz_constant = 1000', total(1), (/ -1000.0*0.1**1.5, 0.0, 0.0 /))
 
   if (ok_all) then
     write(*,*) 'test_contact: PASS'

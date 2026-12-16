@@ -2,8 +2,9 @@
 !                      SIMMSUS                    !
 ! MODULE: time_step_module                        !
 !*************************************************!
-! Automatic time step, chosen from the physical   !
-! parameters of the simulation                    !
+! Stiffness of the contact and automatic time step!
+! chosen from the physical parameters of the      !
+! simulation                                      !
 !*************************************************!
 
 module time_step_module
@@ -11,7 +12,7 @@ use variables
 implicit none
 
 private
-public :: set_time_step, time_step_limits, contact_overlap
+public :: set_contact_stiffness, set_time_step, time_step_limits, contact_overlap
 public :: N_LIMITS, limit_name
 
 ! Limits of the time step. A new mechanism enters as a new limit.
@@ -31,10 +32,61 @@ character(len=36), parameter :: limit_name(N_LIMITS) = (/ &
 ! Accuracy: largest fraction of each time scale covered by one step
 real, parameter :: accuracy(N_LIMITS) = (/ 0.30, 0.05, 0.02, 0.03, 0.10 /)
 
-! Constant of the Hertz contact force, F = kn*eps**1.5 (repulsion, forces.f90)
-real, parameter :: kn = 100.0
+! Expected overlap between particles in contact, in radius units
+real, parameter :: target_overlap = 0.1
+! Smallest constant of the Hertz contact
+real, parameter :: kn_min = 100.0
 
 contains
+
+!*************************************************!
+!                      SIMMSUS                    !
+! SUBROUTINE: set_contact_stiffness               !
+!*************************************************!
+! Constant of the Hertz contact force,            !
+! F = hertz_constant*eps**1.5 (repulsion,         !
+! forces.f90), for which the forces that press the!
+! particles (contact_overlap) produce an overlap  !
+! of target_overlap, and never below kn_min.      !
+!                                                 !
+! If the user gives the time step, the constant is!
+! limited to the largest one that this time step  !
+! resolves: a contact stiffer than that would     !
+! throw the particles apart.                      !
+!                                                 !
+! Must be called before set_time_step.            !
+!*************************************************!
+
+subroutine set_contact_stiffness
+  implicit none
+  real    :: kn_low, kn_high
+  integer :: i
+
+  hertz_constant = kn_min
+  if (N < 2 .or. .not. stiffer()) return
+
+  ! Bisection (in log scale)
+  kn_low  = kn_min
+  kn_high = 1.0e10
+  do i = 1, 60
+    hertz_constant = sqrt(kn_low)*sqrt(kn_high)
+    if (stiffer()) then
+      kn_low = hertz_constant
+    else
+      kn_high = hertz_constant
+    end if
+  end do
+
+contains
+
+  ! The contact should (and can) be stiffer than hertz_constant
+  logical function stiffer()
+    real :: eps
+    eps = contact_overlap()
+    stiffer = eps > target_overlap
+    if (dt > 0.0) stiffer = stiffer .and. contact_rate()*dt < accuracy(L_CONTACT)
+  end function stiffer
+end subroutine set_contact_stiffness
 
 !*************************************************!
 !                      SIMMSUS                    !
@@ -71,9 +123,10 @@ subroutine set_time_step
   end if
 
   eps = contact_overlap()
+  if (N > 1) write(*,'(1X,A,ES9.2,A,F5.2,A)') 'Contact: Hertz constant =', hertz_constant, &
+    ', expected overlap =', eps, ' particle radii'
   if (eps > 0.5) then
-    write(*,'(1X,A,F5.2,A)') 'WARNING: soft contact, expected overlap of', eps, ' particle radii.'
-    write(*,'(1X,A)')        '         The forces are too strong for the Hertz constant of the code.'
+    write(*,'(1X,A)') 'WARNING: soft contact. The time step given is too large for a stiffer one.'
   end if
   write(*,*) ''
 end subroutine set_time_step
@@ -88,7 +141,8 @@ end subroutine set_time_step
 ! Pe with sedimentation or shear, 1 otherwise).   !
 !                                                 !
 ! Contact: an overlap eps decays with the rate    !
-!   2 dF/deps = 3 kn sqrt(eps)                    !
+!   2 dF/deps = 3 kn sqrt(eps), kn the Hertz      !
+! constant                                        !
 ! (two particles), with eps of contact_overlap.   !
 !                                                 !
 ! Dipoles: sum of the rates of the field (3 alpha/!
@@ -105,7 +159,7 @@ subroutine time_step_limits(limits)
   pestar = reference_peclet()
   rate   = 0.0
 
-  if (N > 1) rate(L_CONTACT) = 3.0*kn*sqrt(contact_overlap())
+  if (N > 1) rate(L_CONTACT) = contact_rate()
 
   if (torque .and. magpart) then
     rate(L_ROTATION) = 3.0*alpha2/pestar
@@ -154,11 +208,18 @@ function contact_overlap() result(eps)
   if (magpart)   force = force + 3.0*alpha2/pestar
   if (gravidade) force = force + 1.0
   if (browniano) then
-    eps_kT = (2.5/(kn*pestar))**0.4
-    force  = force + kn*eps_kT**1.5
+    eps_kT = (2.5/(hertz_constant*pestar))**0.4
+    force  = force + hertz_constant*eps_kT**1.5
   end if
-  eps = (force/kn)**(2.0/3.0)
+  eps = (force/hertz_constant)**(2.0/3.0)
 end function contact_overlap
+
+! Relaxation rate of the overlap of two particles, 2 dF/deps
+function contact_rate() result(rate)
+  implicit none
+  real :: rate
+  rate = 3.0*hertz_constant*sqrt(contact_overlap())
+end function contact_rate
 
 function reference_peclet() result(pestar)
   implicit none

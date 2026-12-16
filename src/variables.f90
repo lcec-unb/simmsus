@@ -58,6 +58,9 @@ real l, h, phi, Pe, Per, ragreg
 !          simconfig.dat ("LAMBDA")
 ! alpha  = field strength parameter (Langevin parameter, "ALPHA")
 real alpha2, alpha
+! Constant of the Hertz contact force, F = hertz_constant*eps**1.5, set by
+! set_contact_stiffness (time_step.f90)
+real :: hertz_constant = 100.0
 real freq, shearratei
 real tempo
 ! Str = rotational Stokes number (set in main: 0.1 with particle inertia, 0
