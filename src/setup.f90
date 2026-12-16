@@ -337,14 +337,11 @@ subroutine initial_condition
   implicit none
   
   ! local variables
-  integer :: auxiliar1, loop, loop2
-  integer :: inteiro, inteiro2
   real    :: xcentro, ycentro, zcentro, xmin, xmax, ymin, ymax, zmin, zmax
   integer :: i, j, k
-  integer :: a, b, c
   integer, parameter :: MAX_KICKS = 200
   integer :: tries
-  real    :: r, reale, reale2
+  real    :: r
   real    :: nr1, nr2, nr3, modrand, scalefac
   real    :: eps
 
@@ -439,32 +436,7 @@ subroutine initial_condition
     else
 
       if (ordenado) then
-        !$OMP PARALLEL DO private(loop, loop2, reale, reale2, inteiro, inteiro2, auxiliar1, a, b, c)
-        do j = 1, rea
-          loop  = 0
-          loop2 = 0
-          do i = 1, N
-            reale    = (i-1.0)/(N**(1.0/3.0))
-            inteiro  = (i-1)/(N**(1.0/3.0))
-            reale2   = (loop+1.0)/(N**(1.0/3.0))
-            inteiro2 = (loop+1)/(N**(1.0/3.0))
-
-            if (reale  .ne. 0.0 .and. reale  .eq. inteiro ) loop  = loop  + 1
-            if (reale2 .ne. 1.0 .and. reale2 .eq. inteiro2) loop2 = loop2 + 1
-
-            auxiliar1 = i/(N**(2.0/3.0))
-
-            a = i - loop*(N**(1.0/3.0))
-            b = 1 + loop - auxiliar1*(N**(1.0/3.0))
-            c = i/(N**(2.0/3.0))
-
-            X(j,i,1) = l/(2.0*(N**(1.0/3.0))) + a*(l - (l/(N**(1.0/3.0))))/((N**(1.0/3.0))-1.0)
-            X(j,i,2) = l/(2.0*(N**(1.0/3.0))) + b*(l - (l/(N**(1.0/3.0))))/((N**(1.0/3.0))-1.0)
-            X(j,i,3) = h/(2.0*(N**(1.0/3.0))) + c*(h - (h/(N**(1.0/3.0))))/((N**(1.0/3.0))-1.0)
-          end do
-        end do
-        !$OMP END PARALLEL DO
-
+        call ordered_arrangement
       else
         call randomica(0.0, 1.0, nr, (3*N*rea), 1)
 
@@ -540,5 +512,35 @@ subroutine initial_condition
   end if
 
 end subroutine initial_condition
+
+!*************************************************!
+!                      SIMMSUS                    !
+! SUBROUTINE: ordered_arrangement                 !
+!*************************************************!
+! Simple cubic arrangement (stretched in z if the !
+! box is elongated) of n1 x n1 x n1 sites. If N is!
+! not a perfect cube, the smallest arrangement    !
+! that holds N particles is used and the last     !
+! sites stay empty.                               !
+!*************************************************!
+
+subroutine ordered_arrangement
+  implicit none
+  integer :: i, j, n1, site(3)
+
+  n1 = nint(real(N)**(1.0/3.0))
+  if (n1**3 < N) n1 = n1 + 1
+  if (n1**3 /= N) write(*,'(1X,A,I0,A,I0,A)') 'WARNING: ordered arrangement with ', n1**3, &
+    ' sites for ', N, ' particles (use a perfect cube)'
+
+  do j = 1, rea
+    do i = 1, N
+      site = (/ mod(i-1, n1), mod((i-1)/n1, n1), (i-1)/n1**2 /)
+      X(j,i,1) = (site(1) + 0.5)*l/n1
+      X(j,i,2) = (site(2) + 0.5)*l/n1
+      X(j,i,3) = (site(3) + 0.5)*h/n1
+    end do
+  end do
+end subroutine ordered_arrangement
 
 end module setup_module
