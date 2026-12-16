@@ -1,0 +1,7 @@
+# Random hard-sphere arrangements, phi = 0.10
+# N   U/Us (periodic box)   standard_error   U/Us (unbounded suspension)
+27 0.484883 0.002003 0.608960
+64 0.512851 0.001668 0.605909
+125 0.533777 0.002102 0.608223
+343 0.553448 0.001514 0.606624
+1000 0.567601 0.002658 0.604824

@@ -1,13 +1,11 @@
 src/build/
 src/*.ex
-validation/**/.gp_*.dat
-validation/**/.gp_*.txt
 tests/ablation/bin/
 tests/ablation/runs/
 tests/ablation/runs_quick/
 __pycache__/
 campaigns/**/sweep_lambda_*/
-validation/**/phi_*/
+validation/**/cases/
 docs/**/*.aux
 docs/**/*.log
 docs/**/*.out
