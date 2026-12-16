@@ -65,6 +65,10 @@ real cof1(2,10000), cof2(2,10000)
 real cof3(2,10000), cof4(2,10000)
 real cof5(2,10000), cof6(2,10000)
 real cof7(2,10000), cof8(2,10000)
+! Real-space coefficients for overlapping pairs (r < 2), tabulated at
+! r = 2(m-1)/(nov-1), m = 1..nov (see overlap_table in ewald_tables.f90)
+integer, parameter :: nov = 2001
+real cofov(2,nov)
 real Smean, Sstd, ndir(3)
 real :: nH
 
@@ -112,7 +116,7 @@ logical duffing,bifurcation, bifshear, ovito,magpart
 
 !$acc declare create(ligaih, pi, qsi, nb, N, nbr)
 !$acc declare create(ilf, shear, l, h, shearrate, dt)
-!$acc declare create(X, cof1, cof2, cof4, cof5, cof6)
+!$acc declare create(X, cof1, cof2, cof4, cof5, cof6, cofov)
 !$acc declare create(U, Ft, Di)
 !$acc declare create(fmagper, forcas)
 !$acc declare create(tmagper, torques)

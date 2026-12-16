@@ -153,7 +153,70 @@ subroutine tabelagreen(a,e,f,g,y)
 
   end do
 
+  call overlap_table
+
 end subroutine tabelagreen
+
+!*************************************************!
+!                      SIMMSUS                    !
+! SUBROUTINE: overlap_table                       !
+!*************************************************!
+! Real-space Ewald coefficients for overlapping   !
+! pairs, r < 2 (radius units).                    !
+!                                                 !
+! The reciprocal sum contains the smooth part of  !
+! the far-field interaction of every pair. For an !
+! overlapping pair the real-space part is         !
+!   near(r) - [far(r) - real(r)],                 !
+! where far - real is that smooth part, so that   !
+! the sum of both is near(r) plus the images, for !
+! any qsi. Each coefficient is continuous with    !
+! the real-space tables at r = 2.                 !
+!                                                 !
+! Hydrodynamics: near is the Rotne-Prager tensor  !
+! of overlapping spheres,                         !
+!   (1 - 9r/32) I + (3r/32) rr,                   !
+! which keeps the mobility positive definite.     !
+!   cofov(1,:): coefficient of I                  !
+!   cofov(2,:): coefficient of rr (unit vectors)  !
+!                                                 !
+! Double precision: far and real diverge as       !
+! 1/r^3 and cancel for small r. Below r0 the      !
+! smooth part is replaced by its value at r = 0.  !
+!*************************************************!
+
+subroutine overlap_table
+  implicit none
+  integer :: m
+  real(8), parameter :: r0 = 0.02d0
+  real(8) :: r, s, g, e, sqpi, smooth1, smooth2
+
+  cofov = 0.0
+  s    = dble(qsi)
+  sqpi = sqrt(acos(-1.0d0))
+
+  do m = 1, nov
+    r = 2.0d0*dble(m - 1)/dble(nov - 1)
+    g = exp(-(s*r)**2)/sqpi
+    e = erf(s*r)
+
+    if (ligaih) then
+      if (r > r0) then
+        smooth1 = (0.75d0/r + 0.5d0/r**3)*e - (4.0d0*s**7*r**4 + 3.0d0*s**3*r**2 &
+                  - 20.0d0*s**5*r**2 - 4.5d0*s + 14.0d0*s**3 + s/r**2)*g
+        smooth2 = (0.75d0/r - 1.5d0/r**3)*e - (-4.0d0*s**7*r**4 - 3.0d0*s**3*r**2 &
+                  + 16.0d0*s**5*r**2 + 1.5d0*s - 2.0d0*s**3 - 3.0d0*s/r**2)*g
+      else
+        ! limit r -> 0: the same smooth part removed from the self-mobility
+        smooth1 = 6.0d0*s/sqpi - 40.0d0*s**3/(3.0d0*sqpi)
+        smooth2 = 0.0d0
+      end if
+      cofov(1,m) = real(1.0d0 - 9.0d0*r/32.0d0 - smooth1)
+      cofov(2,m) = real(3.0d0*r/32.0d0 - smooth2)
+    end if
+  end do
+
+end subroutine overlap_table
 
 
 !*************************************************!

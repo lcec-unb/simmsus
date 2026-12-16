@@ -57,7 +57,7 @@ subroutine periodic_interactions(k)
                              rcut_max, kcut_max, diag_caixa)
 
 !==================== REAL SPACE ====================
-!$acc update device(X, FT, ILF, Di, cof1, cof2, cof4, cof5, cof6)
+!$acc update device(X, FT, ILF, Di, cof1, cof2, cof4, cof5, cof6, cofov)
 !$acc update device(ligaih, fmagper, tmagper, gravidade)
 !$acc update device(alpha2, Pe, pi, lambda_force, lambda_torque)
  call periodic_real_space_kernel(k, cutoff, rcut_h2, rcut_m2, rcut_max, diag_caixa)
@@ -71,7 +71,7 @@ subroutine periodic_interactions(k)
                                      modk_s, coef3_s, coef7_s, coef8_s, &
                                      aux_periodico_s)
 
-!$acc update device(X, FT, ILF, Di, cof1, cof2, cof4, cof5, cof6)
+!$acc update device(X, FT, ILF, Di, cof1, cof2, cof4, cof5, cof6, cofov)
 !$acc update device(ligaih, fmagper, tmagper, gravidade)
 !$acc update device(alpha2, Pe, pi, lambda_force, lambda_torque)
  call periodic_reciprocal_space_kernel(cutoff, kcut_h, kcut_m, kcut_max, &
@@ -161,6 +161,9 @@ subroutine periodic_real_space_qi(k, q, i, cutoff, rcut_h2, rcut_m2, rcut_max, d
  real :: fx_real_local, fy_real_local, fz_real_local
  real :: tx_real_local, ty_real_local, tz_real_local
 
+! contribution of an overlapping pair               !
+ real :: dux, duy, duz
+
 ! robust numerical values                           !
  eps = max(1.0e-12, tiny(1.0))
 
@@ -216,7 +219,7 @@ end if ! End of the conditional (cutoff)
 
  r2 = rijx*rijx + rijy*rijy + rijz*rijz
 
- if (r2 <= 4.0) cycle         ! ignores internal sphere (r <= 2a)
+ if (j == i .and. aux_periodico == 0) cycle   ! self term
 
  modrij = sqrt(r2)
 if (modrij .ge. eps) then ! Beginning of the conditional (modrij .ge. eps)
@@ -226,6 +229,15 @@ if (modrij .ge. eps) then ! Beginning of the conditional (modrij .ge. eps)
 else ! Alternative branch of the conditional (modrij .ge. eps)
  rn = 0.0
 end if ! End of the conditional (modrij .ge. eps)
+
+! Overlapping pair (r <= 2a)                        !
+if (r2 <= 4.0) then
+ call periodic_overlap_contrib(q, j, modrij, rn, dux, duy, duz)
+ ux_real_local = ux_real_local + dux
+ uy_real_local = uy_real_local + duy
+ uz_real_local = uz_real_local + duz
+ cycle
+end if
 
  d = 1 + int(9999.0*(modrij-2.0)/((3.0**0.5)*l*(nb**(1.0/3.0))))
  if (d < dmin) d = dmin
@@ -406,6 +418,41 @@ subroutine periodic_hydrodynamic_real_contrib(q, j, cutoff, modrij, r2, rcut_h2,
                                  diferenca_interpol1, rn, dux, duy, duz)
 
 end subroutine periodic_hydrodynamic_real_contrib
+
+!***************************************************!
+! SIMMSUS                                           !
+! SUBROUTINE: periodic_overlap_contrib              !
+!***************************************************!
+! Real-space contribution of an overlapping pair     !
+! (r <= 2a), with the coefficients of overlap_table  !
+! (ewald_tables.f90). rn is the unit vector.         !
+!***************************************************!
+
+subroutine periodic_overlap_contrib(q, j, modrij, rn, dux, duy, duz)
+ implicit none
+ !$acc routine seq
+ integer, intent(in) :: q, j
+ real, intent(in) :: modrij, rn(3)
+ real, intent(out) :: dux, duy, duz
+
+ integer :: m
+ real :: t, c1, c2
+
+ dux = 0.0
+ duy = 0.0
+ duz = 0.0
+
+ t = 0.5*modrij*(nov - 1)
+ m = min(int(t) + 1, nov - 1)
+ t = t - (m - 1)
+
+if (ligaih) then ! Beginning of the conditional (ligaih)
+ c1 = cofov(1,m) + t*(cofov(1,m+1) - cofov(1,m))
+ c2 = cofov(2,m) + t*(cofov(2,m+1) - cofov(2,m))
+ call periodic_real_hydrodynamic_accumulation(q, j, rn, c1, c2, dux, duy, duz)
+end if ! End of the conditional (ligaih)
+
+end subroutine periodic_overlap_contrib
 
 !====================================================
 ! Real-space magnetic torques.                      !
@@ -736,7 +783,7 @@ end do ! End of the loop in "q"
 !$acc update device(shear, l, h, dt, shearrate)
 !$acc update device(N, Nb, qsi, pi, alpha2, Pe, lambda_force, lambda_torque)
 !$acc update device(X, U, Di, FT, ILF)
-!$acc update device(cof1, cof2, cof4, cof5, cof6)
+!$acc update device(cof1, cof2, cof4, cof5, cof6, cofov)
 
 ! OPENACC EXPERIMENTAL: (q,i) gang + (s,j) vector    !
 ! reduction. Replaces the previous (q,i)-only         !
@@ -888,7 +935,7 @@ end if ! End of the conditional (cutoff)
 
  r2 = rijx*rijx + rijy*rijy + rijz*rijz
 
- if (r2 <= 4.0) cycle         ! ignores internal sphere (r <= 2a)
+ if (j == i .and. aux_periodico == 0) cycle   ! self term
 
  modrij = sqrt(r2)
 if (modrij .ge. eps) then ! Beginning of the conditional (modrij .ge. eps)
@@ -899,6 +946,10 @@ else ! Alternative branch of the conditional (modrij .ge. eps)
  rn = 0.0
 end if ! End of the conditional (modrij .ge. eps)
 
+! Overlapping pair (r <= 2a)                        !
+if (r2 <= 4.0) then
+ call periodic_overlap_contrib(q, j, modrij, rn, dux, duy, duz)
+else
  d = 1 + int(9999.0*(modrij-2.0)/((3.0**0.5)*l*(nb**(1.0/3.0))))
  if (d < dmin) d = dmin
  if (d > dmax) d = dmax
@@ -918,6 +969,7 @@ end if ! End of the conditional (modrij .ge. eps)
  call periodic_magnetic_forces_real_contrib(q, i, j, cutoff, modrij, r2, rcut_m2, d, &
                                             diferenca_interpol1, rijx, rijy, rijz, &
                                             dfx, dfy, dfz)
+end if
 
  ux_real_local = ux_real_local + dux
  uy_real_local = uy_real_local + duy
