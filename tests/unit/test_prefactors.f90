@@ -14,7 +14,9 @@
 ! Small box (L = 12, reciprocal part relevant):   !
 ! the Ewald sums must reproduce a converged       !
 ! reference computed independently (Python, real  !
-! + reciprocal sums with many shells).            !
+! + reciprocal sums with many shells). Forces and !
+! torques must not change when only one of them is!
+! periodic.                                       !
 !*************************************************!
 program test_prefactors
   use variables
@@ -106,6 +108,13 @@ program test_prefactors
   end do
   write(*,'(3X,A12,1X,A8,6ES13.4)') 'L=12 box    ', 'ref.', Fa, Ta
 
+  ! Only forces, only torques
+  call ewald(qsi0, Fq, Tq, torques_on=.false.)
+  call ewald(qsi0, Fe, Te, forces_on=.false.)
+  write(*,'(3X,A12,1X,A8,6ES13.4)') 'one at a tim', 'Ewald', Fq, Te
+  call check(Fq, Fa, 1.0e-3, 'forces alone  ')
+  call check(Te, Ta, 1.0e-3, 'torques alone ')
+
   if (ok) then
     write(*,*) 'test_prefactors: PASS'
   else
@@ -132,11 +141,16 @@ contains
     T = (ct/r**3)*T
   end subroutine analytic_pair
 
-  subroutine ewald(qs, F, T)
+  subroutine ewald(qs, F, T, forces_on, torques_on)
     real, intent(in)  :: qs
     real, intent(out) :: F(3), T(3)
+    logical, intent(in), optional :: forces_on, torques_on
     qsi = qs
     fmagper = .true.; tmagper = .true.
+    if (present(forces_on))  fmagper = forces_on
+    if (present(torques_on)) tmagper = torques_on
+    ! tables as in the beginning of a run
+    cof4 = 0.0; cof5 = 0.0; cof6 = 0.0; cof7 = 0.0; cof8 = 0.0
     call tabelagreen(qsi, l, nb, nbr, h)
     call estrutura_periodica(0)
     FORCAS = 0.0; TORQUES = 0.0; FT = 0.0; U = 0.0
@@ -148,7 +162,7 @@ contains
   subroutine check(a, ref, tol, what)
     real, intent(in) :: a(3), ref(3), tol
     character(len=*), intent(in) :: what
-    if (maxval(abs(a - ref)) > tol*maxval(abs(ref))) then
+    if (.not. (maxval(abs(a - ref)) <= tol*maxval(abs(ref)))) then
       write(*,*) '   mismatch: ', what
       ok = .false.
     end if

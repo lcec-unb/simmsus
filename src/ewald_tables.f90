@@ -85,6 +85,8 @@ subroutine tabelagreen(a,e,f,g,y)
 
     if (tmagper) then
       tb(1,i) = b(1,i)
+    end if
+    if (tmagper .or. fmagper) then
       tc(1,i) = b(1,i)
     end if
     if (fmagper) then
@@ -115,8 +117,11 @@ subroutine tabelagreen(a,e,f,g,y)
     end if
 
     ! Computing the functions used to calculate periodic magnetic torques (in real space)
+    ! (tc, stored in cof5, is also used by the periodic forces)
     if (tmagper) then
       tb(2,i) = (ERFC(SIG*RR1) + ((2.0*SIG*RR1)/SQRT(pi))*EXP(-SIG2*RR2))/RR3
+    end if
+    if (tmagper .or. fmagper) then
       tc(2,i) = (3.0*ERFC(SIG*RR1) + ((2.0*SIG*RR1)/SQRT(pi))*(3.0 + 2.0*SIG2*RR2)*EXP(-SIG2*RR2))/RR5
     end if
 
@@ -168,11 +173,14 @@ subroutine tabelagreen(a,e,f,g,y)
     cof3(1,i) = d(1,i)
     cof3(2,i) = d(2,i)
 
+    if (tmagper .or. fmagper) then
+      cof5(1,i) = tc(1,i)
+      cof5(2,i) = tc(2,i)
+    end if
+
     if (tmagper) then
       cof4(1,i) = tb(1,i)
       cof4(2,i) = tb(2,i)
-      cof5(1,i) = tc(1,i)
-      cof5(2,i) = tc(2,i)
       cof7(1,i) = te(1,i)
       cof7(2,i) = te(2,i)
     end if
