@@ -15,12 +15,13 @@ Esta campanha mede o efeito de cada correção física sobre propriedades média
 | B8 | `ablation-B8` | + tensor de Rotne–Prager para pares sobrepostos na HI |
 | B9 | `ablation-B9` | + força e torque dipolares saturados no contato para pares sobrepostos |
 | B10 | `ablation-B10` | + cisalhamento: rotação e velocidade com inércia relaxam para o escoamento local |
+| B11 | `ablation-B11` | + Lees–Edwards: deformação acumulada, redes inclinadas e salto nas faces em z |
 
 ## Como rodar (máquina com GPU)
 
 ```bash
 cd tests/ablation
-./build_binaries.sh openacc      # compila bin/B0.ex ... bin/B10.ex a partir das tags
+./build_binaries.sh openacc      # compila bin/B0.ex ... bin/B11.ex a partir das tags
 ./run_ablation.sh                # roda em segundo plano, um caso após o outro
 tail -f runs/ablation.log        # acompanhar
 python3 analyze_ablation.py runs # relatório e gráficos (pode rodar a qualquer momento)

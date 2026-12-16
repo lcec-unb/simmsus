@@ -27,6 +27,11 @@ contains
 ! first one neglected in x and y, 4 pi/l. With    !
 ! h = l this gives nkz = 1 (27 vectors); with     !
 ! h = 2l and 4l, nkz = 3 and 7.                   !
+!                                                 !
+! With shear the lattice is tilted and the z com- !
+! ponent of the vectors with n_y = +-1 is shifted !
+! by up to half of 2 pi/h: one more vector is kept!
+! on each side.                                   !
 !*************************************************!
 
 subroutine ewald_parameters
@@ -34,6 +39,7 @@ subroutine ewald_parameters
 
   qsi = 1.0*((pi**0.5)/((l*l*l)**(1.0/3.0)))
   nkz = max(1, ceiling(2.0*h/l - 1.0e-3) - 1)
+  if (shear) nkz = nkz + 1
   nbr = 9*(2*nkz + 1)
 end subroutine ewald_parameters
 
@@ -126,6 +132,8 @@ subroutine tabelagreen(a,e,f,g,y)
     ! reciprocal lattice (n = -1..1 in x and y, -nkz..nkz in z)
     kmin_tab = 2.0*pi/max(e,y)
     kmax_tab = 2.0*pi*sqrt(2.0/(e*e) + real(nkz*nkz)/(y*y))
+    ! sheared lattice: n_z shifted by up to 1/2
+    if (shear) kmax_tab = 2.0*pi*sqrt(2.0/(e*e) + (nkz + 0.5)**2/(y*y))
     d(1,i) = kmin_tab + (i-1)*((kmax_tab - kmin_tab)/9999.0)
 
     ! Determining the 2th and 4th powers of these possible wave numbers

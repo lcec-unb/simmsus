@@ -71,6 +71,14 @@ end subroutine respos
 !*************************************************!
 ! Brings back to the box the particles that left  !
 ! it during the last position update              !
+!                                                 !
+! With shear (Lees-Edwards), a particle that lea- !
+! ves through the top is replaced by its image in !
+! the cell below, which is displaced by           !
+! -shear_offset in y and moves slower by          !
+! shearrate*h (the opposite for the bottom).      !
+! The z faces come first because they move the    !
+! particle in y.                                  !
 !*************************************************!
 
 subroutine periodic_boundary
@@ -80,6 +88,16 @@ subroutine periodic_boundary
 !$OMP PARALLEL DO
     do j = 1, rea
       do i = 1, N
+        if (shear) then
+          if (X(j,i,3) .gt. h) then
+            X(j,i,2) = X(j,i,2) - shear_offset
+            U(j,i,2) = U(j,i,2) - shearrate*h
+          else if (X(j,i,3) .lt. 0.) then
+            X(j,i,2) = X(j,i,2) + shear_offset
+            U(j,i,2) = U(j,i,2) + shearrate*h
+          end if
+        end if
+
         if (X(j,i,1) .gt. l)  X(j,i,1) = X(j,i,1) - l
         if (X(j,i,1) .lt. 0.) X(j,i,1) = X(j,i,1) + l
 
@@ -92,6 +110,25 @@ subroutine periodic_boundary
     end do
 !$OMP END PARALLEL DO
 end subroutine periodic_boundary
+
+!*************************************************!
+!                      SIMMSUS                    !
+! SUBROUTINE: advance_shear_offset                !
+!*************************************************!
+! Advances the displacement of the periodic images!
+! above the box by one time step of the flow      !
+! u = shearrate*z in y, with the same explicit    !
+! Euler step of the positions. The strain is accu-!
+! mulated, so shearrate may change with time. Dis-!
+! placements that differ by l are equivalent.     !
+!*************************************************!
+
+subroutine advance_shear_offset
+  implicit none
+
+  shear_offset = shear_offset + shearrate*h*dt
+  shear_offset = shear_offset - l*nint(shear_offset/l)
+end subroutine advance_shear_offset
 
 
 !*************************************************!

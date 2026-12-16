@@ -198,15 +198,9 @@ do j=1,N ! Beginning of the loop in "j"
  aux_periodico = abs(ILF(s,1)) + abs(ILF(s,2)) + abs(ILF(s,3))
 
 ! Periodic translations                             !
-if (.not. shear) then ! Beginning of the conditional (.not. shear)
  Tx = ILF(s,1)*l
  Ty = ILF(s,2)*l
  Tz = ILF(s,3)*h
-else ! Alternative branch of the conditional (.not. shear)
- Tx = ILF(s,1)*l
- Ty = (ILF(s,2)*l) + (k*ILF(s,3)*shearrate*dt)
- Tz = ILF(s,3)*h
-end if ! End of the conditional (.not. shear)
 
 ! Culling by image box: only when cutoff = true     !
 if (cutoff) then ! Beginning of the conditional (cutoff)
@@ -218,6 +212,14 @@ end if ! End of the conditional (cutoff)
  rijx = X(q,i,1) - (X(q,j,1) + Tx)
  rijy = X(q,i,2) - (X(q,j,2) + Ty)
  rijz = X(q,i,3) - (X(q,j,3) + Tz)
+
+! Lees-Edwards: the cells with ILF(s,3) = n are displaced by n*shear_offset
+! in y. The separation is reduced to [-l/2,l/2] before adding Ty, so that the
+! images kept are always the closest ones
+if (shear) then ! Beginning of the conditional (shear)
+ rijy = X(q,i,2) - X(q,j,2) - ILF(s,3)*shear_offset
+ rijy = rijy - l*nint(rijy/l) - Ty
+end if ! End of the conditional (shear)
 
  r2 = rijx*rijx + rijy*rijy + rijz*rijz
 
@@ -810,7 +812,7 @@ end do ! End of the loop in "q"
  case ("OPENACC")
 
 !$acc update device(ligaih, fmagper, tmagper, gravidade)
-!$acc update device(shear, l, h, dt, shearrate)
+!$acc update device(shear, l, h, dt, shearrate, shear_offset)
 !$acc update device(N, Nb, qsi, pi, alpha2, Pe, lambda_force, lambda_torque)
 !$acc update device(X, U, Di, FT, ILF)
 !$acc update device(cof1, cof2, cof4, cof5, cof6, cofov)
@@ -938,15 +940,9 @@ do j=1,N ! Beginning of the loop in "j"
  aux_periodico = abs(ILF(s,1)) + abs(ILF(s,2)) + abs(ILF(s,3))
 
 ! Periodic translations                             !
-if (.not. shear) then ! Beginning of the conditional (.not. shear)
  Tx = ILF(s,1)*l
  Ty = ILF(s,2)*l
  Tz = ILF(s,3)*h
-else ! Alternative branch of the conditional (.not. shear)
- Tx = ILF(s,1)*l
- Ty = (ILF(s,2)*l) + (k*ILF(s,3)*shearrate*dt)
- Tz = ILF(s,3)*h
-end if ! End of the conditional (.not. shear)
 
  dux = 0.0; duy = 0.0; duz = 0.0
  dfx = 0.0; dfy = 0.0; dfz = 0.0
@@ -962,6 +958,14 @@ end if ! End of the conditional (cutoff)
  rijx = X(q,i,1) - (X(q,j,1) + Tx)
  rijy = X(q,i,2) - (X(q,j,2) + Ty)
  rijz = X(q,i,3) - (X(q,j,3) + Tz)
+
+! Lees-Edwards: the cells with ILF(s,3) = n are displaced by n*shear_offset
+! in y. The separation is reduced to [-l/2,l/2] before adding Ty, so that the
+! images kept are always the closest ones
+if (shear) then ! Beginning of the conditional (shear)
+ rijy = X(q,i,2) - X(q,j,2) - ILF(s,3)*shear_offset
+ rijy = rijy - l*nint(rijy/l) - Ty
+end if ! End of the conditional (shear)
 
  r2 = rijx*rijx + rijy*rijy + rijz*rijz
 
@@ -1070,6 +1074,8 @@ do s = 1, nbr ! Beginning of the precompute loop in "s"
  konda_x_s(s) = ILR(s,1)*2.0*pi/l
  konda_y_s(s) = ILR(s,2)*2.0*pi/l
  konda_z_s(s) = ILR(s,3)*2.0*pi/h
+ ! reciprocal of the sheared lattice (l,0,0), (0,l,0), (0,shear_offset,h)
+ if (shear) konda_z_s(s) = (ILR(s,3) - ILR(s,2)*shear_offset/l)*2.0*pi/h
 
  modk_s(s) = sqrt(konda_x_s(s)*konda_x_s(s) + &
                   konda_y_s(s)*konda_y_s(s) + &

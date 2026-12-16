@@ -64,6 +64,10 @@ real tempo
 ! frequencies
 real Str, freqcampo, freqbeat
 real n3, shearrate, St
+! Lees-Edwards offset: y displacement of the periodic cell above (z + h)
+! relative to the central one, h*(accumulated strain) reduced to [-l/2,l/2].
+! Advanced with the positions by advance_shear_offset (integrators.f90)
+real :: shear_offset = 0.0
 real ILF(125,3)
 ! Reciprocal lattice: n = -1..1 in x and y and -nkz..nkz in z, with
 ! nbr = 9*(2*nkz + 1) vectors, set by ewald_parameters (27 in a cubic box)
@@ -123,7 +127,7 @@ logical duffing,bifurcation, bifshear, ovito,magpart
 ! Global variables used in openacc routines
 
 !$acc declare create(ligaih, pi, qsi, nb, N, nbr)
-!$acc declare create(ilf, shear, l, h, shearrate, dt)
+!$acc declare create(ilf, shear, l, h, shearrate, dt, shear_offset)
 !$acc declare create(X, cof1, cof2, cof4, cof5, cof6, cofov)
 !$acc declare create(U, Ft, Di)
 !$acc declare create(fmagper, forcas)

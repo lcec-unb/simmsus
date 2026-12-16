@@ -13,6 +13,7 @@
 #   B8  + Rotne-Prager mobility of overlapping pairs (HI)
 #   B9  + dipolar force and torque saturated at contact for overlapping pairs
 #   B10  + shear: rotation and inertial velocity relax to the local flow
+#   B11  + Lees-Edwards: accumulated strain, tilted lattices, jump at the z faces
 #
 # Each git tag ablation-B* is checked out in a temporary worktree and
 # compiled with the requested makefile profile.
@@ -25,7 +26,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(git -C "$HERE" rev-parse --show-toplevel)"
 PROFILE="${1:-openacc}"
-STAGES=(B0 B1 B2 B3 B4 B5 B6 B7 B8 B9 B10)
+STAGES=(B0 B1 B2 B3 B4 B5 B6 B7 B8 B9 B10 B11)
 
 mkdir -p "${HERE}/bin"
 

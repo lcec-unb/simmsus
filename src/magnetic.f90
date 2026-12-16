@@ -195,6 +195,7 @@ if(i.ne.q) then
 rij(1)=X(j,i,1)-X(j,q,1)
 rij(2)=X(j,i,2)-X(j,q,2)
 rij(3)=X(j,i,3)-X(j,q,3)
+rij(2)=rij(2)-shear_offset*nint(rij(3)/h)   ! Lees-Edwards (0 without shear)
 rij(1)=rij(1)-l*nint(rij(1)/l)
 rij(2)=rij(2)-l*nint(rij(2)/l)
 rij(3)=rij(3)-h*nint(rij(3)/h)

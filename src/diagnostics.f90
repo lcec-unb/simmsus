@@ -81,6 +81,7 @@ contains
           dx = X(j,i,1) - X(j,q,1)
           dy = X(j,i,2) - X(j,q,2)
           dz = X(j,i,3) - X(j,q,3)
+          dy = dy - shear_offset*nint(dz/h)   ! Lees-Edwards (0 without shear)
           dx = dx - l*nint(dx/l)
           dy = dy - l*nint(dy/l)
           dz = dz - h*nint(dz/h)

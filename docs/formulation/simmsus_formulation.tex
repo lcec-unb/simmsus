@@ -334,7 +334,7 @@ $\dot\gamma(t)=\dot\gamma_0$ (steady), $\dot\gamma_0\sin(\omega_st)$
 (\code{OSCILLATORY SHEAR}), or $\dot\gamma_m\sin(\omega_st)$ with the ramp
 $\dot\gamma_m=\dot\gamma_0+m(\dot\gamma_{\max}-\dot\gamma_0)/n_f$
 (\code{DYNAMICAL INCREASE OF SHEAR RATE}). In the periodic sums the images
-are displaced by a Lees--Edwards offset (\S\ref{sec:LE}).
+form a tilted lattice (Lees--Edwards, \S\ref{sec:LE}).
 
 %======================================================================
 \section{Periodic interactions: Ewald summation}
@@ -449,14 +449,39 @@ The radial coefficients are tabulated on $2001$ points in $r\in[0,2]$
 (\code{overlap\_table}), in double precision because $\bm{P}^{\infty}$ and
 $\bm{P}^{(1)}$ diverge as $r\to0$ and cancel.
 
-\subsection{Lees--Edwards offset}
+\subsection{Lees--Edwards boundary conditions}
 \label{sec:LE}
-Under shear the real-space image of cell $(n_x,n_y,n_z)$ is translated by
+Under shear $\bu^\infty=\dot\gamma z\,\hat{\bm y}$ the cell above the box moves
+with velocity $\dot\gamma H$ relative to it. Its displacement
+(\code{shear\_offset}) is accumulated with the same explicit Euler step as the
+positions and reduced to one period,
 \begin{equation}
-  \bm{T}=\big(n_xL,\ n_yL + n_z\,k\,\dot\gamma\,\Delta t,\ n_zH\big),
+  \delta^{n+1} = \delta^{n} + \dot\gamma(t_n)\,H\,\Delta t \pmod L,
+  \qquad \delta\in[-L/2,L/2],
 \end{equation}
-where $k$ is the step index, so that $k\dot\gamma\Delta t$ is the accumulated
-strain for a steady shear. The reciprocal lattice is not deformed.
+so that steady and oscillatory shear are treated alike. The lattice vectors are
+$(L,0,0)$, $(0,L,0)$ and $(0,\delta,H)$.
+\begin{itemize}
+\item \textbf{Boundary.} A particle that leaves through the top is replaced by
+its image from the cell below, $(y,z,u_y)\to(y-\delta,\,z-H,\,u_y-\dot\gamma H)$,
+and the opposite at the bottom. The velocity jump matters in path (T2), where
+$\bu_i$ is kept.
+\item \textbf{Real space.} The images of cell $(n_x,n_y,n_z)$ are translated by
+$(n_xL,\,n_yL+n_z\delta,\,n_zH)$. The $y$ separation $y_{ij}-n_z\delta$ is
+reduced to $[-L/2,L/2]$ before adding $n_yL$, so that the images kept are
+always the closest ones.
+\item \textbf{Reciprocal space.} The vectors of the tilted lattice are
+\begin{equation}
+  \bk = 2\pi\Big(\frac{n_x}{L},\ \frac{n_y}{L},\ \frac{n_z-n_y\,\delta/L}{H}\Big).
+\end{equation}
+Since the $z$ component is shifted by up to half a spacing, one more value of
+$|n_z|$ is kept than without shear.
+\item \textbf{Direct interactions} (repulsion, contact, direct dipoles and the
+structure diagnostics) use the closest image of the same tilted lattice.
+\end{itemize}
+The hydrodynamic interactions contain only the response to the forces on the
+particles. The disturbance of the flow caused by the resistance of the rigid
+particles to the rate of strain (stresslets) is not included.
 
 %======================================================================
 \section{Numerical integration}
@@ -491,7 +516,7 @@ Duffing signal & four-stage scheme of Runge--Kutta type, pre-tabulated \\
 \State Ewald: $\bu=\bM\cdot\bF$ (if HI); $\bF^{\mathrm{dip}}$, $\bT^{\mathrm{dip}}$ (if periodic) at $(\bx^n,\bd^n)$
 \State if no HI: $\bu=\bF$ (T1) or RK4 of (T2)
 \State $\bu\gets\bu+\dot\gamma z\hat{\bm y}$ (already in (T2)); remove mean velocity (fluctuation mode)
-\State $\bx^{n+1}=\bx^{n}+\Delta t\,\bu$; periodic wrapping; output
+\State $\bx^{n+1}=\bx^{n}+\Delta t\,\bu$; $\delta^{n+1}$ (shear); periodic wrapping; output
 \If{torque equation}
   \State $\bT^{\mathrm{dip}}$ by the direct path at $(\bx^{n+1},\bd^{n})$ \Comment{if not periodic torques}
   \State $\bT^{\mathrm{ext}}(t_n)$; \ $\bT\gets\sum_{\text{slots}}$
@@ -710,9 +735,15 @@ the velocity one step late (Algorithm~\ref{alg:step}). This is an $O(\Delta t)$
 error, of the same order as the Euler scheme. The direct dipolar torques use
 $\bx^{n+1}$, whereas the Ewald torques use $\bx^{n}$.
 
-\item \textbf{Lees--Edwards.} The offset uses $k\,\dot\gamma(t_k)\,\Delta t$ instead of the
-accumulated strain $\int_0^t\dot\gamma\,dt'$, which matters for oscillatory
-shear. It is not reduced modulo $L$, and the reciprocal lattice is not sheared.
+\item \textbf{Lees--Edwards (corrected, \code{ablation-B11}).} Up to
+\code{ablation-B10} the images were displaced by $k\,\dot\gamma(t_k)\,\Delta t$
+in the real-space sums only: without the factor $H$, with the instantaneous
+instead of the accumulated strain, and not reduced modulo $L$. The reciprocal
+lattice was not tilted, and the particles that crossed the $z$ faces and the
+minimum-image distances ignored the displacement. The present treatment
+(\S\ref{sec:LE}) agrees with converged sums in the tilted lattice with errors
+below $10^{-4}$, and the relative trajectory of a pair does not depend on the
+position of the box faces (\code{test\_lees\_edwards}).
 
 \item \textbf{Field frequency ramp.} The ramp uses
 $\Omega_m=\omega_1+m(\omega_{\max}-\omega_1)$, without the factor $1/n_f$ used

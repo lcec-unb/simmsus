@@ -67,6 +67,7 @@ subroutine main
   nr = 0.0
   FORCAS = 0.0
   FT = 0.0
+  shear_offset = 0.0
 
   ! Defining the size of the particles
   call particle_distribution
@@ -241,7 +242,8 @@ subroutine main
     end do
 !$OMP END PARALLEL DO
 
-    ! Periodic boundary condition
+    ! Periodic boundary condition (Lees-Edwards with shear)
+    if (shear) call advance_shear_offset
     call periodic_boundary
 
     ! Data output in step k
