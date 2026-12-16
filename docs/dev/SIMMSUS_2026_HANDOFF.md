@@ -116,6 +116,8 @@ Branch `dev-2026`, criado a partir de `refactor/limpeza-correcoes`.
 | `ablation-B12` | forças dipolares de Ewald calculadas antes da soma de forças |
 | `ablation-B13` | rotação exata dos dipolos |
 | `ablation-B14` | sem relaxação rotacional quando não há inércia de partícula |
+| `ablation-B15` | constante do contato de Hertz calculada pelas forças (sobreposição esperada de 0,1 raio) |
+| `ablation-B16` | arranjo inicial aleatório sem sobreposição e em equilíbrio de esferas rígidas |
 
 Também foram feitos, sem tag por não alterarem a dinâmica:
 - `private` corretos nos laços OpenMP;
@@ -128,7 +130,9 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
   Caixas cúbicas não mudam;
 - tabela `cof5` preenchida também quando só as forças dipolares são periódicas
   (antes as forças eram NaN com `PERIODIC MAGNETIC TORQUES = F`);
-- passo de tempo automático com `NUMERICAL TIME-STEP = 0` (`time_step.f90`).
+- passo de tempo automático com `NUMERICAL TIME-STEP = 0` (`time_step.f90`);
+- arranjo inicial ordenado para qualquer N. Com N = 125 ou N ≥ 216 várias
+  partículas caíam no mesmo ponto.
 
 ### Fatos técnicos estabelecidos
 
@@ -171,16 +175,33 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
   iguais às de Δt/4 dentro do erro; contatos a menos de 5 % (7 % em
   sedimentação). Com 4 Δt, os contatos ficam de 12 a 17 % baixos. O limite usual
   é o contato: Δt ≈ 0,0015 para Pe* = 1.
-- **Contato mole.** O Hertz (100 ε^1,5) equilibra a atração dipolar no contato,
-  3λ/Pe*, com sobreposição de 0,10 (λ = 1) a 0,28 (λ = 5) raios. Em
-  cisalhamento com Pe = 0,1 a sobreposição chega a 1,3 raios. O código avisa
-  quando a sobreposição esperada passa de 0,5.
+- **Rigidez do contato** (B15): `set_contact_stiffness` resolve a constante para
+  uma sobreposição esperada de 0,1 raio, com mínimo de 100. Com Pe* = 1 dá 940
+  (λ = 1) e 1500 (λ = 5), e o Δt automático cai para 3·10⁻⁴ e 2·10⁻⁴. Se o
+  usuário fixa o Δt, a constante fica limitada ao que esse Δt resolve; com
+  Δt = 0,01 ela é 100, como antes.
+- **O contato filtra-se nas médias?** (φ = 0,20, α = 1, N = 128, contato mole
+  com constante 100 contra rígido): M = 0,433/0,431 (λ = 1), 0,537/0,525
+  (λ = 2), 0,719/0,647 (λ = 4), com erro de 0,003 a 0,005; com cisalhamento,
+  0,369/0,367; na sedimentação Browniana, U = 0,311 ± 0,008/0,322 ± 0,015. Para
+  λ ≤ 1, sim; com λ = 4 o contato mole superestima M em 11 %. O rígido custa de
+  5 a 8 vezes mais.
+- **Arranjo inicial** (B16): antes sobravam de 5 a 50 pares sobrepostos por
+  realização (N = 128, φ de 0,05 a 0,20) e g(r) no contato era de 3 a 4. A
+  velocidade de sedimentação inicial ficava de 20 a 100 % acima da teoria. Toda
+  execução não Browniana anterior guarda essa aglomeração inicial e precisa ser
+  refeita; as Brownianas a esquecem no transiente.
+- **Sedimentação homogênea:** com a correção de tamanho finito
+  1,7601 S(0) (φ/N)^(1/3), a velocidade bate com Brady–Durlofsky a menos de 1 %
+  até φ = 0,18, para N de 27 a 1000.
 - **Custo:** as forças dipolares diretas rodam em um só núcleo da CPU, mesmo no
   modo OPENACC, e dominam o tempo quando `PERIODIC MAGNETIC FORCES = F`.
 - **Soma direta:** por imagem mínima, não reproduz a magnetização de volume,
   porque falta o campo de reação. Use torques de Ewald.
 - **Descrição matemática completa:** `docs/formulation/simmsus_formulation.tex`,
-  com PDF ao lado. A seção 9 lista os problemas em aberto.
+  com PDF ao lado. É um documento para o usuário do código: não cita testes,
+  tags nem histórico. O histórico numérico das correções até a B14 está em
+  `git show 7cb0dd5:docs/formulation/simmsus_formulation.tex`, seção 9.
 
 ### Testes
 
@@ -204,23 +225,24 @@ invariância em ξ, simetria e pares sobrepostos), `test_shear_flow` (esfera liv
 em cisalhamento, rotina `main` completa), `test_lees_edwards` (redes inclinadas,
 faces em z e trajetória de um par), `test_force_order` (velocidade de cada
 passo com as forças do mesmo passo), `test_free_dipoles` (Langevin),
-`test_dipoles_in_shear` (Fokker–Planck) e `test_time_step` (Δt automático). A regressão tem quatro casos;
+`test_dipoles_in_shear` (Fokker–Planck), `test_time_step` (Δt automático e
+rigidez do contato) e `test_initial_arrangement` (arranjos iniciais). A regressão tem quatro casos;
 `shear_ewald` cobre cisalhamento, HI e forças de Ewald juntos.
 
 A comparação com tolerância da regressão é frouxa: não detecta um erro de 1 %
 no torque da GPU. Quem detecta é `test_parallel_modes`.
 
 A ablação está em `tests/ablation/`. Os comandos estão no README da pasta; os
-executáveis B0–B14 são compilados a partir das tags.
+executáveis B0–B16 são compilados a partir das tags.
 
 ### Pendências na GPU (ainda não executadas)
 
 - [x] `make openacc` do branch atual: compila no servidor (dezembro de 2026)
 - [x] regressão com `--tol` no build nvfortran, em SERIAL e OPENACC (F0)
-- [ ] campanha de ablação B0–B14 (e as próximas tags)
-- [ ] validação dipolar completa com o código corrigido
+- [ ] campanha de ablação B0–B16 (e as próximas tags)
+- [x] validação dipolar completa com o código corrigido (B16, ver Fase C)
 - [ ] varredura τ_M(λ) em `campaigns/tau_M_lambda_rotating/`, a refazer:
-      usar a B14 e o Δt automático; com λ ≥ 5, decidir antes o F21
+      usar a B16 e o Δt automático
 
 ---
 
@@ -228,7 +250,7 @@ executáveis B0–B14 são compilados a partir das tags.
 
 ### Fase A: correções dos mecanismos atuais
 
-Origem: `docs/formulation`, seção 9. Cada item vira um commit (e uma tag de
+Cada item vira um commit (e uma tag de
 ablação, se mudar a dinâmica). Os itens marcados **[decisão]** exigem que o
 autor escolha o modelo antes da implementação.
 
@@ -244,11 +266,8 @@ autor escolha o modelo antes da implementação.
       `NUMERICAL TIME-STEP = 0`, com `test_time_step`. Um mecanismo novo entra
       como um limite novo em `time_step_limits`. Não considera polidispersidade
       (depende da F11).
-- [ ] **F21 [decisão], rigidez do contato.** A parte do passo de tempo está
-      resolvida pela F23. Falta decidir a constante do Hertz (hoje 100, fixa): com
-      λ ≥ 5 ou Pe ≤ 0,1 as sobreposições são grandes. Opção: constante
-      proporcional às forças, para limitar a sobreposição esperada (por exemplo,
-      0,1 raio), ao custo de Δt menor.
+- [x] **F21, rigidez do contato** (B15), com `test_time_step` e `test_contact`.
+- [x] **F24, arranjo ordenado** para qualquer N, com `test_initial_arrangement`.
 - [ ] **F18, continuação de simulação.** `setup.f90` lê `posicao*.plt`,
       `velocidade*.plt` e `particula_teste.plt`, mas o código grava
       `position*`, `velocity*` e `test_particle.plt` (visto por leitura, não
@@ -270,8 +289,7 @@ autor escolha o modelo antes da implementação.
 - [ ] **F14, rampa de frequência do campo.** Falta o fator 1/n_f; além disso,
       `intervalo` não é definido quando só a rampa de cisalhamento está ligada.
 - [ ] **F15, Duffing.** Corrigir o RK4 dos estágios de h.
-- [ ] **F16, remoção inicial de sobreposição.** Usar imagem mínima e repetir
-      até não haver mais sobreposição.
+- [x] **F16, sobreposição inicial** (B16), com `test_initial_arrangement`.
 - [ ] **F17 [decisão], fator de estrutura.** A opção só abre o arquivo: remover
       ou implementar S(k).
 - [x] Remover o `__pycache__` versionado e revisar o `.gitignore`.
@@ -284,23 +302,26 @@ autor escolha o modelo antes da implementação.
 
 ### Fase C: validações (pasta `validation/` corrigida)
 
-- [ ] **Dipolar:** M(φ) contra Langevin, MMF1 e MMF2 (`literature_database.py`);
-      documentar o viés de dt.
-- [ ] **Hidrodinâmica:**
-  - separar o caso de rede cúbica (Hasimoto, exato) do caso aleatório
-    (Batchelor, Richardson–Zaki, Brady–Durlofsky);
-  - revisar o `literature_database.dat` e o README;
-  - discutir o efeito de N finito.
+- [x] **Magnetização de equilíbrio** (`validation/equilibrium_magnetization`):
+      α = 1 e λ = 0,5, 1 e 2 contra Langevin e Ivanov–Kuznetsova (MMF2), com
+      N = 128 e 50 realizações. Diferença para a MMF2: até 1 % com λ = 0,5;
+      até −2 % com λ = 1; +2 % (φ = 0,04), −5 % (φ = 0,20) com λ = 2.
+      Com λ = 2 e φ = 0,20, o tamanho da caixa não explica a diferença:
+      0,514, 0,522 e 0,518 (±0,003) para N = 32, 128 e 400.
+- [x] **Sedimentação** (`validation/sedimentation_velocity`): rede cúbica
+      (Hasimoto), arranjos aleatórios (Batchelor, Brady–Durlofsky,
+      Richardson–Zaki), efeito de N e partículas livres.
 - [ ] **Casos novos sugeridos:**
   - difusão translacional e rotacional livre (D* = 1/Pe*, D_r* = 3/(4Pe*));
   - campo rotativo de partícula isolada (frequência crítica);
   - cisalhamento: rotação de Jeffery de esfera, ω = −γ̇/2.
-- [ ] Atualizar o README de cada pasta e o README principal.
+- [x] README principal, de `validation/` e de `benchmarks_HPC/` reescritos para
+      o usuário, sem referência a testes ou ao desenvolvimento. Manter assim.
 
 ### Fase D: documentação e versão
 
-- [ ] Atualizar `docs/formulation/simmsus_formulation.tex` após cada correção;
-      a seção 9 vira um histórico de correções.
+- [ ] Atualizar `docs/formulation/simmsus_formulation.tex` e o PDF após cada
+      mudança da física, em linguagem para o usuário.
 - [ ] Merge `dev-2026` → `main` e tag `v2026.0`.
 
 ### Fase E: novas implementações (cada uma em `feat/<nome>`)
@@ -320,7 +341,7 @@ autor escolha o modelo antes da implementação.
 ## 6. Como retomar uma sessão (Claude Code no servidor)
 
 1. `git switch dev-2026 && git pull --ff-only`
-2. Ler este arquivo e a seção 9 de `docs/formulation/simmsus_formulation.tex`.
+2. Ler este arquivo.
 3. Ver o último item marcado no roteiro e o `git log --oneline -15`.
 4. Propor o plano do próximo item ao autor, em português, antes de editar o
    código.
