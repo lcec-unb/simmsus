@@ -498,7 +498,7 @@ Equation & Scheme \\
 Positions & explicit Euler (Euler--Maruyama), $\bx^{n+1}=\bx^{n}+\Delta t\,\bu^{n}$, followed by periodic wrapping into $[0,L)^2\times[0,H)$ \\
 Inertial velocity \eqref{eq:T2} & classical RK4 with $\bF$ frozen over the step \\
 Angular velocity \eqref{eq:rot} & exact exponential integrator with $\bT$ frozen: $\bom^{n+1}=e^{-\Delta t/\mathrm{St}_r}\bom^{n}+(1-e^{-\Delta t/\mathrm{St}_r})(\bT^{n}+\tfrac12\nabla\times\bu^\infty)$ \\
-Dipoles \eqref{eq:dip} & explicit Euler applied component by component in place (Gauss--Seidel order $x,y,z$), followed by renormalization $|\bd_i|=1$ \\
+Dipoles \eqref{eq:dip} & exact rotation by the angle $|\bom^{n+1}|\Delta t$ around $\bom^{n+1}$ (Rodrigues), followed by renormalization $|\bd_i|=1$ against round-off \\
 Duffing signal & four-stage scheme of Runge--Kutta type, pre-tabulated \\
 \bottomrule
 \end{tabularx}
@@ -720,14 +720,14 @@ $\dot\gamma=6$. With $\mathrm{St}_r=0$ (and an exact rotation of the dipoles,
 next item) both components agree with the theory within $3\%$, except $M_z$ at
 $\dot\gamma=6$ ($6\%$); all the differences are below three standard errors.
 
-\item \textbf{Dipoles updated in place.} The three components of
-$\bd+\Delta t\,\bom\times\bd$ are computed one after the other, each with the
-values already updated. With Brownian rotation the second-order terms do not
-average out and bias the orientation. For free dipoles with $\alpha=0.5$ and
-$\Delta t=0.01$, $M$ is $2\%$ below Langevin with $\mathrm{St}_r=0.1$ and $35\%$
-below with $\mathrm{St}_r=0$. An exact rotation by the angle $|\bom|\Delta t$
-removes the bias in both cases ($0.1644\pm0.0007$ and $0.1639\pm0.0007$,
-Langevin $0.1640$).
+\item \textbf{Dipoles updated in place (corrected, \code{ablation-B13}).} Up
+to \code{ablation-B12} the three components of $\bd+\Delta t\,\bom\times\bd$
+were computed one after the other, each with the values already updated. With
+Brownian rotation the second-order terms do not average out and bias the
+orientation: for free dipoles with $\alpha=0.5$ and $\Delta t=0.01$, $M$ was
+$2\%$ below Langevin with $\mathrm{St}_r=0.1$ and $35\%$ below with
+$\mathrm{St}_r=0$. The exact rotation (\code{rotate\_dipole}) removes the bias in
+both cases (\code{test\_free\_dipoles}).
 
 \item \textbf{Flow accumulated in $\bom$ and $\bu$ (corrected,
 \code{ablation-B10}).} Up to \code{ablation-B9}, $-\dot\gamma/2$ was

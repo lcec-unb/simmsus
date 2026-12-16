@@ -323,17 +323,13 @@ subroutine main
         nsplit = max(0, min(N, nsplit))
         do j = 1, rea
           do i = nsplit + 1, N
-            call evoldip(Di(j,i,1), Di(j,i,2), Di(j,i,3), W(j,i,2), W(j,i,3), dt)
-            call evoldip(Di(j,i,2), Di(j,i,3), Di(j,i,1), W(j,i,3), W(j,i,1), dt)
-            call evoldip(Di(j,i,3), Di(j,i,1), Di(j,i,2), W(j,i,1), W(j,i,2), dt)
+            call rotate_dipole(Di(j,i,:), W(j,i,:), dt)
           end do
         end do
       else
         do j = 1, rea
           do i = 1, N
-            call evoldip(Di(j,i,1), Di(j,i,2), Di(j,i,3), W(j,i,2), W(j,i,3), dt)
-            call evoldip(Di(j,i,2), Di(j,i,3), Di(j,i,1), W(j,i,3), W(j,i,1), dt)
-            call evoldip(Di(j,i,3), Di(j,i,1), Di(j,i,2), W(j,i,1), W(j,i,2), dt)
+            call rotate_dipole(Di(j,i,:), W(j,i,:), dt)
           end do
         end do
       end if

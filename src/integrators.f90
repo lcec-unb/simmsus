@@ -181,28 +181,38 @@ end subroutine resomega
 
 
 !*************************************************!
-! 		     SIMMSUS			  ! 
-!SUBROUTINE: evoldip				  !					         
-!Last update: 16/07/2023			  !
+!                      SIMMSUS                    !
+! SUBROUTINE: rotate_dipole                       !
+!*************************************************!
+! Evolves the orientation of one dipole carried by!
+! the particle,                                   !
+!     dd/dt = omega x d,                          !
+! during one time step with constant omega: exact !
+! rotation of the angle |omega|*dt around omega   !
+! (Rodrigues). The modulus of d is preserved.     !
+!                                                 !
+! Up to ablation-B12 the three components were    !
+! updated one after the other with d + dt omega x !
+! d, each with the values already updated, which  !
+! biases the orientation in the presence of noise.!
 !*************************************************!
 
-!*************************************************!
-! Subroutine resposible for evolving the dipole	  !
-! orientation for each particle			  !
-!*************************************************!
-
-subroutine evoldip(a,b,c,d,e,f)
+subroutine rotate_dipole(d, omega, dt)
   implicit none
-  real :: a  ! Dipole moment orientation to be calculated
-  real :: b  ! Particle dipole moment in the j direction
-  real :: c  ! Particle dipole moment in the k direction
-  real :: d  ! Angular velocity in the j direction
-  real :: e  ! Angular velocity in the k direction
-  real :: f  ! Time-step
+  real, intent(inout) :: d(3)      ! dipole orientation
+  real, intent(in)    :: omega(3)  ! angular velocity
+  real, intent(in)    :: dt        ! time-step
+  real :: modw, e(3), exd(3), c, s
 
-! d(di)/dt = omega_i x di for particle i
+  modw = sqrt(sum(omega**2))
+  if (modw <= tiny(1.0)) return
 
-  a = a + (d*c - e*b)*f
-end subroutine evoldip
+  e = omega/modw
+  c = cos(modw*dt)
+  s = sin(modw*dt)
+  exd = (/ e(2)*d(3) - e(3)*d(2), e(3)*d(1) - e(1)*d(3), e(1)*d(2) - e(2)*d(1) /)
+
+  d = c*d + s*exd + (1.0 - c)*sum(e*d)*e
+end subroutine rotate_dipole
 
 end module integrators_module
