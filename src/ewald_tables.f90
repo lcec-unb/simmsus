@@ -13,6 +13,31 @@ implicit none
 contains
 
 !*************************************************!
+!                      SIMMSUS                    !
+! SUBROUTINE: ewald_parameters                    !
+!*************************************************!
+! Splitting parameter qsi and size of the         !
+! reciprocal lattice for a box l x l x h, h >= l  !
+! (h/l = BOX ASPECT RATIO).                       !
+!                                                 !
+! qsi = sqrt(pi)/l, so that the images n = -2..2  !
+! are enough in real space. The reciprocal terms decay as       !
+! exp(-k^2/(4 qsi^2)): the vectors kept in z      !
+! (|n| <= nkz) are all those with |k| below the   !
+! first one neglected in x and y, 4 pi/l. With    !
+! h = l this gives nkz = 1 (27 vectors); with     !
+! h = 2l and 4l, nkz = 3 and 7.                   !
+!*************************************************!
+
+subroutine ewald_parameters
+  implicit none
+
+  qsi = 1.0*((pi**0.5)/((l*l*l)**(1.0/3.0)))
+  nkz = max(1, ceiling(2.0*h/l - 1.0e-3) - 1)
+  nbr = 9*(2*nkz + 1)
+end subroutine ewald_parameters
+
+!*************************************************!
 ! 		     SIMMSUS			  ! 
 !SUBROUTINE: tabelagreen			  !					         
 !Last update: 16/07/2023			  !
@@ -98,9 +123,9 @@ subroutine tabelagreen(a,e,f,g,y)
     ! Same procedure done now for the reciprocal space
     ! Calculating all possible wave numbers
     ! from the smallest |k| (2pi/max(L,H)) to the largest |k| of the
-    ! reciprocal lattice (n = -1..1 for 27 cells, -2..2 for 125 cells)
+    ! reciprocal lattice (n = -1..1 in x and y, -nkz..nkz in z)
     kmin_tab = 2.0*pi/max(e,y)
-    kmax_tab = real((nint(g**(1.0/3.0)) - 1)/2) * 2.0*pi*sqrt(2.0/(e*e) + 1.0/(y*y))
+    kmax_tab = 2.0*pi*sqrt(2.0/(e*e) + real(nkz*nkz)/(y*y))
     d(1,i) = kmin_tab + (i-1)*((kmax_tab - kmin_tab)/9999.0)
 
     ! Determining the 2th and 4th powers of these possible wave numbers
@@ -269,10 +294,9 @@ implicit none
 
 integer, intent(in) :: k
 integer auxper(5), auxper2(5), auxper3(5)
-integer aux, auxk, a, b, c, i, s
+integer aux, a, b, c, i, s
 
 aux = nint(nb**(1.0/3.0))
-auxk = nint(nbr**(1.0/3.0))
 
 ! Creating the lattices indeces in the real space
 
@@ -353,60 +377,17 @@ end if
 
 ! Creating the lattice's indeces in the reciprocal space
 
-if(auxk == 5)then
-auxper(1)=1
-auxper(2)=2
-auxper(3)=3
-auxper(4)=4
-auxper(5)=5
+if (allocated(ILR)) deallocate(ILR)
+allocate(ILR(nbr,3))
 
-auxper2(1)=0
-auxper2(2)=5
-auxper2(3)=10
-auxper2(4)=15
-auxper2(5)=20
-
-auxper3(1)=0
-auxper3(2)=25
-auxper3(3)=50
-auxper3(4)=75
-auxper3(5)=100
-end if
-
-if(auxk == 3)then
-auxper(1)=1
-auxper(2)=2
-auxper(3)=3
-
-auxper2(1)=0
-auxper2(2)=3
-auxper2(3)=6
-
-auxper3(1)=0
-auxper3(2)=9
-auxper3(3)=18
-end if
-
-do a=1,auxk
-do b=1,auxk
-do c=1,auxk
-
-! Number of reciprocal lattices
-
-s=auxper3(a)+ auxper2(b) +auxper(c)
-
-if(auxk == 5) then
-ILR(s,1)=a-3
-ILR(s,2)=b-3
-ILR(s,3)=c-3
-end if
-
-if(auxk == 3) then
-ILR(s,1)=a-2
-ILR(s,2)=b-2
-ILR(s,3)=c-2
-end if
-
+s = 0
+do a=-1,1
+do b=-1,1
+do c=-nkz,nkz
+s = s + 1
+ILR(s,1)=a
+ILR(s,2)=b
+ILR(s,3)=c
 end do
 end do
 end do
@@ -430,7 +411,7 @@ end subroutine estrutura_periodica
 
 subroutine interpola_reciproco(a,b,c,d,e,f)
   implicit none
-  ! a = number of reciprocal lattices (e.g., 27 or 125)
+  ! a = number of reciprocal vectors (nbr)
   ! b = cof3   (grade de k de referência)   [2 x 10000]
   ! c = cofx   (tabela a interpolar)        [2 x 10000]
   ! d = coeficientex (saída: valor interpolado)

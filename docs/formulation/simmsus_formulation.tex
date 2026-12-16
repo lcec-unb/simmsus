@@ -336,6 +336,7 @@ are displaced by a Lees--Edwards offset (\S\ref{sec:LE}).
 
 %======================================================================
 \section{Periodic interactions: Ewald summation}
+\label{sec:ewald}
 %======================================================================
 
 When any of \code{ACCOUNT HYDRODYNAMIC INTERACTIONS},
@@ -343,15 +344,18 @@ When any of \code{ACCOUNT HYDRODYNAMIC INTERACTIONS},
 the long-range interactions are computed by Ewald summation over the lattice
 $\bm{n}=(n_xL,\,n_yL,\,n_zH)$. The splitting parameter is
 \begin{equation}
-  \xi=\frac{\sqrt{\pi}}{V^{1/3}},\qquad V=L^{2}H .
+  \xi=\frac{\sqrt{\pi}}{L},\qquad V=L^{2}H,\qquad H\ge L .
 \end{equation}
 The real-space sum runs over $125$ cells ($n_\alpha\in\{-2,\dots,2\}$) with
 cutoff $r_c=4.5/\xi$. Image cells whose centre-to-box distance exceeds
-$r_c$ plus the box diagonal are skipped. The reciprocal sum runs over the $26$
+$r_c$ plus the box diagonal are skipped. The reciprocal sum runs over the
 nonzero wave vectors
 \begin{equation}
-  \bk=2\pi\Big(\frac{n_x}{L},\frac{n_y}{L},\frac{n_z}{H}\Big),\qquad n_\alpha\in\{-1,0,1\}.
+  \bk=2\pi\Big(\frac{n_x}{L},\frac{n_y}{L},\frac{n_z}{H}\Big),\qquad n_x,n_y\in\{-1,0,1\},\quad |n_z|\le\lceil 2H/L\rceil-1 .
 \end{equation}
+The range of $n_z$ keeps every wavelength that is kept in $x$ and $y$: there
+are $26$ vectors in a cubic box, and $62$ and $134$ for $H/L=2$ and $4$
+(\code{ewald\_parameters}).
 The radial functions are tabulated once (\code{tabelagreen}) on $10^{4}$
 points. They are linearly interpolated in $r\in[2,\sqrt3\,L\,5]$ and in
 $|\bk|\in[k_{\min},k_{\max}]$, the range of the actual reciprocal lattice.
@@ -411,7 +415,8 @@ For $\xi\to0$, $\mathcal B\to r^{-3}$, $\mathcal C\to3r^{-5}$ and
 $\mathcal D\to15r^{-7}$, and Eqs.~\eqref{eq:ewT}--\eqref{eq:ewF} reduce to the
 pair laws \eqref{eq:fdip}--\eqref{eq:tdip}. The self term $j=i$ in the
 reciprocal torque sum is the interaction with the particle's own images. The
-corresponding self-energy correction, $\propto\bd_i$, exerts no torque. The
+corresponding self-energy correction, $\propto\bd_i$, exerts no torque. In a
+cubic box the images exert no torque either; in an elongated box they do. The
 sums are independent of $\xi$ to about $10^{-4}$ and agree with an independent
 Python implementation (\code{tests/unit/test\_prefactors.f90}).
 
@@ -558,7 +563,7 @@ neither HI nor inertia & (T1) \\
 \code{MIX MAGNETIC AND NON MAGNETIC} & first $\lfloor fN\rfloor$ particles non-magnetic and non-rotating \\
 \code{FLUCTUATION MODE} & mean velocity subtracted per realization \\
 \code{STATIC (T) OR DYNAMIC (F)} & static: only two time steps (configuration sampling) \\
-any periodic option & Ewald setup, $\xi=\sqrt\pi/V^{1/3}$ \\
+any periodic option & Ewald setup, $\xi=\sqrt\pi/L$ \\
 \bottomrule
 \end{longtable}
 
@@ -661,12 +666,14 @@ $\phi=0.10$--$0.15$), so this matters. The present treatment is described in
 \S\ref{sec:overlap} and checked by \code{test\_hydro\_ewald} and
 \code{test\_dipolar\_contact} against converged sums.
 
-\item \textbf{Elongated boxes (verified).} The reciprocal lattice has
-$n_\alpha=-1,0,1$ in every direction, which is enough only for a cubic box.
-For \code{BOX ASPECT RATIO} $=2$ and $4$, with $L=12$, the transverse pair
-mobility is $4\%$ and $23\%$ below the converged sum, and the largest error of
-the dipolar torque is $4\%$ and $5\%$. Until this is corrected, periodic
-interactions should be used with cubic boxes only.
+\item \textbf{Elongated boxes (corrected).} Up to \code{ablation-B9} the
+reciprocal lattice had $n_\alpha\in\{-1,0,1\}$ in every direction and
+$\xi=\sqrt\pi/V^{1/3}$, which is enough only for a cubic box. For
+\code{BOX ASPECT RATIO} $=2$ and $4$, with $L=12$, the transverse pair mobility
+was $4\%$ and $23\%$ below the converged sum; the dipolar torque was affected
+by at most $0.5\%$ and the force was not affected. With the parameters of
+\S\ref{sec:ewald} the errors of the mobilities are about $3\times10^{-5}$
+(\code{test\_elongated\_box}). Cubic boxes are unchanged.
 
 \item \textbf{Brownian motion with hydrodynamic interactions.} In path (T3) the
 Brownian force is multiplied by $\bM$. The resulting displacement covariance is
@@ -744,7 +751,7 @@ $\mathrm{St},\ \mathrm{St}_r,\ \mathrm{Pe}$ & \code{St, Str, Pe} & \code{input},
 $\xi$ & \code{qsi} & \code{main} \\
 $A,B$; $\bM^{(2)}$ & \code{cof1, cof2}; \code{cof3} & \code{ewald\_tables} \\
 $\mathcal B,\ \mathcal C,\ \mathcal D$; $G$ & \code{cof4, cof5, cof6}; \code{cof7}, $-$\code{cof8} & \code{ewald\_tables} \\
-real/reciprocal lattices & \code{ILF (125)}, \code{ILR (27)} & \code{ewald\_tables} \\
+real/reciprocal lattices & \code{ILF (125)}, \code{ILR (nbr)} & \code{ewald\_tables} \\
 $D_i,\ \beta_i$ & \code{DIAM, beta} & \code{setup} \\
 $\mathbf Q$, $S$, $C_Q$, $\tau_M^{\mathrm{dyn}}$ & \code{Qrea, Smean}; \code{nematic\_autocorrelation} & \code{analysis}, \code{statistics} \\
 \bottomrule

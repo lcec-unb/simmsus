@@ -45,11 +45,11 @@ subroutine periodic_interactions(k)
 ! local variables for optimization of the           !
 ! reciprocal space calculation                      !
 
- real :: konda_x_s(27), konda_y_s(27), konda_z_s(27)
- real :: knormal_x_s(27), knormal_y_s(27), knormal_z_s(27)
- real :: modk_s(27)
- real :: coef3_s(27), coef7_s(27), coef8_s(27)
- integer :: aux_periodico_s(27)
+ real :: konda_x_s(nbr), konda_y_s(nbr), konda_z_s(nbr)
+ real :: knormal_x_s(nbr), knormal_y_s(nbr), knormal_z_s(nbr)
+ real :: modk_s(nbr)
+ real :: coef3_s(nbr), coef7_s(nbr), coef8_s(nbr)
+ integer :: aux_periodico_s(nbr)
 
 !--------- cutoff choice and preprocessing ----------
  call periodic_setup_cutoffs(cutoff, rcut_h, rcut_h2, kcut_h, &
@@ -1056,11 +1056,11 @@ subroutine periodic_precompute_reciprocal(konda_x_s, konda_y_s, konda_z_s, &
                                           modk_s, coef3_s, coef7_s, coef8_s, &
                                           aux_periodico_s)
  implicit none
- real, intent(out) :: konda_x_s(27), konda_y_s(27), konda_z_s(27)
- real, intent(out) :: knormal_x_s(27), knormal_y_s(27), knormal_z_s(27)
- real, intent(out) :: modk_s(27)
- real, intent(out) :: coef3_s(27), coef7_s(27), coef8_s(27)
- integer, intent(out) :: aux_periodico_s(27)
+ real, intent(out) :: konda_x_s(nbr), konda_y_s(nbr), konda_z_s(nbr)
+ real, intent(out) :: knormal_x_s(nbr), knormal_y_s(nbr), knormal_z_s(nbr)
+ real, intent(out) :: modk_s(nbr)
+ real, intent(out) :: coef3_s(nbr), coef7_s(nbr), coef8_s(nbr)
+ integer, intent(out) :: aux_periodico_s(nbr)
  integer :: s
 
 do s = 1, nbr ! Beginning of the precompute loop in "s"
@@ -1114,11 +1114,11 @@ subroutine periodic_reciprocal_space_qi(q, i, cutoff, kcut_h, kcut_m, kcut_max, 
  integer, intent(in) :: q, i
  logical, intent(in) :: cutoff
  real, intent(in) :: kcut_h, kcut_m, kcut_max
- real, intent(in) :: konda_x_s(27), konda_y_s(27), konda_z_s(27)
- real, intent(in) :: knormal_x_s(27), knormal_y_s(27), knormal_z_s(27)
- real, intent(in) :: modk_s(27)
- real, intent(in) :: coef3_s(27), coef7_s(27), coef8_s(27)
- integer, intent(in) :: aux_periodico_s(27)
+ real, intent(in) :: konda_x_s(nbr), konda_y_s(nbr), konda_z_s(nbr)
+ real, intent(in) :: knormal_x_s(nbr), knormal_y_s(nbr), knormal_z_s(nbr)
+ real, intent(in) :: modk_s(nbr)
+ real, intent(in) :: coef3_s(nbr), coef7_s(nbr), coef8_s(nbr)
+ integer, intent(in) :: aux_periodico_s(nbr)
 
 ! local variables                                   !
  real    :: rn(3)
@@ -1509,11 +1509,11 @@ subroutine periodic_reciprocal_space_kernel(cutoff, kcut_h, kcut_m, kcut_max, &
  implicit none
  logical, intent(in) :: cutoff
  real, intent(in) :: kcut_h, kcut_m, kcut_max
- real, intent(in) :: konda_x_s(27), konda_y_s(27), konda_z_s(27)
- real, intent(in) :: knormal_x_s(27), knormal_y_s(27), knormal_z_s(27)
- real, intent(in) :: modk_s(27)
- real, intent(in) :: coef3_s(27), coef7_s(27), coef8_s(27)
- integer, intent(in) :: aux_periodico_s(27)
+ real, intent(in) :: konda_x_s(nbr), konda_y_s(nbr), konda_z_s(nbr)
+ real, intent(in) :: knormal_x_s(nbr), knormal_y_s(nbr), knormal_z_s(nbr)
+ real, intent(in) :: modk_s(nbr)
+ real, intent(in) :: coef3_s(nbr), coef7_s(nbr), coef8_s(nbr)
+ integer, intent(in) :: aux_periodico_s(nbr)
 
 ! local variables                                   !
  integer :: q, i
@@ -1625,11 +1625,11 @@ subroutine periodic_reciprocal_space_kernel_openacc(cutoff, kcut_h, kcut_m, kcut
  implicit none
  logical, intent(in) :: cutoff
  real, intent(in) :: kcut_h, kcut_m, kcut_max
- real, intent(in) :: konda_x_s(27), konda_y_s(27), konda_z_s(27)
- real, intent(in) :: knormal_x_s(27), knormal_y_s(27), knormal_z_s(27)
- real, intent(in) :: modk_s(27)
- real, intent(in) :: coef3_s(27), coef7_s(27), coef8_s(27)
- integer, intent(in) :: aux_periodico_s(27)
+ real, intent(in) :: konda_x_s(nbr), konda_y_s(nbr), konda_z_s(nbr)
+ real, intent(in) :: knormal_x_s(nbr), knormal_y_s(nbr), knormal_z_s(nbr)
+ real, intent(in) :: modk_s(nbr)
+ real, intent(in) :: coef3_s(nbr), coef7_s(nbr), coef8_s(nbr)
+ integer, intent(in) :: aux_periodico_s(nbr)
 
 ! local variables                                   !
  integer :: q, i, s, j

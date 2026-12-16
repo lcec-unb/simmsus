@@ -27,7 +27,6 @@ subroutine main
   real    :: applied_field(3)
   ! Pre-calibrated numerical variables
   nb        = 125         ! number of phiscal cells for periodic interactions
-  nbr       = 27          ! number of reciprocal cells for periodic interactions
   Str       = 1.0E-01     ! rotational Stokes number
   shearratei = shearrate  ! shear-rate
   Per       = (4.0/3.0)*Pe ! rotational Peclet number
@@ -83,7 +82,7 @@ subroutine main
   end if
 
   ! Defining local simulation parameters
-  qsi = 1.0*((pi**0.5)/((l*l*h)**(1.0/3.0))) ! convergence parameter
+  call ewald_parameters ! convergence parameter and reciprocal lattice
 
   ! Pre-tabulação e estrutura periódica
   k = 0

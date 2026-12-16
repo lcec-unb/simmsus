@@ -64,7 +64,11 @@ real tempo
 ! frequencies
 real Str, freqcampo, freqbeat
 real n3, shearrate, St
-real ILF(125,3), ILR(27,3)
+real ILF(125,3)
+! Reciprocal lattice: n = -1..1 in x and y and -nkz..nkz in z, with
+! nbr = 9*(2*nkz + 1) vectors, set by ewald_parameters (27 in a cubic box)
+integer :: nkz = 1
+real, allocatable :: ILR(:,:)
 real cof1(2,10000), cof2(2,10000)
 real cof3(2,10000), cof4(2,10000)
 real cof5(2,10000), cof6(2,10000)
