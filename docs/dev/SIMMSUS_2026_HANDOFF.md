@@ -114,6 +114,8 @@ Branch `dev-2026`, criado a partir de `refactor/limpeza-correcoes`.
 | `ablation-B10` | cisalhamento: ω e velocidade com inércia relaxam para o escoamento local |
 | `ablation-B11` | Lees–Edwards completo: deformação acumulada, redes real e recíproca inclinadas, salto nas faces em z |
 | `ablation-B12` | forças dipolares de Ewald calculadas antes da soma de forças |
+| `ablation-B13` | rotação exata dos dipolos |
+| `ablation-B14` | sem relaxação rotacional quando não há inércia de partícula |
 
 Também foram feitos, sem tag por não alterarem a dinâmica:
 - `private` corretos nos laços OpenMP;
@@ -125,7 +127,8 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
 - vetores recíprocos e ξ adequados a caixas alongadas (`ewald_parameters`).
   Caixas cúbicas não mudam;
 - tabela `cof5` preenchida também quando só as forças dipolares são periódicas
-  (antes as forças eram NaN com `PERIODIC MAGNETIC TORQUES = F`).
+  (antes as forças eram NaN com `PERIODIC MAGNETIC TORQUES = F`);
+- passo de tempo automático com `NUMERICAL TIME-STEP = 0` (`time_step.f90`).
 
 ### Fatos técnicos estabelecidos
 
@@ -133,9 +136,12 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
   torque = 6λ/Pe*, com Pe* = Pe com sedimentação ou cisalhamento e Pe* = 1 na
   escala a²/D. Execuções anteriores a dezembro de 2026 tinham torques de Ewald
   ≈ π·λ e forças diretas λ/4.
-- **Validação dipolar:** pós-correção, M/Md bate com a MMF2 de Ivanov e
-  Kuznetsova para λ = 1 (λ efetivo de 0,96 a 1,04). Há um viés de integração em
-  λ = 0 com dt = 0,01: M/Md = 0,307, contra 0,313 de Langevin.
+- **Validação dipolar:** pós-correção (B5), M/Md bate com a MMF2 de Ivanov e
+  Kuznetsova para λ = 1 (λ efetivo de 0,96 a 1,04). Refazer com a B14: o viés de
+  2 % em λ = 0 (M/Md = 0,307 contra 0,313) vinha da atualização do dipolo (B13).
+- **Dipolos livres:** com campo, M bate com Langevin (0,5374 ± 0,0013 contra
+  0,5373, α = 2). Com campo e cisalhamento, M_y e M_z batem com a solução de
+  Fokker–Planck das orientações.
 - **HI periódica:** até a B6 a soma recíproca era nula (fator ímpar em k).
   Desde a B7 reproduz a rede cúbica exata (erro de 3·10⁻⁵ a 4·10⁻⁴) e somas
   convergidas independentes (10⁻⁵). Toda execução anterior com HI periódica
@@ -144,10 +150,8 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
   avaliação, mas os contatos amplificam o arredondamento. Trajetórias longas
   só podem ser comparadas estatisticamente.
 - **Cisalhamento:** as somas de Ewald em rede inclinada batem com somas
-  convergidas (erro < 10⁻⁴) nos três modos. Dipolos Brownianos livres em
-  cisalhamento seguem a resposta linear, mas só com St_r = 0 e rotação exata do
-  dipolo (ver F10 e F22). A HI não inclui os stresslets. Toda execução anterior
-  com cisalhamento precisa ser refeita.
+  convergidas (erro < 10⁻⁴) nos três modos. A HI não inclui os stresslets. Toda
+  execução anterior com cisalhamento precisa ser refeita.
 - **Convergência em Δt** (B12, forças e torques de Ewald, φ = 0,15, N = 256,
   20 realizações, t = 10, α = 1). Vizinhos em contato por partícula / M_z
   (erro de M_z: 0,004 a 0,006 com λ ≤ 3 e até 0,014 com λ = 5):
@@ -163,8 +167,14 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
   Com Δt = 0,002 os contatos ficam a menos de 4 % do valor convergido. Com
   Δt = 0,01 e λ = 5 a sobreposição máxima chega a 1,8 raios, contra 0,7 com Δt
   pequeno.
+- **Δt automático** (B14, 12 configurações, N = 128): magnetização e velocidade
+  iguais às de Δt/4 dentro do erro; contatos a menos de 5 % (7 % em
+  sedimentação). Com 4 Δt, os contatos ficam de 12 a 17 % baixos. O limite usual
+  é o contato: Δt ≈ 0,0015 para Pe* = 1.
 - **Contato mole.** O Hertz (100 ε^1,5) equilibra a atração dipolar no contato,
-  3λ/Pe*, com sobreposição de 0,10 (λ = 1) a 0,28 (λ = 5) raios.
+  3λ/Pe*, com sobreposição de 0,10 (λ = 1) a 0,28 (λ = 5) raios. Em
+  cisalhamento com Pe = 0,1 a sobreposição chega a 1,3 raios. O código avisa
+  quando a sobreposição esperada passa de 0,5.
 - **Custo:** as forças dipolares diretas rodam em um só núcleo da CPU, mesmo no
   modo OPENACC, e dominam o tempo quando `PERIODIC MAGNETIC FORCES = F`.
 - **Soma direta:** por imagem mínima, não reproduz a magnetização de volume,
@@ -192,24 +202,25 @@ Testes unitários, em `tests/unit/`: `test_pbc`, `test_contact`,
 de HI, forças e torques), `test_hydro_ewald` (Hasimoto, par convergido,
 invariância em ξ, simetria e pares sobrepostos), `test_shear_flow` (esfera livre
 em cisalhamento, rotina `main` completa), `test_lees_edwards` (redes inclinadas,
-faces em z e trajetória de um par) e `test_force_order` (velocidade de cada
-passo com as forças do mesmo passo). A regressão tem quatro casos;
+faces em z e trajetória de um par), `test_force_order` (velocidade de cada
+passo com as forças do mesmo passo), `test_free_dipoles` (Langevin),
+`test_dipoles_in_shear` (Fokker–Planck) e `test_time_step` (Δt automático). A regressão tem quatro casos;
 `shear_ewald` cobre cisalhamento, HI e forças de Ewald juntos.
 
 A comparação com tolerância da regressão é frouxa: não detecta um erro de 1 %
 no torque da GPU. Quem detecta é `test_parallel_modes`.
 
 A ablação está em `tests/ablation/`. Os comandos estão no README da pasta; os
-executáveis B0–B12 são compilados a partir das tags.
+executáveis B0–B14 são compilados a partir das tags.
 
 ### Pendências na GPU (ainda não executadas)
 
 - [x] `make openacc` do branch atual: compila no servidor (dezembro de 2026)
 - [x] regressão com `--tol` no build nvfortran, em SERIAL e OPENACC (F0)
-- [ ] campanha de ablação B0–B12 (e as próximas tags)
+- [ ] campanha de ablação B0–B14 (e as próximas tags)
 - [ ] validação dipolar completa com o código corrigido
 - [ ] varredura τ_M(λ) em `campaigns/tau_M_lambda_rotating/`, a refazer:
-      F8 e F19 já foram corrigidas, mas falta resolver o F21 (passo de tempo)
+      usar a B14 e o Δt automático; com λ ≥ 5, decidir antes o F21
 
 ---
 
@@ -228,30 +239,25 @@ autor escolha o modelo antes da implementação.
 - [x] **F19, pares sobrepostos:** Rotne–Prager na HI (B8) e dipolos saturados em
       r = 2 (B9), nos caminhos direto e de Ewald (`overlap_table`).
 - [x] **F20, caixas alongadas** (`ewald_parameters`, `test_elongated_box`).
-- [ ] **F22 [aprovar], rotação do dipolo.** `evoldip` atualiza as três
-      componentes em sequência, usando as já atualizadas. Com ruído, isso enviesa
-      a orientação: M fica 2 % abaixo de Langevin com St_r = 0,1 (é o viés de
-      λ = 0 já conhecido, 0,307 contra 0,313) e 35 % abaixo com St_r = 0.
-      Correção testada fora do repositório: rotação exata de |ω|Δt. Muda todas as
-      execuções com dipolos. Fazer **antes** da F10.
-- [ ] **F21 [decisão], passo de tempo e rigidez do contato com λ alto.**
-      Convergência medida (ver "Fatos técnicos"). Proposta: Δt ≤ 0,002 para
-      λ ≥ 3 ou quando a estrutura importa; Δt = 0,005 para magnetização com
-      λ ≤ 3. Falta decidir a constante do Hertz.
+- [x] **F22, rotação exata do dipolo** (B13), com `test_free_dipoles`.
+- [x] **F23, passo de tempo automático** (sugestão do autor):
+      `NUMERICAL TIME-STEP = 0`, com `test_time_step`. Um mecanismo novo entra
+      como um limite novo em `time_step_limits`. Não considera polidispersidade
+      (depende da F11).
+- [ ] **F21 [decisão], rigidez do contato.** A parte do passo de tempo está
+      resolvida pela F23. Falta decidir a constante do Hertz (hoje 100, fixa): com
+      λ ≥ 5 ou Pe ≤ 0,1 as sobreposições são grandes. Opção: constante
+      proporcional às forças, para limitar a sobreposição esperada (por exemplo,
+      0,1 raio), ao custo de Δt menor.
 - [ ] **F18, continuação de simulação.** `setup.f90` lê `posicao*.plt`,
       `velocidade*.plt` e `particula_teste.plt`, mas o código grava
       `position*`, `velocity*` e `test_particle.plt` (visto por leitura, não
       executado). Com cisalhamento, a continuação também precisa gravar e ler
       `shear_offset`.
 - [x] **F9, escoamento acumulado em ω e em u** (B10), com `test_shear_flow`.
-- [ ] **F10 [decisão], relaxação rotacional sempre ativa** (Str = 0,1 fixo,
-      mesmo com `PARTICLE INERTIA = F`). Opções:
-  - ω = T sem inércia (exige a F22 antes);
-  - Str como entrada opcional.
-
-      Com Str = 0,1, M_z sob cisalhamento fica 8 % (γ̇ = 3) e 34 % (γ̇ = 6) abaixo
-      da resposta linear (λ = 0, α = 0,5, Pe = 1); com Str = 0 e rotação exata,
-      concorda. Também deve afetar τ_M e campos rotativos rápidos.
+- [x] **F10, relaxação rotacional** (B14): sem inércia de partícula, ω = T +
+      ½∇×u∞, com `test_dipoles_in_shear`. Com `PARTICLE INERTIA = T` continua
+      St_r = 0,1 fixo; para uma esfera homogênea seria 0,3 St **[decisão]**.
 - [ ] **F11 [decisão], polidispersidade:**
   - β é relativo à partícula 1, que é sorteada;
   - a sedimentação escala com β³ e o Browniano com β⁻²;
