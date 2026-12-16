@@ -28,6 +28,7 @@ SRC = variables.f90 \
       analysis.f90 \
       subroutines.f90 \
       input.f90 \
+      time_step.f90 \
       diagnostics.f90 \
       periodic_interactions.f90 \
       main.f90 \
@@ -112,7 +113,8 @@ $(OBJDIR)/subroutines.o:           $(OBJDIR)/variables.o $(THEMATIC)
 $(OBJDIR)/input.o:                 $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o
 $(OBJDIR)/periodic_interactions.o: $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o
 $(OBJDIR)/statistics.o:            $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o
-$(OBJDIR)/simmsus.o:               $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o $(OBJDIR)/input.o $(OBJDIR)/main.o $(OBJDIR)/statistics.o
+$(OBJDIR)/time_step.o:             $(OBJDIR)/variables.o
+$(OBJDIR)/simmsus.o:               $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o $(OBJDIR)/input.o $(OBJDIR)/time_step.o $(OBJDIR)/main.o $(OBJDIR)/statistics.o
 $(OBJDIR)/diagnostics.o:           $(OBJDIR)/variables.o
 $(OBJDIR)/main.o:                  $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o $(OBJDIR)/periodic_interactions.o $(OBJDIR)/diagnostics.o
 
@@ -131,7 +133,8 @@ TESTDIR   := ../tests
 UNITTESTS := test_pbc test_contact test_dipolar_image test_rng test_prefactors \
              test_parallel_modes test_hydro_ewald test_dipolar_contact \
              test_elongated_box test_shear_flow test_lees_edwards \
-             test_force_order test_free_dipoles test_dipoles_in_shear
+             test_force_order test_free_dipoles test_dipoles_in_shear \
+             test_time_step
 TEST_OBJ   = $(filter-out $(OBJDIR)/simmsus.o,$(OBJ))
 
 unit-tests: all

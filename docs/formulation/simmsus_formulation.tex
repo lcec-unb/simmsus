@@ -530,6 +530,53 @@ Duffing signal & four-stage scheme of Runge--Kutta type, pre-tabulated \\
 \end{algorithmic}
 \end{algorithm}
 
+\subsection{Automatic time step}
+\label{sec:dt}
+With \code{NUMERICAL TIME-STEP} $=0$ the time step is chosen from the physical
+parameters (\code{set\_time\_step}) as
+\begin{equation}
+  \Delta t = \min_m \frac{c_m}{\kappa_m},
+\end{equation}
+rounded down to a round number, where $\kappa_m$ is the rate of mechanism $m$
+and $c_m$ the fraction of its time scale covered by one step:
+
+\begin{center}
+\begin{tabular}{@{}llc@{}}
+\toprule
+Mechanism & $\kappa_m$ & $c_m$ \\
+\midrule
+Relaxation of an overlap & $3k_n\sqrt{\epsilon}$, $k_n=100$ & 0.30 \\
+Relaxation of a dipole & $(3\lambda+\tfrac34\alpha+\tfrac34)/\Pes$ & 0.05 \\
+Strain of the shear & $\max|\dot\gamma|$ & 0.02 \\
+Field or oscillatory shear & largest imposed frequency & 0.03 \\
+Particle inertia & $1/\mathrm{St}$ & 0.10 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Only the active mechanisms and terms are counted. The overlap $\epsilon$ is the
+one at which the Hertz force $k_n\epsilon^{3/2}$ balances the forces that press
+two particles: dipolar attraction at contact $3\lambda/\Pes$, weight $1$, shear
+drag $\dot\gamma$, and, with Brownian motion, the force at the overlap whose
+Hertz energy $\tfrac25k_n\epsilon^{5/2}$ equals $1/\Pes$. For
+$\epsilon>0.5$ a warning is printed: the contact is too soft for the forces. A
+time step given by the user is kept, with a warning if it is larger than the
+automatic one.
+
+The contact is the limiting mechanism in most cases ($\Delta t\simeq0.0015$ for
+$\Pes=1$ and $\lambda=1$--$5$). The coefficients were checked with twelve
+configurations ($N=128$, 20 realizations, $\phi=0.15$): $\lambda=0$--$5$,
+$\alpha=20$, rotating field, particle inertia, shear with $\mathrm{Pe}=0.1$, $1$
+and $10$, and sedimentation with and without Brownian motion. Compared with a
+time step four times smaller, the number of contacts changes by less than $5\%$
+(about $7\%$ in sedimentation, where contacts are few) and the magnetization and
+the settling velocity agree within the statistical error. With a time step four
+times larger the number of contacts is $12$--$17\%$ low for $\lambda=0$--$5$. The
+short-range repulsion, with decay length $0.01$, is not resolved by any of
+these time steps, so that the structure at gaps of that order is not converged.
+Polydispersity is not taken into account.
+
+
 %======================================================================
 \section{Initial conditions and particle sizes}
 %======================================================================

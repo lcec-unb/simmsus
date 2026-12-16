@@ -2,6 +2,7 @@ program simmsus
 use variables
 use subroutines
 use input_module
+use time_step_module
 use main_module
 use statistics_module
 
@@ -39,6 +40,9 @@ print *,''
  
 ! Informing to the user the main timescale based on the input data
 call print_time_scale(ligaih, browniano, shear, gravidade, inertia)
+
+! Automatic time step (NUMERICAL TIME-STEP = 0) or check of the one given
+call set_time_step
 
 ! Start to count the simulation time
  call system_clock(ti, count_rate)

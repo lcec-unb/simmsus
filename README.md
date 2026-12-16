@@ -39,6 +39,7 @@ The validated OpenACC implementation preserves the physical behavior of the Open
 - [Source-Code Organization](#source-code-organization)
   - [`simmsus.f90`](#simmsusf90)
   - [`input.f90`](#inputf90)
+  - [`time_step.f90`](#time_stepf90)
   - [`main.f90`](#mainf90)
   - [`subroutines.f90`](#subroutinesf90)
   - [`periodic_interactions.f90`](#periodic_interactionsf90)
@@ -84,6 +85,7 @@ The repository is organized as follows:
 │   ├── simmsus.f90                 main program
 │   ├── variables.f90               global state, force/torque ledger slots
 │   ├── input.f90                   reading of simconfig.dat
+│   ├── time_step.f90               automatic time step
 │   ├── main.f90                    time loop
 │   ├── subroutines.f90             umbrella module (uses the modules below)
 │   ├── setup.f90                   allocation, box, initial conditions
@@ -224,6 +226,7 @@ This file defines, among several other options:
 - shear flow;
 - statistical post-processing options;
 - execution paradigm, such as serial, OpenMP, or OpenACC;
+- the time step, which can be chosen automatically (see below);
 - optionally, the seed of the random number generator.
 
 The seed is given by an optional last entry of `simconfig.dat`:
@@ -235,6 +238,18 @@ The seed is given by an optional last entry of `simconfig.dat`:
 ```
 
 With a positive seed the run is exactly reproducible; with 0 (or without this entry, as in older `simconfig.dat` files) the generator is seeded from the clock.
+
+### Automatic time step
+
+With
+
+```text
+ NUMERICAL TIME-STEP....................: 0.0000E+00
+```
+
+the time step is computed from the physical parameters of the simulation (`time_step.f90`). It resolves the fastest of the active mechanisms: relaxation of the overlaps between particles in contact, relaxation of the dipoles, strain of the shear flow, period of the field or of an oscillatory shear, and particle inertia. The value and the limit of each mechanism are printed at the beginning of the run. Since `STEP FOR STORING THE RESULTS` is a number of steps, the corresponding time interval is printed too.
+
+A positive time step is always respected, but a warning is printed if it is above the recommended one, or if the forces are so strong that the soft (Hertz) contact allows large overlaps.
 
 Besides the classical outputs, every run writes the diagnostic files `magnetization_realizations.plt` (magnetization of each realization, for error bars among independent realizations), `contacts.plt` (fraction of overlapping pairs, minimum gap, mean overlap) and `pair_distribution.plt` (g(r) over the last 30% of the run).
 
@@ -254,6 +269,10 @@ Main program. It controls the high-level execution flow:
 ## `input.f90`
 
 Reads `simconfig.dat` and stores the selected physical and numerical parameters in global variables defined in `variables.f90`.
+
+## `time_step.f90`
+
+Chooses the time step from the physical parameters (`NUMERICAL TIME-STEP = 0`) or checks the one given by the user. Each mechanism that limits the time step has its own entry in `time_step_limits`.
 
 ## `main.f90`
 
@@ -412,7 +431,7 @@ make test-openacc  # nvfortran, needs a GPU
 make test-all      # all of them
 ```
 
-- `tests/unit/`: small programs that call a single SIMMSUS routine on a known configuration (periodic boundary, repulsion/contact, minimum image of the dipolar interactions, random number generator, consistency of the dipolar prefactors between the direct and the Ewald paths, agreement of the SERIAL, OPENMP and OPENACC kernels, periodic hydrodynamic interactions against the Hasimoto lattice and converged reference sums, dipolar interactions of overlapping pairs, elongated boxes, sheared lattices and Lees-Edwards boundary conditions, free particles in shear, order of the force evaluation).
+- `tests/unit/`: small programs that call a single SIMMSUS routine on a known configuration (periodic boundary, repulsion/contact, minimum image of the dipolar interactions, random number generator, consistency of the dipolar prefactors between the direct and the Ewald paths, agreement of the SERIAL, OPENMP and OPENACC kernels, periodic hydrodynamic interactions against the Hasimoto lattice and converged reference sums, dipolar interactions of overlapping pairs, elongated boxes, sheared lattices and Lees-Edwards boundary conditions, free particles in shear, order of the force evaluation, free Brownian dipoles in a field and in shear, automatic time step).
 - `tests/regression/`: four short runs with a fixed seed (Brownian + dipolar Ewald torques, sedimentation + hydrodynamic interactions, rotating field + hydrodynamic interactions, shear + hydrodynamic interactions + dipolar Ewald forces and torques) compared with stored reference outputs. Byte-identical comparison by default; `run_regression.sh --mode <SERIAL|OPENMP|OPENACC> --tol <tol>` runs the same cases in another parallel mode and compares the first half of the time records within a tolerance (other compilers and OpenACC builds). `--update` regenerates the references after a deliberate change of the physics.
 - `tests/ablation/`: campaign measuring the effect of each physics correction on mean properties of the suspension (see its README).
 
