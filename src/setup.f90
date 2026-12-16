@@ -339,13 +339,6 @@ subroutine initial_condition
   ! local variables
   real    :: xcentro, ycentro, zcentro, xmin, xmax, ymin, ymax, zmin, zmax
   integer :: i, j, k
-  integer, parameter :: MAX_KICKS = 200
-  integer :: tries
-  real    :: r
-  real    :: nr1, nr2, nr3, modrand, scalefac
-  real    :: eps
-
-  eps = max(1.0e-12, tiny(1.0))
 
   ! If you have to continue a previous simulation, then get into this "if clause"
   if (continua) then
@@ -438,64 +431,7 @@ subroutine initial_condition
       if (ordenado) then
         call ordered_arrangement
       else
-        call randomica(0.0, 1.0, nr, (3*N*rea), 1)
-
-        !$OMP PARALLEL DO
-        do j = 1, rea
-          do i = 1, N
-            X(j,i,1) = (l) * nr((i*2+(i-2)+(N*3*(j-1))))
-            X(j,i,2) = (l) * nr((i*2+(i-1)+(N*3*(j-1))))
-            X(j,i,3) = (h) * nr((i*2+(i)+(N*3*(j-1))))
-          end do
-        end do
-        !$OMP END PARALLEL DO
-
-        ! Checking overlaps
-        ! Sequential on purpose: the loop calls randomica, which writes the
-        ! shared array nr and the state of the random number generator
-        do k = 1, rea
-          do i = 1, N
-            do j = 1, N
-              if (i .ne. j) then
-                tries = 0
-                do
-                  r = ((X(k,i,1)-X(k,j,1))**2.0 + (X(k,i,2)-X(k,j,2))**2.0 + (X(k,i,3)-X(k,j,3))**2.0)**0.5
-                  if (r .gt. 2.01) exit
-
-                  ! new brownian "kick" 
-                  call randomica(-1.0, 1.0, nr, 3, 2)
-                  nr1 = nr(1); nr2 = nr(2); nr3 = nr(3)
-                  modrand = (nr1**2.0 + nr2**2.0 + nr3**2.0)**0.5
-
-                  if (modrand .le. eps) then
-                    ! small kick
-                    nr1 = 0.25; nr2 = 0.0; nr3 = 0.0
-                  else
-                    scalefac = 0.25/modrand
-                    nr1 = nr1*scalefac; nr2 = nr2*scalefac; nr3 = nr3*scalefac
-                  end if
-
-                  X(k,i,1) = X(k,i,1) + nr1
-                  X(k,i,2) = X(k,i,2) + nr2
-                  X(k,i,3) = X(k,i,3) + nr3
-
-                  ! keep inside the box
-                  if (X(k,i,1) .lt. 0.0) X(k,i,1) = abs(X(k,i,1))
-                  if (X(k,i,2) .lt. 0.0) X(k,i,2) = abs(X(k,i,2))
-                  if (X(k,i,3) .lt. 0.0) X(k,i,3) = abs(X(k,i,3))
-
-                  if (X(k,i,1) .gt. l) X(k,i,1) = X(k,i,1) - l
-                  if (X(k,i,2) .gt. l) X(k,i,2) = X(k,i,2) - l
-                  if (X(k,i,3) .gt. h) X(k,i,3) = X(k,i,3) - h
-
-                  tries = tries + 1
-                  if (tries >= MAX_KICKS) exit   ! avoid infinity loop
-                end do
-              end if
-            end do
-          end do
-        end do
-        !End of overlap checking
+        call random_arrangement
       end if
 
       !$OMP PARALLEL DO
@@ -542,5 +478,95 @@ subroutine ordered_arrangement
     end do
   end do
 end subroutine ordered_arrangement
+
+!*************************************************!
+!                      SIMMSUS                    !
+! SUBROUTINE: random_arrangement                  !
+!*************************************************!
+! Random arrangement without overlaps, considering!
+! the periodic images:                            !
+!  1. particles are placed one by one, at         !
+!     positions drawn uniformly in the box until  !
+!     there is no overlap with those already      !
+!     placed;                                     !
+!  2. N_SWEEPS sweeps of a hard-sphere Monte Carlo!
+!     (small random displacements, rejected if    !
+!     they cause an overlap) lead to the          !
+!     equilibrium structure of hard spheres.      !
+!                                                 !
+! In very concentrated suspensions (phi > 0.35,   !
+! approximately) there may be no room left. After !
+! MAX_DRAWS draws the position with the largest   !
+! gap is used, and the contact force separates the!
+! particles in the first time steps.              !
+!*************************************************!
+
+subroutine random_arrangement
+  implicit none
+  integer, parameter :: MAX_DRAWS = 5000
+  integer, parameter :: N_SWEEPS  = 100
+  real, parameter    :: step = 0.5       ! largest displacement of a sweep
+  real, parameter    :: gap_min = 0.01   ! smallest distance between surfaces
+  integer :: i, j, k, m, tries, noverlap
+  real    :: box(3), trial(3), best(3), gap, gap_best
+
+  box = (/ l, l, h /)
+  noverlap = 0
+
+  ! Sequential on purpose: randomica has a single state
+  do j = 1, rea
+    do i = 1, N
+      gap_best = -huge(1.0)
+      do tries = 1, MAX_DRAWS
+        call randomica(0.0, 1.0, trial, 3, 1)
+        trial = trial*box
+        gap = smallest_gap(i, j, i-1, trial, gap_best)
+        if (gap > gap_best) then
+          gap_best = gap
+          best     = trial
+        end if
+        if (gap_best > gap_min) exit
+      end do
+      X(j,i,:) = best
+      if (gap_best < 0.0) noverlap = noverlap + 1
+    end do
+  end do
+
+  if (noverlap > 0) write(*,'(1X,A,I0,A,I0,A)') 'WARNING: ', noverlap, ' of ', N*rea, &
+    ' particles overlap in the initial arrangement (concentrated suspension)'
+
+  do k = 1, N_SWEEPS
+    call randomica(-step, step, nr, 3*N*rea, 1)
+    !$OMP PARALLEL DO private(i, m, trial, gap)
+    do j = 1, rea
+      do i = 1, N
+        m     = 3*((j-1)*N + i-1)
+        trial = modulo(X(j,i,:) + nr(m+1:m+3), box)
+        gap   = smallest_gap(i, j, N, trial, gap_min)
+        if (gap > gap_min) X(j,i,:) = trial
+      end do
+    end do
+    !$OMP END PARALLEL DO
+  end do
+
+contains
+
+  ! Smallest gap between particle i at position p and particles 1 to last of
+  ! realization j (closest image). The search stops below gap_stop
+  function smallest_gap(i, j, last, p, gap_stop) result(gap)
+    integer, intent(in) :: i, j, last
+    real, intent(in) :: p(3), gap_stop
+    real    :: gap, d(3)
+    integer :: q
+    gap = huge(1.0)
+    do q = 1, last
+      if (q == i) cycle
+      d   = p - X(j,q,:)
+      d   = d - box*nint(d/box)
+      gap = min(gap, sqrt(d(1)**2 + d(2)**2 + d(3)**2) - 0.5*(DIAM(j,i) + DIAM(j,q)))
+      if (gap < gap_stop) exit
+    end do
+  end function smallest_gap
+end subroutine random_arrangement
 
 end module setup_module
