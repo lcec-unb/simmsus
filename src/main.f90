@@ -25,6 +25,7 @@ subroutine main
   real    :: erromag                   
   real    :: modulodipolo
   real    :: applied_field(3)
+  real    :: omega_inf                 ! half of the vorticity of the undisturbed flow (x)
   ! Pre-calibrated numerical variables
   nb        = 125         ! number of phiscal cells for periodic interactions
   Str       = 1.0E-01     ! rotational Stokes number
@@ -183,7 +184,12 @@ subroutine main
         do j = 1, rea
           do i = 1, N
             call resvel(U(j,i,1), dt, St, FT(j,i,1))
-            call resvel(U(j,i,2), dt, St, FT(j,i,2))
+            ! with shear, U relaxes to the local velocity of the fluid + force
+            if (shear) then
+              call resvel(U(j,i,2), dt, St, FT(j,i,2) + shearrate*X(j,i,3))
+            else
+              call resvel(U(j,i,2), dt, St, FT(j,i,2))
+            end if
             call resvel(U(j,i,3), dt, St, FT(j,i,3))
           end do
         end do
@@ -193,8 +199,9 @@ subroutine main
       end if
     end if
 
-    ! Shear contribution
-    if (shear) then
+    ! Shear contribution (with inertia it is already in resvel: U is kept from
+    ! one step to the next and adding it here would accumulate it)
+    if (shear .and. (ligaih .or. .not. inertia)) then
 !$OMP PARALLEL DO
       do j = 1, rea
         do i = 1, N
@@ -275,13 +282,17 @@ subroutine main
       ! Torque summation
       call sum_torques
 
-      ! Angular velocities
+      ! Angular velocities: relaxation to the torque + half of the vorticity of
+      ! the undisturbed flow u = shearrate*z in y
+      omega_inf = 0.0
+      if (shear) omega_inf = -0.5*shearrate
+
       if (mistura) then
         nsplit = int(percentual * N)
         nsplit = max(0, min(N, nsplit))
         do j = 1, rea
           do i = nsplit + 1, N
-            call resomega(W(j,i,1), dt, Str, Tt(j,i,1))
+            call resomega(W(j,i,1), dt, Str, Tt(j,i,1) + omega_inf)
             call resomega(W(j,i,2), dt, Str, Tt(j,i,2))
             call resomega(W(j,i,3), dt, Str, Tt(j,i,3))
           end do
@@ -289,17 +300,9 @@ subroutine main
       else
         do j = 1, rea
           do i = 1, N
-            call resomega(W(j,i,1), dt, Str, Tt(j,i,1))
+            call resomega(W(j,i,1), dt, Str, Tt(j,i,1) + omega_inf)
             call resomega(W(j,i,2), dt, Str, Tt(j,i,2))
             call resomega(W(j,i,3), dt, Str, Tt(j,i,3))
-          end do
-        end do
-      end if
-
-      if (shear) then
-        do j = 1, rea
-          do i = 1, N
-            W(j,i,1) = W(j,i,1) - shearrate*0.5
           end do
         end do
       end if

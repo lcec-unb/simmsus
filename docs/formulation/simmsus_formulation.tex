@@ -170,7 +170,9 @@ is uniform and exerts no force).
 
 Two kinematic modifications follow. With imposed shear, the undisturbed flow
 $\bu^{\infty}=\dot\gamma\,z\,\hat{\bm{y}}$ is added,
-$\bu_i\leftarrow\bu_i+\dot\gamma\,z_i\,\hat{\bm{y}}$. In the fluctuation mode
+$\bu_i\leftarrow\bu_i+\dot\gamma\,z_i\,\hat{\bm{y}}$. In path (T2), where
+$\bu_i$ is kept from one step to the next, the flow enters the relaxation
+instead, $\mathrm{St}\,d\bu_i/dt=-(\bu_i-\bu^{\infty}(\bx_i))+\bF_i$. In the fluctuation mode
 (\code{FLUCTUATION MODE}, ``fluidized bed''), the mean velocity of each
 realization is removed,
 $\bu_i\leftarrow\bu_i-N^{-1}\sum_j\bu_j$, so that only velocity fluctuations
@@ -182,14 +184,14 @@ Rotation is solved only when \code{SOLVE TORQUE EQUATION} is true. The angular
 velocity obeys a relaxation equation with the fixed rotational Stokes number
 $\mathrm{St}_r=0.1$,
 \begin{equation}
-  \mathrm{St}_r\,\frac{d\bom_i}{dt} = -\bom_i + \bT_i,
+  \mathrm{St}_r\,\frac{d\bom_i}{dt} = -\bom_i + \bT_i + \tfrac12\nabla\times\bu^{\infty},
   \qquad
   \bT_i=\bT_i^{\mathrm{dip}}+\bT_i^{\mathrm{ext}}+\bT_i^{\mathrm{B}},
   \label{eq:rot}
 \end{equation}
-where the Brownian slot enters only when Brownian motion is on. With imposed
-shear, the vorticity of the undisturbed flow is added,
-$\bom_i\leftarrow\bom_i+\tfrac12\nabla\times\bu^{\infty}=\bom_i-\tfrac12\dot\gamma\,\hat{\bm{x}}$.
+where the Brownian slot enters only when Brownian motion is on and
+$\tfrac12\nabla\times\bu^{\infty}=-\tfrac12\dot\gamma\,\hat{\bm{x}}$ with
+imposed shear (a torque-free sphere rotates with half of the vorticity).
 Rotational hydrodynamic interactions are not included: each particle rotates
 with its free-particle rotational mobility. The dipole is carried by the
 particle,
@@ -470,7 +472,7 @@ Equation & Scheme \\
 \midrule
 Positions & explicit Euler (Euler--Maruyama), $\bx^{n+1}=\bx^{n}+\Delta t\,\bu^{n}$, followed by periodic wrapping into $[0,L)^2\times[0,H)$ \\
 Inertial velocity \eqref{eq:T2} & classical RK4 with $\bF$ frozen over the step \\
-Angular velocity \eqref{eq:rot} & exact exponential integrator with $\bT$ frozen: $\bom^{n+1}=e^{-\Delta t/\mathrm{St}_r}\bom^{n}+(1-e^{-\Delta t/\mathrm{St}_r})\bT^{n}$ \\
+Angular velocity \eqref{eq:rot} & exact exponential integrator with $\bT$ frozen: $\bom^{n+1}=e^{-\Delta t/\mathrm{St}_r}\bom^{n}+(1-e^{-\Delta t/\mathrm{St}_r})(\bT^{n}+\tfrac12\nabla\times\bu^\infty)$ \\
 Dipoles \eqref{eq:dip} & explicit Euler applied component by component in place (Gauss--Seidel order $x,y,z$), followed by renormalization $|\bd_i|=1$ \\
 Duffing signal & four-stage scheme of Runge--Kutta type, pre-tabulated \\
 \bottomrule
@@ -488,12 +490,12 @@ Duffing signal & four-stage scheme of Runge--Kutta type, pre-tabulated \\
 \State $\bF_i\gets\sum_{\text{slots}}$ (Eq.~\ref{eq:Fsum})
 \State Ewald: $\bu=\bM\cdot\bF$ (if HI); $\bF^{\mathrm{dip}}$, $\bT^{\mathrm{dip}}$ (if periodic) at $(\bx^n,\bd^n)$
 \State if no HI: $\bu=\bF$ (T1) or RK4 of (T2)
-\State $\bu\gets\bu+\dot\gamma z\hat{\bm y}$; remove mean velocity (fluctuation mode)
+\State $\bu\gets\bu+\dot\gamma z\hat{\bm y}$ (already in (T2)); remove mean velocity (fluctuation mode)
 \State $\bx^{n+1}=\bx^{n}+\Delta t\,\bu$; periodic wrapping; output
 \If{torque equation}
   \State $\bT^{\mathrm{dip}}$ by the direct path at $(\bx^{n+1},\bd^{n})$ \Comment{if not periodic torques}
   \State $\bT^{\mathrm{ext}}(t_n)$; \ $\bT\gets\sum_{\text{slots}}$
-  \State $\bom^{n+1}$ (exponential integrator); $\bom_x\gets\bom_x-\dot\gamma/2$
+  \State $\bom^{n+1}$ (exponential integrator, with $\tfrac12\nabla\times\bu^\infty$)
   \State $\bd^{n+1}$; renormalize; nematic tensor, magnetization
 \EndIf
 \State diagnostics (contacts, $g(r)$, per-realization magnetization)
@@ -689,14 +691,13 @@ For $\Delta t=0.01$, the angular velocity therefore lags the torque by
 $\mathrm{St}_r=10\Delta t$. Rotational Brownian noise is filtered at short
 times, while the long-time rotational diffusivity is preserved.
 
-\item \textbf{Shear vorticity accumulated in $\bom$.} After the update of
-$\bom$, the shear contribution $-\dot\gamma/2$ is subtracted from the stored
-value. That value then feeds the relaxation of the next step. The stationary
-value is therefore $-\dot\gamma/[2(1-e^{-\Delta t/\mathrm{St}_r})]$, about
-$10.5$ times $-\dot\gamma/2$ for $\Delta t=0.01$. A consistent form relaxes
-towards $\bT+\tfrac12\nabla\times\bu^\infty$. The same accumulation happens
-in path (T2) with shear: $\dot\gamma z$ is added to the persistent velocity
-each step.
+\item \textbf{Flow accumulated in $\bom$ and $\bu$ (corrected,
+\code{ablation-B10}).} Up to \code{ablation-B9}, $-\dot\gamma/2$ was
+subtracted from the stored $\bom_x$ after each update and fed the relaxation of
+the next step. The stationary value was
+$-\dot\gamma/[2(1-e^{-\Delta t/\mathrm{St}_r})]$, $10.5$ times the correct one
+for $\Delta t=0.01$. In path (T2) $\dot\gamma z$ accumulated in $\bu$ in the
+same way. Both now relax to the local flow (\code{test\_shear\_flow}).
 
 \item \textbf{Polydispersity.} $\beta_i$ is defined relative to a randomly
 sized reference particle. With unit mobility, the settling velocity scales as
