@@ -3,19 +3,34 @@
 SIMMSUS - comparison of the output files of two runs.
 
 Usage:
-    compare_outputs.py <reference_dir> <new_dir> [--tol REL]
+    compare_outputs.py <reference_dir> <new_dir> [--tol TOL]
 
-Without --tol, files must be byte-identical (exact regression, used in the
-SERIAL refactoring checks). With --tol, numerical tokens are compared with
-a mixed tolerance |a-b| <= REL*max(|a|,|b|,1e-6) and the first line where
-the tolerance is exceeded is reported (useful for OPENACC builds, whose
-floating point summation order differs).
+Without --tol, files must be byte-identical (exact regression: same compiler
+and SERIAL mode as the references).
+
+With --tol (other compilers, OPENMP and OPENACC builds) the round-off errors
+differ, and they are amplified by the particle contacts until the
+trajectories become uncorrelated. Therefore:
+  - time records: the first half of each file is compared, value by value,
+    with |a-b| <= TOL * max|column|. Scaling by the column avoids meaningless
+    relative errors of values close to zero;
+  - files in STATISTICS (averages over the whole run and histograms): only
+    the layout is compared (number of lines and of values per line; a NaN
+    changes the number of values).
 
 Exit status: 0 if every reference file matches, 1 otherwise.
 """
 import os
 import re
 import sys
+
+# Computed from the whole run: no first half to compare
+STATISTICS = {
+    'average_velocity.plt', 'variance.plt', 'self_correlation.plt',
+    'correlation_time.plt', 'pair_distribution.plt',
+    'nematic_autocorrelation.plt', 'nematic_correlation_time.plt',
+    'nematic_relaxation.dat',
+}
 
 NUM = re.compile(r'[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?')
 
@@ -25,23 +40,41 @@ def compare_exact(ref, new):
         return a.read() == b.read(), ''
 
 
+def data_rows(path):
+    """(line number, values) of every line, titles excluded."""
+    with open(path) as f:
+        lines = f.readlines()
+    return len(lines), [(n, [float(v) for v in NUM.findall(x)])
+                        for n, x in enumerate(lines, start=1)
+                        if 'Variables' not in x]
+
+
 def compare_tol(ref, new, tol):
-    with open(ref) as a, open(new) as b:
-        la, lb = a.readlines(), b.readlines()
-    if len(la) != len(lb):
-        return False, f'line count {len(la)} != {len(lb)}'
-    worst = 0.0
-    for n, (x, y) in enumerate(zip(la, lb), start=1):
-        va, vb = NUM.findall(x), NUM.findall(y)
+    na, a = data_rows(ref)
+    nb, b = data_rows(new)
+    if na != nb:
+        return False, f'line count {na} != {nb}'
+    for (n, va), (_, vb) in zip(a, b):
         if len(va) != len(vb):
-            return False, f'line {n}: different number of values'
-        for p, q in zip(va, vb):
-            fp, fq = float(p), float(q)
-            err = abs(fp - fq) / max(abs(fp), abs(fq), 1e-6)
+            return False, f'line {n}: {len(va)} values != {len(vb)}'
+    if os.path.basename(ref) in STATISTICS:
+        return True, 'layout only'
+
+    # A column is identified by the number of values of the line and the
+    # position in it (xyz files mix lines with different meanings)
+    scale = {}
+    for _, va in a:
+        for i, v in enumerate(va):
+            key = (len(va), i)
+            scale[key] = max(scale.get(key, 1e-6), abs(v))
+    worst = 0.0
+    for (n, va), (_, vb) in zip(a[:(len(a) + 1)//2], b):
+        for i, (p, q) in enumerate(zip(va, vb)):
+            err = abs(p - q)/scale[(len(va), i)]
             worst = max(worst, err)
             if err > tol:
-                return False, f'line {n}: {p} vs {q} (rel. diff {err:.2e})'
-    return True, f'max rel. diff {worst:.2e}'
+                return False, f'line {n}: {p} vs {q} (diff/max column {err:.2e})'
+    return True, f'max diff/max column {worst:.2e}'
 
 
 def main():

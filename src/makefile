@@ -36,7 +36,8 @@ SRC = variables.f90 \
 
 OBJ = $(patsubst %.f90,$(OBJDIR)/%.o,$(SRC))
 
-.PHONY: all clean gfortran ifx openmp openacc dirs test unit-tests regression
+.PHONY: all clean gfortran ifx openmp openacc dirs test unit-tests regression \
+        test-ifx test-openmp test-openacc test-all
 
 #-----------------------------------------------------#
 # Compilation profiles
@@ -119,11 +120,16 @@ $(OBJDIR)/main.o:                  $(OBJDIR)/variables.o $(OBJDIR)/subroutines.o
 # Tests (see ../tests)
 #   make unit-tests  -> unit tests of single routines
 #   make regression  -> short runs compared with references
-#   make test        -> both
+#   make test        -> both (gfortran, byte-identical)
+# Other compilers and parallel modes, compared with the same references
+# within REGTOL. These targets rebuild the code from scratch:
+#   make test-ifx | test-openmp | test-openacc
+#   make test-all    -> every one of them, and make test at the end
 #-----------------------------------------------------#
 
 TESTDIR   := ../tests
-UNITTESTS := test_pbc test_contact test_dipolar_image test_rng test_prefactors
+UNITTESTS := test_pbc test_contact test_dipolar_image test_rng test_prefactors \
+             test_parallel_modes
 TEST_OBJ   = $(filter-out $(OBJDIR)/simmsus.o,$(OBJ))
 
 unit-tests: all
@@ -139,6 +145,34 @@ regression: all
 test:
 	@fail=0; $(MAKE) --no-print-directory unit-tests || fail=1; \
 	$(MAKE) --no-print-directory regression || fail=1; exit $$fail
+
+REGTOL  ?= 1e-3
+REGTEST  = $(TESTDIR)/regression/run_regression.sh --exe $(EXEC) --tol $(REGTOL)
+
+test-ifx:
+	$(MAKE) clean
+	$(MAKE) unit-tests FC=ifx FFLAGS='$(IFX_FLAGS)'
+	$(REGTEST) --mode SERIAL
+
+test-openmp:
+	$(MAKE) clean
+	$(MAKE) unit-tests FC=$(OPENMP_FC) FFLAGS='$(OPENMP_FLAGS)'
+	$(REGTEST) --mode OPENMP
+
+# The OPENACC kernels run on the GPU: this target needs one
+test-openacc:
+	$(MAKE) clean
+	$(MAKE) unit-tests FC=nvfortran FFLAGS='$(OPENACC_FLAGS)'
+	$(REGTEST) --mode SERIAL
+	$(REGTEST) --mode OPENACC
+
+test-all:
+	$(MAKE) test-ifx
+	$(MAKE) test-openmp
+	$(MAKE) test-openacc
+	$(MAKE) clean
+	$(MAKE) gfortran
+	$(MAKE) test
 
 #-----------------------------------------------------#
 # Cleaning
