@@ -107,13 +107,16 @@ Branch `dev-2026`, criado a partir de `refactor/limpeza-correcoes`.
 | `ablation-B3` | imagem mínima nas interações dipolares diretas |
 | `ablation-B4` | gerador aleatório semeado uma única vez |
 | `ablation-B5` | convenção padrão de λ (`dipolar_prefactors`) e somas de Ewald recíprocas magnéticas corrigidas |
+| `ablation-B6` | gerador aleatório próprio (xoshiro128**), igual em todos os compiladores |
+| `ablation-B7` | soma recíproca das interações hidrodinâmicas com cos(k·r) |
 
 Também foram feitos, sem tag por não alterarem a dinâmica:
 - `private` corretos nos laços OpenMP;
 - autocorrelação de velocidade como média de ensemble;
 - arrays alocados zerados;
 - reorganização em módulos temáticos, livro-caixa de forças e torques com
-  slots nomeados e unidades de arquivo nomeadas.
+  slots nomeados e unidades de arquivo nomeadas;
+- formatos explícitos em todos os arquivos de dados.
 
 ### Fatos técnicos estabelecidos
 
@@ -124,6 +127,13 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
 - **Validação dipolar:** pós-correção, M/Md bate com a MMF2 de Ivanov e
   Kuznetsova para λ = 1 (λ efetivo de 0,96 a 1,04). Há um viés de integração em
   λ = 0 com dt = 0,01: M/Md = 0,307, contra 0,313 de Langevin.
+- **HI periódica:** até a B6 a soma recíproca era nula (fator ímpar em k).
+  Desde a B7 reproduz a rede cúbica exata (erro de 3·10⁻⁵ a 4·10⁻⁴) e somas
+  convergidas independentes (10⁻⁵). Toda execução anterior com HI periódica
+  precisa ser refeita.
+- **Caos e compiladores:** SERIAL, OPENMP e OPENACC coincidem em ~10⁻⁶ por
+  avaliação, mas os contatos amplificam o arredondamento. Trajetórias longas
+  só podem ser comparadas estatisticamente.
 - **Soma direta:** por imagem mínima, não reproduz a magnetização de volume,
   porque falta o campo de reação. Use torques de Ewald.
 - **Descrição matemática completa:** `docs/formulation/simmsus_formulation.tex`,
@@ -133,34 +143,35 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
 
 ```bash
 cd src
-make gfortran && make test            # unitários + regressão (SERIAL, bit a bit)
-make openacc                          # na GPU
-../tests/regression/run_regression.sh --tol 1e-3   # regressão em OPENACC
+make gfortran && make test   # unitários + regressão (SERIAL, bit a bit)
+make test-ifx                # ifx, com tolerância
+make test-openmp             # modo OPENMP
+make test-openacc            # nvfortran: unitários + SERIAL e OPENACC na GPU
+make test-all                # tudo (recompila a cada alvo)
 ```
 
-Testes unitários existentes, em `tests/unit/`: `test_pbc`, `test_contact`,
-`test_dipolar_image`, `test_rng` e `test_prefactors`. Este último compara os
-caminhos direto, Ewald e analítico, verifica a invariância em ξ e confere com
-uma referência em Python.
+Rode `make test-all` no servidor antes de cada commit que mexa nos kernels.
+
+Testes unitários, em `tests/unit/`: `test_pbc`, `test_contact`,
+`test_dipolar_image`, `test_rng`, `test_prefactors` (caminhos direto, Ewald e
+analítico), `test_parallel_modes` (SERIAL = OPENMP = OPENACC em uma avaliação
+de HI, forças e torques) e `test_hydro_ewald` (Hasimoto, par convergido,
+invariância em ξ e simetria).
+
+A comparação com tolerância da regressão é frouxa: não detecta um erro de 1 %
+no torque da GPU. Quem detecta é `test_parallel_modes`.
 
 A ablação está em `tests/ablation/`. Os comandos estão no README da pasta; os
-executáveis B0–B5 são compilados a partir das tags.
+executáveis B0–B7 são compilados a partir das tags.
 
 ### Pendências na GPU (ainda não executadas)
 
 - [x] `make openacc` do branch atual: compila no servidor (dezembro de 2026)
-- [ ] regressão com `--tol` no build nvfortran: **falha por motivos de
-      infraestrutura, não de física** (ver F0 no roteiro):
-  - `random_number` gera sequências diferentes em gfortran e nvfortran, mesmo
-    com a mesma semente; as trajetórias divergem desde a posição inicial;
-  - a saída livre (`write(u,*)`) do nvfortran quebra registros longos em duas
-    linhas (`test_particle.plt` com 21 linhas contra 11);
-  - os casos de regressão usam `PARALLEL MODE = SERIAL` e por isso não
-    exercitam os kernels OpenACC.
-- [ ] campanha de ablação B0–B5 (e as próximas tags)
+- [x] regressão com `--tol` no build nvfortran, em SERIAL e OPENACC (F0)
+- [ ] campanha de ablação B0–B7 (e as próximas tags)
 - [ ] validação dipolar completa com o código corrigido
 - [ ] varredura τ_M(λ) em `campaigns/tau_M_lambda_rotating/`, a refazer
-      **depois** da correção F8 (a configuração usa HI)
+      depois de F19 (a F8 já foi corrigida)
 
 ---
 
@@ -172,28 +183,27 @@ Origem: `docs/formulation`, seção 9. Cada item vira um commit (e uma tag de
 ablação, se mudar a dinâmica). Os itens marcados **[decisão]** exigem que o
 autor escolha o modelo antes da implementação.
 
-- [ ] **F0 [decisão], regressão portável entre compiladores** (fazer antes de
-      F8):
-  - gerador aleatório próprio dentro de `randomica` (por exemplo
-    xoshiro128** ou splitmix64, em inteiros de 64 bits), com sequência
-    idêntica em gfortran, ifx e nvfortran. Muda as sequências, e portanto
-    exige regenerar as referências e nova tag de ablação;
-  - formatos explícitos em todas as escritas `write(u,*)` de dados (por
-    exemplo `test_particle.plt`, `vel_tempo.plt`);
-  - casos de regressão OPENACC (mesmas configurações com
-    `PARALLEL MODE = OPENACC`), comparados com tolerância contra as
-    referências SERIAL;
-  - unitários também com nvfortran: `make unit-tests FC=nvfortran
-    FFLAGS='<flags do alvo openacc>'`.
-- [ ] **F8, HI recíproco** (`periodic_interactions.f90`,
-      `periodic_hydrodynamic_reciprocal`). O termo usa `kr` = k̂·r̂ no lugar de
-      `kr2` = cos(k·r), e com isso o termo próprio (j = i) some.
-  - Evidência: as velocidades variam até 32 % com ξ; com cos(k·r), a variação
-    é de 2·10⁻⁴.
-  - Efeito na sedimentação de suspensão aleatória: velocidade 10–15 % menor,
-    de 0,580 para 0,677 em φ = 0,05. A rede cúbica fica inalterada (Hasimoto).
-  - Teste novo: `test_hydro_ewald`, com invariância em ξ para N aleatório e
-    forças aleatórias, mais a rede cúbica contra Hasimoto.
+- [x] **F0, regressão portável entre compiladores:** formatos explícitos,
+      xoshiro128** em `randomica` (B6), `run_regression.sh --mode`,
+      `test_parallel_modes` e alvos `make test-*`.
+- [x] **F8, HI recíproco** (B7), com `test_hydro_ewald`.
+- [ ] **F19 [decisão], pares sobrepostos nas somas de Ewald.** Para r ≤ 2 a
+      parte real é pulada e a recíproca não. A interação salta no contato e o
+      resto depende de ξ.
+  - Evidência: mobilidade longitudinal de 0,400 (r = 2,01) para 0,227
+    (r = 1,99); força e torque dipolares vão a ~0.
+  - Frequência: 0,2 a 0,7 vizinhos sobrepostos por partícula (φ = 0,10–0,15).
+  - HI: usar o tensor RPY para r < 2, contínuo e positivo definido.
+  - Dipolos: o autor escolhe o modelo. Os caminhos diretos também desligam a
+    interação (força em r ≤ 2,2 e torque em r ≤ 2).
+- [ ] **F20, caixas alongadas.** Os 27 vetores recíprocos só bastam para caixa
+      cúbica. Com `BOX ASPECT RATIO` = 2 e 4 (L = 12), a mobilidade de par
+      transversal fica 4 % e 23 % abaixo da soma convergida, e o torque
+      dipolar erra até 5 %. Nenhuma configuração versionada usa razão ≠ 1.
+- [ ] **F18, continuação de simulação.** `setup.f90` lê `posicao*.plt`,
+      `velocidade*.plt` e `particula_teste.plt`, mas o código grava
+      `position*`, `velocity*` e `test_particle.plt` (visto por leitura, não
+      executado).
 - [ ] **F9, vorticidade do cisalhamento acumulada.** Em `main.f90`, ω_x −= γ̇/2
       após `resomega`, sobre um ω que persiste entre passos. O estacionário fica
       ≈ 10,5 × (−γ̇/2) com dt = 0,01. Correção: relaxar em direção a
