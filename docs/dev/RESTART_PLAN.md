@@ -57,24 +57,11 @@ só existem no disco `/mnt/dados` do servidor.
 - [x] Teste físico: magnetização de equilíbrio com e sem HI, diferença de 2,0 erros
       padrão (critério: menor que 3; com o ruído antigo era 6,0)
 - [x] Commit, tag `ablation-B17`, push e executável em `sweep_bin/simmsus_B17.ex`
-- [ ] **Repetição do teste físico** com outra semente e o dobro do tempo, porque 2,0
-      não é folgado. Para ver o resultado:
+- [x] Repetição com outra semente e o dobro do tempo: 0,8 erro padrão (t de 15 a 30)
+- [x] Fração de contatos 2 a 3 % maior com HI: some com metade do passo de tempo
 
-  ```bash
-  cd /mnt/dados/simmsus/campaigns/tau_M_lambda_rotating
-  ./check_equilibrium.sh compare sweep_equilibrium/seed77
-  ```
-
-  Se `nohi/finished` ou `new/finished` não existir nessa pasta, o teste foi
-  interrompido. Para refazer um caso (umas 3 h):
-
-  ```bash
-  cd sweep_equilibrium/seed77/new      # ou nohi
-  ../../../sweep_bin/simmsus_B17_candidate.ex > simmsus.log 2>&1 && touch finished
-  ```
-
-  Se a diferença passar de 3 erros padrão, as varreduras com ruído corrigido
-  (`sweep_*_B17_hi*`) não devem ser usadas antes de achar a causa.
+Nada pendente. Os dados estão em `sweep_equilibrium/`; para rever a comparação:
+`./check_equilibrium.sh compare sweep_equilibrium/seed77`.
 
 ## 4. Depois das simulações
 

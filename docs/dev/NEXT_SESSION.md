@@ -5,8 +5,7 @@ as convenções, o fluxo git e o roteiro completo. Ao fim da sessão, atualize o
 handoff e substitua o conteúdo deste arquivo pelo plano da sessão seguinte.
 
 **Se as simulações pararam (queda de energia), comece por
-`docs/dev/RESTART_PLAN.md`**: estado da fila, teste da B17 a conferir e
-comandos para retomar.
+`docs/dev/RESTART_PLAN.md`**: estado da fila e comandos para retomar.
 
 ## Contexto imediato
 
@@ -30,8 +29,8 @@ comandos para retomar.
    - C_Q no referencial fixo cruza zero por causa da rotação do campo; o
      tempo de estrutura deve sair do referencial girante.
    - Referência exata para λ → 0: `isolated_dipole` (Fokker–Planck).
-2. Ruído Browniano com B·Bᵀ = M na presença de HI: feito na B17, com Lanczos.
-   Conferir a repetição do teste de equilíbrio (`RESTART_PLAN.md`, seção 3).
+2. Ruído Browniano com B·Bᵀ = M na presença de HI: feito na B17, com Lanczos,
+   e confirmado pela magnetização de equilíbrio com e sem HI.
 3. Repetir a varredura com HI e o ruído corrigido, e comparar os três cenários,
    também por tipo de flutuação.
 4. Varredura em φ com o modelo completo em λ = 3 (escolha do autor, para o

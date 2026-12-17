@@ -155,9 +155,14 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
   uma partícula errada em 78 % na caixa do teste). Custo na GPU igual ao da B16.
   Magnetização em campo constante (λ = 3, φ = 0,15, α = 1, N = 64, 100 realizações,
   t de 10 a 15): 0,5725 ± 0,0039 sem HI, 0,6070 ± 0,0042 com HI e ruído antigo,
-  0,5612 ± 0,0040 com HI e ruído corrigido (2,0 erros padrão abaixo do caso sem
-  HI; repetição com outra semente e t = 30 em andamento em 17/12/2026, ver
-  `RESTART_PLAN.md`). Todas usaram a mesma semente.
+  0,5612 ± 0,0040 com HI e ruído corrigido (mesma semente nas três). Repetição com
+  outra semente, t de 15 a 30: 0,5732 ± 0,0025 sem HI e 0,5703 ± 0,0028 com HI e
+  ruído corrigido (0,8 erro padrão).
+- **Contatos e passo de tempo:** com o Δt automático (2,5·10⁻⁴ nesse caso), a fração
+  de pares sobrepostos fica 2 a 3 % maior com HI do que sem HI. Com metade do passo a
+  diferença some (razão 0,999 ± 0,009, t de 2 a 6) e a fração sem HI sobe 3 %: é
+  erro de discretização do contato, não do ruído. Com o ruído da B16 o excesso
+  era de 37 %.
 - **HI periódica:** até a B6 a soma recíproca era nula (fator ímpar em k).
   Desde a B7 reproduz a rede cúbica exata (erro de 3·10⁻⁵ a 4·10⁻⁴) e somas
   convergidas independentes (10⁻⁵). Toda execução anterior com HI periódica
