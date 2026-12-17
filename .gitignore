@@ -4,7 +4,7 @@ tests/ablation/bin/
 tests/ablation/runs/
 tests/ablation/runs_quick/
 __pycache__/
-campaigns/**/sweep_lambda_*/
+campaigns/**/sweep_*/
 validation/**/cases/
 docs/**/*.aux
 docs/**/*.log
