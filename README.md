@@ -182,7 +182,7 @@ where **d** is the direction of the dipole and *Pe\** is equal to *Pe* with sedi
 
 **Infinite suspension.** Magnetic and hydrodynamic interactions reach very far, and a small box of particles would not represent a real suspension. The simulation box is therefore repeated in all directions, and the influence of all the copies is summed with the Ewald method. With shear flow, the copies slide over each other along with the flow.
 
-**Hydrodynamic interactions** are described by the Rotne–Prager tensor, which gives the velocity that a force on one particle causes on the others.
+**Hydrodynamic interactions** are described by the Rotne–Prager tensor, which gives the velocity that a force on one particle causes on the others. They also correlate the Brownian motion of neighbouring particles, as required by the balance between thermal agitation and friction in the liquid (fluctuation–dissipation theorem).
 
 ---
 
@@ -222,7 +222,6 @@ When the particles are free to move, their distribution changes a little and the
 
 - **Liquid film between nearly touching particles** (lubrication) and the additional stresses of rigid particles in a flow. The velocities are most reliable in dilute and moderately concentrated suspensions, and the viscosity of the suspension cannot be computed.
 - **Hydrodynamic interactions in the rotation** of the particles: each one rotates as if it were alone in the liquid.
-- **Exact thermal balance when Brownian motion and hydrodynamic interactions are used together.** Equilibrium properties, such as the magnetization, do not depend on the hydrodynamic interactions and should be computed without them.
 - **Full treatment of particles of different sizes:** the size changes the weight, the contact and the Brownian motion, but the magnetic and hydrodynamic interactions are those of equal particles.
 
 ---

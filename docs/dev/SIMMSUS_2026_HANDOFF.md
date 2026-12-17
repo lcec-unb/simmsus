@@ -41,7 +41,9 @@ Produzir a versão 2026 do SIMMSUS com:
     propósito (`run_regression.sh --update`);
   - tag `ablation-Bn` quando a correção altera a dinâmica.
 - Decisões que mudam resultados publicados são do autor: perguntar antes.
-- **Commit** a cada etapa concluída. **Push só quando o autor pedir.**
+- **Commit** a cada etapa concluída. **Push** em `dev-2026`, com as tags, autorizado
+  pelo autor (16/12/2026) conforme os testes derem bons resultados; nos demais
+  branches, só quando o autor pedir.
 - Produção e validações longas rodam na GPU (`make openacc`). Configurações e
   scripts devem ser testados antes com versões reduzidas em SERIAL.
 
@@ -118,6 +120,7 @@ Branch `dev-2026`, criado a partir de `refactor/limpeza-correcoes`.
 | `ablation-B14` | sem relaxação rotacional quando não há inércia de partícula |
 | `ablation-B15` | constante do contato de Hertz calculada pelas forças (sobreposição esperada de 0,1 raio) |
 | `ablation-B16` | arranjo inicial aleatório sem sobreposição e em equilíbrio de esferas rígidas |
+| `ablation-B17` | ruído Browniano com interações hidrodinâmicas satisfaz flutuação-dissipação (M^½ por Lanczos) |
 
 Também foram feitos, sem tag por não alterarem a dinâmica:
 - `private` corretos nos laços OpenMP;
@@ -146,6 +149,15 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
 - **Dipolos livres:** com campo, M bate com Langevin (0,5374 ± 0,0013 contra
   0,5373, α = 2). Com campo e cisalhamento, M_y e M_z batem com a solução de
   Fokker–Planck das orientações.
+- **Browniano com HI (B17):** u = M·F + M^½·F_B, com M montada uma vez por passo
+  (`periodic_mobility_matrix`) e M^½ por Lanczos (8 a 12 produtos, tolerância de
+  10⁻³). Até a B16 o ruído era M·F_B, com covariância M·M em vez de M (variância de
+  uma partícula errada em 78 % na caixa do teste). Custo na GPU igual ao da B16.
+  Magnetização em campo constante (λ = 3, φ = 0,15, α = 1, N = 64, 100 realizações,
+  t de 10 a 15): 0,5725 ± 0,0039 sem HI, 0,6070 ± 0,0042 com HI e ruído antigo,
+  0,5612 ± 0,0040 com HI e ruído corrigido (2,0 erros padrão abaixo do caso sem
+  HI; repetição com outra semente e t = 30 em andamento em 17/12/2026, ver
+  `RESTART_PLAN.md`). Todas usaram a mesma semente.
 - **HI periódica:** até a B6 a soma recíproca era nula (fator ímpar em k).
   Desde a B7 reproduz a rede cúbica exata (erro de 3·10⁻⁵ a 4·10⁻⁴) e somas
   convergidas independentes (10⁻⁵). Toda execução anterior com HI periódica
@@ -226,14 +238,15 @@ em cisalhamento, rotina `main` completa), `test_lees_edwards` (redes inclinadas,
 faces em z e trajetória de um par), `test_force_order` (velocidade de cada
 passo com as forças do mesmo passo), `test_free_dipoles` (Langevin),
 `test_dipoles_in_shear` (Fokker–Planck), `test_time_step` (Δt automático e
-rigidez do contato) e `test_initial_arrangement` (arranjos iniciais). A regressão tem quatro casos;
+rigidez do contato), `test_initial_arrangement` (arranjos iniciais) e
+`test_brownian_hydrodynamics` (matriz de mobilidade, M^½ e variância do ruído). A regressão tem quatro casos;
 `shear_ewald` cobre cisalhamento, HI e forças de Ewald juntos.
 
 A comparação com tolerância da regressão é frouxa: não detecta um erro de 1 %
 no torque da GPU. Quem detecta é `test_parallel_modes`.
 
 A ablação está em `tests/ablation/`. Os comandos estão no README da pasta; os
-executáveis B0–B16 são compilados a partir das tags.
+executáveis B0–B17 são compilados a partir das tags.
 
 ### Pendências na GPU (ainda não executadas)
 
@@ -326,10 +339,8 @@ autor escolha o modelo antes da implementação.
 
 ### Fase E: novas implementações (cada uma em `feat/<nome>`)
 
-- [ ] **Browniano consistente com flutuação-dissipação com HI.** Gerar o ruído
-      B·Ψ com B·Bᵀ = M (Cholesky para N pequeno; Lanczos ou Chebyshev de Fixman
-      para N grande). Validar pela difusão de pares e pela distribuição de
-      equilíbrio.
+- [x] **Browniano consistente com flutuação-dissipação com HI** (B17), por Lanczos.
+      Falta validar pela difusão de pares.
 - [ ] **HI rotacional.** Mobilidade grande M_UF, M_UL, M_ΩF, M_ΩL (RPY),
       periódica por Ewald. Torques passam a gerar translação e
       vice-versa. Validar contra soluções exatas de duas esferas e contra

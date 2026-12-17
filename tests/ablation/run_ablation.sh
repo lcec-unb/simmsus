@@ -40,7 +40,7 @@ done
 RUNS="${HERE}/runs"
 [[ $QUICK -eq 1 ]] && RUNS="${HERE}/runs_quick"
 
-ALL_BINS=(B0 B1 B2 B3 B4 B5 B6 B7 B8 B9 B10 B11 B12 B13 B14 B15 B16)
+ALL_BINS=(B0 B1 B2 B3 B4 B5 B6 B7 B8 B9 B10 B11 B12 B13 B14 B15 B16 B17)
 read -r -a BINS_SEL <<< "${BINS:-${ALL_BINS[*]}}"
 
 DIPOLAR="${REPO}/tests/ablation/cases/dipolar_simconfig.dat"

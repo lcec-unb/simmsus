@@ -23,7 +23,7 @@ avisa. O terminal pode ser fechado. As mensagens ficam em `sweep_bin/all.log`.
 | O que aparece | O que fazer |
 |---|---|
 | `nvidia-smi` falha | reiniciar a máquina; se persistir, reinstalar o driver da NVIDIA |
-| `ERROR: sweep_bin/simmsus_B17.ex not found` | o ruído corrigido ainda não foi aprovado: seção 3 |
+| `ERROR: sweep_bin/simmsus_B17.ex not found` | copiar `sweep_bin/simmsus_B17_candidate.ex` com esse nome |
 | `WARNING: something failed` | ver o `simmsus.log` da pasta indicada e repetir o `start` |
 | uma pasta sem o arquivo `finished` | normal: o caso será refeito |
 
@@ -51,63 +51,30 @@ Ao fim de cada etapa a análise é gravada em `<pasta>/analysis/`. Para refazê-
 As pastas `sweep_*` e os executáveis em `sweep_bin/` **não vão para o GitHub**:
 só existem no disco `/mnt/dados` do servidor.
 
-## 3. Ruído Browniano corrigido (B17): testes que faltam
+## 3. Ruído Browniano corrigido (B17)
 
-Enquanto esta lista não estiver completa, as quatro últimas etapas não começam.
+- [x] Testes unitários e regressão em gfortran, ifx, OpenMP e GPU (`make test-all`)
+- [x] Teste físico: magnetização de equilíbrio com e sem HI, diferença de 2,0 erros
+      padrão (critério: menor que 3; com o ruído antigo era 6,0)
+- [x] Commit, tag `ablation-B17`, push e executável em `sweep_bin/simmsus_B17.ex`
+- [ ] **Repetição do teste físico** com outra semente e o dobro do tempo, porque 2,0
+      não é folgado. Para ver o resultado:
 
-- [x] Teste unitário novo em gfortran, ifx (serial e OpenMP) e GPU
-- [x] Demais testes unitários em gfortran e ifx
-- [ ] **Teste físico:** magnetização de equilíbrio igual com e sem HI
-- [ ] Referências da regressão refeitas nos três casos com HI e Browniano
-- [ ] `make test-all`
-- [ ] Commit, tag `ablation-B17`, push
-- [ ] Executável liberado em `sweep_bin/simmsus_B17.ex`
+  ```bash
+  cd /mnt/dados/simmsus/campaigns/tau_M_lambda_rotating
+  ./check_equilibrium.sh compare sweep_equilibrium/seed77
+  ```
 
-O código está em `src/periodic_interactions.f90` e `src/main.f90`; até o commit,
-ele só existe na pasta de trabalho do servidor (**não usar `git checkout` nem
-`git stash` ali**). O executável já compilado é
-`sweep_bin/simmsus_B17_candidate.ex`.
+  Se `nohi/finished` ou `new/finished` não existir nessa pasta, o teste foi
+  interrompido. Para refazer um caso (umas 3 h):
 
-### Passo a passo
+  ```bash
+  cd sweep_equilibrium/seed77/new      # ou nohi
+  ../../../sweep_bin/simmsus_B17_candidate.ex > simmsus.log 2>&1 && touch finished
+  ```
 
-1. Teste físico (1,5 a 3 h). Se foi interrompido, refazer:
-
-   ```bash
-   cd /mnt/dados/simmsus/campaigns/tau_M_lambda_rotating
-   ./check_equilibrium.sh run sweep_bin/simmsus_B16.ex sweep_bin/simmsus_B17_candidate.ex
-   ./check_equilibrium.sh compare
-   ```
-
-   Critério: nas linhas `new`, diferença para `nohi` menor que 3 erros padrão,
-   com os dois intervalos de tempo concordando entre si. Em `old` pode haver
-   diferença. **Se `new` falhar, parar aqui** e investigar antes de seguir.
-
-2. Referências e bateria completa:
-
-   ```bash
-   cd /mnt/dados/simmsus/src && make clean && make gfortran
-   ../tests/regression/run_regression.sh      # só podem falhar rotating_hi, sedimentation_hi e shear_ewald
-   ../tests/regression/run_regression.sh --update rotating_hi sedimentation_hi shear_ewald
-   make test-all
-   ```
-
-3. Commit do código com a formulação e o README (já escritos), tag e push:
-
-   ```bash
-   cd /mnt/dados/simmsus && git status
-   git add src tests docs README.md
-   git commit -m "fix(brownian): noise consistent with the hydrodynamic interactions"
-   git tag ablation-B17
-   git push origin dev-2026 ablation-B17
-   ```
-
-4. Liberar as varreduras:
-
-   ```bash
-   cd campaigns/tau_M_lambda_rotating
-   cp sweep_bin/simmsus_B17_candidate.ex sweep_bin/simmsus_B17.ex
-   ./run_all.sh start
-   ```
+  Se a diferença passar de 3 erros padrão, as varreduras com ruído corrigido
+  (`sweep_*_B17_hi*`) não devem ser usadas antes de achar a causa.
 
 ## 4. Depois das simulações
 

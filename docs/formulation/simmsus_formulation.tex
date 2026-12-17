@@ -154,7 +154,8 @@ Three translational formulations are available.
 \end{equation}
 where $\bM_{ij}$ is the periodic Rotne--Prager--Yamakawa mobility evaluated by
 Ewald summation (\S\ref{sec:ewaldHI}). Particle inertia is ignored in this
-path.
+path. With Brownian motion, $\bF$ is the sum of the other forces and the Brownian
+velocity is computed separately (\S\ref{sec:brownHI}).
 
 \medskip
 In all cases the total force is the sum of the entries of the force ledger
@@ -282,6 +283,50 @@ are therefore not Gaussian, but their sum over many steps converges to the
 Wiener process by the central limit theorem. The generator is a built-in
 xoshiro128** (\code{randomica}), whose sequence does not depend on the
 compiler. It is seeded once, from \code{RANDOM SEED} or, when that is zero, from the clock.
+
+\subsection{Brownian motion with hydrodynamic interactions}
+\label{sec:brownHI}
+The random displacements of the particles and the drag of the liquid have the
+same origin, the collisions with the molecules of the liquid. The
+fluctuation--dissipation theorem expresses this by relating the covariance of the
+displacements to the mobility,
+\begin{equation}
+  \langle\Delta\bx\,\Delta\bx\rangle=\frac{2\,\Delta t}{\Pes}\,\bM ,
+  \label{eq:fdt}
+\end{equation}
+where $\Delta\bx$ contains the $3N$ displacements of a realization. When the
+particles interact through the liquid, neighbours therefore receive correlated
+displacements. The velocity is
+\begin{equation}
+  \bu=\bM\cdot\bF+\bM^{1/2}\cdot\bF^{\mathrm B},
+  \label{eq:sqrtM}
+\end{equation}
+with $\bF$ the sum of all the other forces and $\bF^{\mathrm B}$ the Brownian force of
+isolated particles, Eq.~\eqref{eq:brown}. Since
+$\bM^{1/2}\cdot\bM^{1/2}=\bM$ and the covariance of $\bF^{\mathrm B}$ is
+$2\bI/(\Pes\Delta t)$, Eq.~\eqref{eq:fdt} is satisfied. The divergence of the
+Rotne--Prager mobility is zero, also for overlapping particles, and the explicit
+Euler scheme needs no additional drift term.
+
+\paragraph{Computation.} The exact square root of a $3N\times3N$ matrix costs
+$O(N^{3})$ operations. SIMMSUS uses the Lanczos method (Ando et al.\ 2012), which
+needs only products of $\bM$ with vectors. The matrix of each realization is
+assembled once per step, with the Ewald sums of \S\ref{sec:ewaldHI}
+(\code{periodic\_mobility\_matrix}), and is used for both terms of
+Eq.~\eqref{eq:sqrtM}. Starting from $\bm v_1=\bF^{\mathrm B}/|\bF^{\mathrm B}|$,
+$m$ products build an orthonormal basis $\mathbf V=(\bm v_1,\dots,\bm v_m)$ in which
+$\bM$ is represented by a tridiagonal matrix $\mathbf T$:
+\begin{gather}
+  a_k=\bm v_k\cdot\bM\cdot\bm v_k,\qquad
+  b_k\bm v_{k+1}=\bM\cdot\bm v_k-a_k\bm v_k-b_{k-1}\bm v_{k-1},\\
+  \bM^{1/2}\cdot\bF^{\mathrm B}\simeq
+  |\bF^{\mathrm B}|\;\mathbf V\cdot\mathbf T^{1/2}\cdot\bm e_1 ,
+\end{gather}
+with $a_k$ and $b_k$ the diagonal and off-diagonal entries of $\mathbf T$. The square
+root of $\mathbf T$, a very small matrix, comes from its eigenvalues. The iterations
+stop when the result changes by less than $10^{-3}$ in all the realizations, usually
+after $8$ to $10$ products. The cost per step is $O(N^{2})$, and is dominated by the
+assembly of the matrix.
 
 \subsection{Direct dipolar interactions}
 \label{sec:dipdirect}
@@ -534,7 +579,8 @@ The step from $t_n$ to $t_{n+1}$ consists of:
 \item weight $\bF^{\mathrm g}$ and short-range forces $\bF^{\mathrm{rep}}$, $\bF^{\mathrm{cont}}$;
 \item dipolar forces $\bF^{\mathrm{dip}}$ at $(\bx^n,\bd^n)$, by the direct or by
 the periodic path, and the total force $\bF$ (Eq.~\ref{eq:Fsum});
-\item velocities: $\bu=\bM(\bx^n)\cdot\bF$ with hydrodynamic interactions,
+\item velocities: $\bu=\bM(\bx^n)\cdot\bF$ with hydrodynamic interactions, or
+Eq.~\eqref{eq:sqrtM} if there is also Brownian motion;
 $\bu=\bF$ (T1) or Runge--Kutta integration of (T2) without them; the velocity of
 the shear flow is added, and the mean velocity is removed in the fluctuation
 mode;
@@ -670,7 +716,7 @@ Flag(s) & Activated formulation \\
 \code{SEDIMENTATION} & Eq.~\eqref{eq:grav}; $t_{\mathrm{ref}}=a/U_s$, $\Pes=\mathrm{Pe}$ \\
 \code{TURN ON SHEAR RATE} & $\bu^\infty$, $\tfrac12\nabla\times\bu^\infty$, Lees--Edwards; $t_{\mathrm{ref}}=1/\dot\gamma$, $\Pes=\mathrm{Pe}$ \\
 neither of the two above & $t_{\mathrm{ref}}=a^2/D$, $\Pes=1$ \\
-\code{ACCOUNT HYDRODYNAMIC INTERACTIONS} & (T3), Eq.~\eqref{eq:beenakker}; inertia ignored \\
+\code{ACCOUNT HYDRODYNAMIC INTERACTIONS} & (T3), Eq.~\eqref{eq:beenakker}; inertia ignored; Brownian velocity from Eq.~\eqref{eq:sqrtM} \\
 \code{PARTICLE INERTIA} (no HI) & (T2) with $\mathrm{St}$ \\
 neither HI nor inertia & (T1) \\
 \code{MAGNETIC PARTICLES} & dipolar forces (direct or Ewald); dipolar torques if rotation is solved \\
@@ -826,13 +872,6 @@ particles to the rate of strain. The hydrodynamic interactions do not change the
 angular velocities. The results are most reliable for dilute and moderately
 concentrated suspensions; the viscosity of the suspension cannot be computed from
 the present formulation.
-\item \textbf{Brownian motion with hydrodynamic interactions.} The Brownian
-force is multiplied by $\bM$ in path (T3). The covariance of the displacements is
-then proportional to $\bM\cdot\bM$, while the fluctuation--dissipation theorem
-requires it to be proportional to $\bM$. Equilibrium properties of Brownian
-suspensions should be computed without hydrodynamic interactions, on which they
-do not depend. Quantities that combine both effects should be taken with
-caution.
 \item \textbf{Polydispersity.} The ratio $\beta_i$ is relative to the first
 particle, whose size is also random. Since the mobility is that of equal
 spheres, the settling velocity of an isolated particle varies as $\beta^{3}$
@@ -882,6 +921,7 @@ $\mathbf Q$, $S$, $C_Q$, $\tau_M^{\mathrm{dyn}}$ & \code{Qrea, Smean}; \code{nem
 
 \section*{References}
 \begin{itemize}
+\item[] T.~Ando, E.~Chow, Y.~Saad and J.~Skolnick, Krylov subspace methods for computing hydrodynamic interactions in Brownian dynamics simulations, \emph{J. Chem. Phys.} \textbf{137}, 064106 (2012).
 \item[] C.~W.~J. Beenakker, Ewald sum of the Rotne--Prager tensor, \emph{J. Chem. Phys.} \textbf{85}, 1581 (1986).
 \item[] J.~F. Brady and L.~J. Durlofsky, The sedimentation rate of disordered suspensions, \emph{Phys. Fluids} \textbf{31}, 717 (1988).
 \item[] J.~F. Richardson and W.~N. Zaki, Sedimentation and fluidisation: Part I, \emph{Trans. Inst. Chem. Eng.} \textbf{32}, 35 (1954).

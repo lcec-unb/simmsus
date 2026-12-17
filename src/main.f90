@@ -185,8 +185,13 @@ subroutine main
     call sum_forces
 
     ! Hydrodynamic interactions, with the total force of this step. Periodic
-    ! torques are computed in the same call unless periodic_dipolar did it
-    if (fmagper) then
+    ! torques are computed in the same call unless periodic_dipolar did it.
+    ! With Brownian motion, the noise must be correlated by the hydrodynamic
+    ! interactions (fluctuation-dissipation theorem)
+    if (ligaih .and. browniano) then
+      if (tmagper .and. .not. fmagper) call periodic_dipolar(k)
+      call periodic_brownian_hydrodynamics
+    else if (fmagper) then
       if (ligaih) call periodic_hydrodynamics(k)
     else if (periodicidade) then
       call periodic_interactions(k)

@@ -21,12 +21,13 @@ Esta campanha mede o efeito de cada correção física sobre propriedades média
 | B14 | `ablation-B14` | + sem relaxação rotacional quando não há inércia de partícula |
 | B15 | `ablation-B15` | + constante do contato de Hertz calculada pelas forças |
 | B16 | `ablation-B16` | + arranjo inicial aleatório sem sobreposição |
+| B17 | `ablation-B17` | + ruído Browniano consistente com as interações hidrodinâmicas |
 
 ## Como rodar (máquina com GPU)
 
 ```bash
 cd tests/ablation
-./build_binaries.sh openacc      # compila bin/B0.ex ... bin/B16.ex a partir das tags
+./build_binaries.sh openacc      # compila bin/B0.ex ... bin/B17.ex a partir das tags
 ./run_ablation.sh                # roda em segundo plano, um caso após o outro
 tail -f runs/ablation.log        # acompanhar
 python3 analyze_ablation.py runs # relatório e gráficos (pode rodar a qualquer momento)

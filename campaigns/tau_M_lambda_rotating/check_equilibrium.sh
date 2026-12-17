@@ -53,10 +53,12 @@ def read(name, file, columns):
 
 ref = {}
 for name in ("nohi", "old", "new"):
+    if not os.path.isdir(os.path.join(sys.argv[1], name)):
+        continue
     d = read(name, "magnetization_realizations.plt", 5)
     c = read(name, "contacts.plt", 4)
     print(f"{name:5s} (until t = {d[-1, 0]:.2f})")
-    for a, b in ((6, 10), (10, 15.01)):
+    for a, b in ((6, 10), (10, 15), (15, 30)):
         s = d[(d[:, 0] > a) & (d[:, 0] <= b)]
         if len(s) == 0:
             continue

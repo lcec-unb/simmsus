@@ -5,6 +5,15 @@ use subroutines, only: interpola_reciproco
 
 implicit none
 
+! Brownian motion with hydrodynamic interactions: mobility matrix of every
+! realization (periodic_mobility_matrix); tolerance, first and next groups of
+! iterations and largest number of iterations of the square root; iterations
+! used in the last step
+real, allocatable, private :: mobility(:,:,:,:)
+real(8), parameter :: lanczos_tol = 1.0d-3
+integer, parameter :: lanczos_first = 8, lanczos_more = 2, lanczos_max = 60
+integer :: lanczos_iterations = 0
+
 contains
 
 !***************************************************!
@@ -1824,5 +1833,454 @@ end do ! End of the loop in "q"
 !$acc end parallel loop
 
 end subroutine periodic_reciprocal_space_kernel_openacc
+
+!====================================================
+! Brownian motion with hydrodynamic interactions.   !
+!====================================================
+
+!***************************************************!
+! SIMMSUS                                           !
+! SUBROUTINE: periodic_brownian_hydrodynamics       !
+!***************************************************!
+! Velocities of the particles with hydrodynamic     !
+! interactions and Brownian motion:                 !
+!                                                   !
+!   U = M.F + M^(1/2).fb                            !
+!                                                   !
+! F  = sum of all the forces except the Brownian one!
+! fb = Brownian force of isolated particles (slot   !
+!      F_BROWNIAN), with variance 2/(Pe* dt)        !
+! M  = mobility matrix of the periodic suspension   !
+!                                                   !
+! The covariance of the Brownian displacements is   !
+! then 2 M dt/Pe*, as required by the fluctuation-  !
+! dissipation theorem (M.fb would give 2 M.M dt/Pe*)!
+! Since div(M) = 0 for the Rotne-Prager mobility,   !
+! the Euler scheme needs no drift correction.       !
+!                                                   !
+! The matrix is assembled once per step and used in !
+! every product.                                    !
+!***************************************************!
+
+subroutine periodic_brownian_hydrodynamics
+ implicit none
+ real, allocatable :: f(:,:,:), v(:,:,:), vb(:,:,:)
+ integer :: q, i, c
+
+ allocate(f(3,N,rea), v(3,N,rea), vb(3,N,rea))
+
+ call periodic_mobility_matrix
+
+ do q=1,rea
+ do i=1,N
+ do c=1,3
+  f(c,i,q) = FT(q,i,c) - FORCAS(F_BROWNIAN,q,i,c)
+ end do
+ end do
+ end do
+ call periodic_mobility_product(f, v)
+
+ do q=1,rea
+ do i=1,N
+ do c=1,3
+  f(c,i,q) = FORCAS(F_BROWNIAN,q,i,c)
+ end do
+ end do
+ end do
+ call periodic_mobility_square_root(f, vb)
+
+ do q=1,rea
+ do i=1,N
+ do c=1,3
+  U(q,i,c) = v(c,i,q) + vb(c,i,q)
+ end do
+ end do
+ end do
+
+end subroutine periodic_brownian_hydrodynamics
+
+!***************************************************!
+! SIMMSUS                                           !
+! SUBROUTINE: periodic_mobility_matrix              !
+!***************************************************!
+! Mobility matrix of every realization, with the    !
+! tables, cutoffs and images of the kernels above:  !
+! the product with the forces gives the velocities  !
+! of periodic_hydrodynamics.                        !
+!                                                   !
+! The block of each pair (i,j) is symmetric and is  !
+! stored as xx, xy, xz, yy, yz, zz in               !
+! mobility(1:6,j,i,q). Blocks (i,j) and (j,i) are   !
+! equal.                                            !
+!***************************************************!
+
+subroutine periodic_mobility_matrix
+ implicit none
+ logical :: cutoff, gpu, openmp
+ real    :: rcut_h, rcut_h2, kcut_h, rcut_m, rcut_m2, kcut_m
+ real    :: rcut_max, kcut_max, diag_caixa
+ real    :: konda_x_s(nbr), konda_y_s(nbr), konda_z_s(nbr)
+ real    :: knormal_x_s(nbr), knormal_y_s(nbr), knormal_z_s(nbr)
+ real    :: modk_s(nbr), coef3_s(nbr), coef7_s(nbr), coef8_s(nbr)
+ integer :: aux_periodico_s(nbr)
+ integer :: q, i, j, s, d, m
+ real    :: dx, dy, dz, rijx, rijy, rijz, r2, modrij, t, c1, c2, self
+ real    :: mxx, mxy, mxz, myy, myz, mzz
+
+ gpu    = trim(adjustl(parallel_mode)) == 'OPENACC'
+ openmp = trim(adjustl(parallel_mode)) == 'OPENMP'
+
+ if (allocated(mobility)) then
+  if (any(shape(mobility) /= (/ 6, N, N, rea /))) deallocate(mobility)
+ end if
+ if (.not. allocated(mobility)) allocate(mobility(6,N,N,rea))
+
+ call periodic_setup_cutoffs(cutoff, rcut_h, rcut_h2, kcut_h, &
+                             rcut_m, rcut_m2, kcut_m, &
+                             rcut_max, kcut_max, diag_caixa)
+ call periodic_precompute_reciprocal(konda_x_s, konda_y_s, konda_z_s, &
+                                     knormal_x_s, knormal_y_s, knormal_z_s, &
+                                     modk_s, coef3_s, coef7_s, coef8_s, &
+                                     aux_periodico_s)
+
+ self = 1.0 - (6.0*(pi**(-0.5))*qsi) + ((40.0/3.0)*(pi**(-0.5))*(qsi**3.0))
+
+!$acc update device(X, ILF, cof1, cof2, cofov, N, nb, nbr) if(gpu)
+!$acc update device(shear, l, h, shear_offset) if(gpu)
+!$acc parallel loop gang vector collapse(3) if(gpu) &
+!$acc private(dx,dy,dz,rijx,rijy,rijz,r2,modrij,t,c1,c2,d,m) &
+!$acc private(mxx,mxy,mxz,myy,myz,mzz)
+!$omp parallel do collapse(2) if(openmp) schedule(dynamic,8) &
+!$omp private(s,dx,dy,dz,rijx,rijy,rijz,r2,modrij,t,c1,c2,d,m,mxx,mxy,mxz,myy,myz,mzz)
+ do q=1,rea
+ do i=1,N
+ do j=1,N
+  if (j < i) cycle
+
+  mxx = 0.0; mxy = 0.0; mxz = 0.0
+  myy = 0.0; myz = 0.0; mzz = 0.0
+  if (j == i) then
+   mxx = self; myy = self; mzz = self
+  end if
+
+  dx = X(q,i,1) - X(q,j,1)
+  dy = X(q,i,2) - X(q,j,2)
+  dz = X(q,i,3) - X(q,j,3)
+
+! Real space
+!$acc loop seq
+  do s=1,nb
+   if (j == i .and. ILF(s,1) == 0.0 .and. ILF(s,2) == 0.0 .and. ILF(s,3) == 0.0) cycle
+   rijx = dx - ILF(s,1)*l
+   rijy = dy - ILF(s,2)*l
+   rijz = dz - ILF(s,3)*h
+   ! Lees-Edwards cells, as in periodic_real_space_qi
+   if (shear) then
+    rijy = dy - ILF(s,3)*shear_offset
+    rijy = rijy - l*nint(rijy/l) - ILF(s,2)*l
+   end if
+   r2 = rijx*rijx + rijy*rijy + rijz*rijz
+   if (cutoff .and. r2 > rcut_h2) cycle
+   modrij = sqrt(r2)
+
+   if (r2 <= 4.0) then  ! overlapping pair
+    t = 0.5*modrij*(nov - 1)
+    m = min(int(t) + 1, nov - 1)
+    t = t - (m - 1)
+    c1 = cofov(1,m) + t*(cofov(1,m+1) - cofov(1,m))
+    c2 = cofov(2,m) + t*(cofov(2,m+1) - cofov(2,m))
+   else
+    d = 1 + int(9999.0*(modrij-2.0)/((3.0**0.5)*l*(nb**(1.0/3.0))))
+    d = min(max(d, 2), 9999)
+    call periodic_real_hydrodynamic_coefficients(d, modrij, modrij - cof1(1,d), c1, c2)
+   end if
+
+   if (r2 > 0.0) c2 = c2/r2
+   mxx = mxx + c1 + c2*rijx*rijx
+   mxy = mxy + c2*rijx*rijy
+   mxz = mxz + c2*rijx*rijz
+   myy = myy + c1 + c2*rijy*rijy
+   myz = myz + c2*rijy*rijz
+   mzz = mzz + c1 + c2*rijz*rijz
+  end do
+
+! Reciprocal space
+!$acc loop seq
+  do s=1,nbr
+   if (modk_s(s) == 0.0) cycle
+   if (cutoff .and. modk_s(s) > kcut_h) cycle
+   t = coef3_s(s)*cos(konda_x_s(s)*dx + konda_y_s(s)*dy + konda_z_s(s)*dz)
+   mxx = mxx + t*(1.0 - knormal_x_s(s)*knormal_x_s(s))
+   mxy = mxy - t*knormal_x_s(s)*knormal_y_s(s)
+   mxz = mxz - t*knormal_x_s(s)*knormal_z_s(s)
+   myy = myy + t*(1.0 - knormal_y_s(s)*knormal_y_s(s))
+   myz = myz - t*knormal_y_s(s)*knormal_z_s(s)
+   mzz = mzz + t*(1.0 - knormal_z_s(s)*knormal_z_s(s))
+  end do
+
+  mobility(1,j,i,q) = mxx;  mobility(1,i,j,q) = mxx
+  mobility(2,j,i,q) = mxy;  mobility(2,i,j,q) = mxy
+  mobility(3,j,i,q) = mxz;  mobility(3,i,j,q) = mxz
+  mobility(4,j,i,q) = myy;  mobility(4,i,j,q) = myy
+  mobility(5,j,i,q) = myz;  mobility(5,i,j,q) = myz
+  mobility(6,j,i,q) = mzz;  mobility(6,i,j,q) = mzz
+ end do
+ end do
+ end do
+!$omp end parallel do
+
+end subroutine periodic_mobility_matrix
+
+!***************************************************!
+! SIMMSUS                                           !
+! SUBROUTINE: periodic_mobility_product             !
+!***************************************************!
+! v = M.f for every realization, with the matrix of !
+! periodic_mobility_matrix                          !
+!***************************************************!
+
+subroutine periodic_mobility_product(f, v)
+ implicit none
+ real, intent(in)  :: f(3,N,rea)
+ real, intent(out) :: v(3,N,rea)
+ logical :: gpu, openmp
+ integer :: q, i, j
+ real    :: vx, vy, vz
+
+ gpu    = trim(adjustl(parallel_mode)) == 'OPENACC'
+ openmp = trim(adjustl(parallel_mode)) == 'OPENMP'
+
+!$acc parallel loop gang collapse(2) if(gpu) copyin(f) copyout(v) private(vx,vy,vz)
+!$omp parallel do collapse(2) if(openmp) private(j,vx,vy,vz)
+ do q=1,rea
+ do i=1,N
+  vx = 0.0; vy = 0.0; vz = 0.0
+!$acc loop vector reduction(+:vx,vy,vz)
+  do j=1,N
+   vx = vx + mobility(1,j,i,q)*f(1,j,q) + mobility(2,j,i,q)*f(2,j,q) + mobility(3,j,i,q)*f(3,j,q)
+   vy = vy + mobility(2,j,i,q)*f(1,j,q) + mobility(4,j,i,q)*f(2,j,q) + mobility(5,j,i,q)*f(3,j,q)
+   vz = vz + mobility(3,j,i,q)*f(1,j,q) + mobility(5,j,i,q)*f(2,j,q) + mobility(6,j,i,q)*f(3,j,q)
+  end do
+  v(1,i,q) = vx
+  v(2,i,q) = vy
+  v(3,i,q) = vz
+ end do
+ end do
+!$omp end parallel do
+
+end subroutine periodic_mobility_product
+
+!***************************************************!
+! SIMMSUS                                           !
+! SUBROUTINE: periodic_mobility_square_root         !
+!***************************************************!
+! v = M^(1/2).z for every realization, by the       !
+! Lanczos method (Ando, Chow, Saad and Skolnick,    !
+! J. Chem. Phys. 137, 064106, 2012).                !
+!                                                   !
+! After m products with M there is an orthonormal   !
+! basis V = (v1,...,vm), with v1 = z/|z|, in which M!
+! is the tridiagonal matrix T = (a,b), and          !
+!                                                   !
+!   M^(1/2).z ~ |z| V.T^(1/2).e1                    !
+!                                                   !
+! The iterations stop when the result of all the    !
+! realizations changes by less than lanczos_tol.    !
+! Since V is orthonormal, this change is computed   !
+! from the coefficients c = T^(1/2).e1 alone.       !
+!                                                   !
+! The iterations are made in groups (lanczos_first, !
+! then lanczos_more at a time), each one in a single!
+! parallel region: many short ones are slow on GPUs !
+!***************************************************!
+
+subroutine periodic_mobility_square_root(z, v)
+ implicit none
+ real, intent(in)  :: z(3,N,rea)
+ real, intent(out) :: v(3,N,rea)
+ real, allocatable :: basis(:,:,:,:)
+ real(8) :: a(lanczos_max,rea), b(lanczos_max,rea), c(lanczos_max,rea)
+ real(8) :: previous(lanczos_max), norm(rea)
+ real(8) :: x, scale, change
+ real    :: vx, vy, vz
+ integer :: q, i, j, k, m1, m2
+ logical :: gpu, openmp
+
+ gpu    = trim(adjustl(parallel_mode)) == 'OPENACC'
+ openmp = trim(adjustl(parallel_mode)) == 'OPENMP'
+ allocate(basis(3,N,0:lanczos_max+1,rea))
+ a = 0.0d0; b = 0.0d0; c = 0.0d0
+
+ m1 = 1
+ m2 = lanczos_first
+ do ! groups of iterations, until convergence
+
+!$acc parallel loop gang if(gpu) copyin(z) copy(a, b, norm) private(x,scale)
+!$omp parallel do if(openmp) private(i,j,k,x,scale,vx,vy,vz)
+  do q=1,rea
+
+   if (m1 == 1) then
+    x = 0.0d0
+!$acc loop vector reduction(+:x)
+    do i=1,N
+     x = x + dble(z(1,i,q))**2 + dble(z(2,i,q))**2 + dble(z(3,i,q))**2
+    end do
+    norm(q) = sqrt(x)
+    scale = 0.0d0
+    if (x > 0.0d0) scale = 1.0d0/norm(q)
+!$acc loop vector
+    do i=1,N
+     basis(1:3,i,0,q) = 0.0
+     basis(1:3,i,1,q) = real(scale*z(1:3,i,q))
+    end do
+   end if
+
+!$acc loop seq
+   do k=m1,m2
+
+    ! v(k+1) = M.v(k);  a = v(k).M.v(k)
+    x = 0.0d0
+!$acc loop vector private(vx,vy,vz) reduction(+:x)
+    do i=1,N
+     vx = 0.0; vy = 0.0; vz = 0.0
+!$acc loop seq
+     do j=1,N
+      vx = vx + mobility(1,j,i,q)*basis(1,j,k,q) + mobility(2,j,i,q)*basis(2,j,k,q) &
+              + mobility(3,j,i,q)*basis(3,j,k,q)
+      vy = vy + mobility(2,j,i,q)*basis(1,j,k,q) + mobility(4,j,i,q)*basis(2,j,k,q) &
+              + mobility(5,j,i,q)*basis(3,j,k,q)
+      vz = vz + mobility(3,j,i,q)*basis(1,j,k,q) + mobility(5,j,i,q)*basis(2,j,k,q) &
+              + mobility(6,j,i,q)*basis(3,j,k,q)
+     end do
+     basis(1,i,k+1,q) = vx
+     basis(2,i,k+1,q) = vy
+     basis(3,i,k+1,q) = vz
+     x = x + dble(vx)*basis(1,i,k,q) + dble(vy)*basis(2,i,k,q) + dble(vz)*basis(3,i,k,q)
+    end do
+    a(k,q) = x
+
+    ! v(k+1) = v(k+1) - a*v(k) - b(k-1)*v(k-1);  b = |v(k+1)|
+    scale = 0.0d0
+    if (k > 1) scale = b(k-1,q)
+    x = 0.0d0
+!$acc loop vector reduction(+:x)
+    do i=1,N
+     basis(1:3,i,k+1,q) = basis(1:3,i,k+1,q) - real(a(k,q))*basis(1:3,i,k,q) &
+                                             - real(scale)*basis(1:3,i,k-1,q)
+     x = x + dble(basis(1,i,k+1,q))**2 + dble(basis(2,i,k+1,q))**2 + dble(basis(3,i,k+1,q))**2
+    end do
+
+    ! The basis is complete when b vanishes (a single particle, for example):
+    ! the next vectors are zero and do not contribute
+    b(k,q) = sqrt(x)
+    if (b(k,q) <= 1.0d-5*abs(a(k,q))) b(k,q) = 0.0d0
+    scale = 0.0d0
+    if (b(k,q) > 0.0d0) scale = 1.0d0/b(k,q)
+!$acc loop vector
+    do i=1,N
+     basis(1:3,i,k+1,q) = real(scale)*basis(1:3,i,k+1,q)
+    end do
+   end do
+  end do
+!$omp end parallel do
+
+  ! Change of the result in the last iteration
+  change = 0.0d0
+  do q=1,rea
+   previous = 0.0d0
+   call tridiagonal_square_root(m2-1, a(1:m2-1,q), b(1:m2-1,q), previous(1:m2-1))
+   call tridiagonal_square_root(m2, a(1:m2,q), b(1:m2,q), c(1:m2,q))
+   x = sum((c(1:m2,q) - previous(1:m2))**2)/max(sum(c(1:m2,q)**2), tiny(1.0d0))
+   change = max(change, sqrt(x))
+  end do
+  if (change < lanczos_tol .or. m2 + lanczos_more > lanczos_max) exit
+  m1 = m2 + 1
+  m2 = m2 + lanczos_more
+ end do
+ lanczos_iterations = m2
+
+ if (change >= lanczos_tol) then
+  write(*,*) 'WARNING: Brownian velocities not converged, relative change =', real(change)
+ end if
+
+!$acc parallel loop collapse(2) if(gpu) copyin(c, norm) copyout(v)
+ do q=1,rea
+ do i=1,N
+  v(1:3,i,q) = 0.0
+!$acc loop seq
+  do k=1,m2
+   v(1:3,i,q) = v(1:3,i,q) + real(norm(q)*c(k,q))*basis(1:3,i,k,q)
+  end do
+ end do
+ end do
+
+end subroutine periodic_mobility_square_root
+
+!***************************************************!
+! SIMMSUS                                           !
+! SUBROUTINE: tridiagonal_square_root               !
+!***************************************************!
+! First column of T^(1/2), T = symmetric tridiagonal!
+! matrix with diagonal a and off-diagonal b, from   !
+! its eigenvalues and eigenvectors (Jacobi          !
+! rotations: the matrix is very small)              !
+!***************************************************!
+
+pure subroutine tridiagonal_square_root(m, a, b, c)
+ implicit none
+ integer, intent(in)  :: m
+ real(8), intent(in)  :: a(m), b(m)
+ real(8), intent(out) :: c(m)
+ real(8) :: T(m,m), Q(m,m), x, y, theta, cs, sn
+ integer :: i, j, sweep
+
+ T = 0.0d0
+ Q = 0.0d0
+ do i=1,m
+  T(i,i) = a(i)
+  Q(i,i) = 1.0d0
+  if (i < m) then
+   T(i,i+1) = b(i)
+   T(i+1,i) = b(i)
+  end if
+ end do
+
+ do sweep=1,30
+  x = 0.0d0
+  do i=1,m-1
+   x = x + sum(T(i,i+1:m)**2)
+  end do
+  if (x <= 1.0d-24*sum(a**2)) exit
+  do i=1,m-1
+  do j=i+1,m
+   if (T(i,j) == 0.0d0) cycle
+   theta = 0.5d0*atan2(2.0d0*T(i,j), T(j,j) - T(i,i))
+   cs = cos(theta); sn = sin(theta)
+   call rotate(T(:,i), T(:,j), cs, sn)
+   call rotate(T(i,:), T(j,:), cs, sn)
+   call rotate(Q(:,i), Q(:,j), cs, sn)
+  end do
+  end do
+ end do
+
+ c = 0.0d0
+ do i=1,m
+  x = sqrt(max(T(i,i), 0.0d0))
+  y = Q(1,i)
+  c = c + x*y*Q(:,i)
+ end do
+
+contains
+
+ pure subroutine rotate(p, r, cs, sn)
+  real(8), intent(inout) :: p(m), r(m)
+  real(8), intent(in)    :: cs, sn
+  real(8) :: old(m)
+  old = p
+  p = cs*old - sn*r
+  r = sn*old + cs*r
+ end subroutine rotate
+
+end subroutine tridiagonal_square_root
 
 end module periodic_interactions_module

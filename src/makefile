@@ -134,7 +134,8 @@ UNITTESTS := test_pbc test_contact test_dipolar_image test_rng test_prefactors \
              test_parallel_modes test_hydro_ewald test_dipolar_contact \
              test_elongated_box test_shear_flow test_lees_edwards \
              test_force_order test_free_dipoles test_dipoles_in_shear \
-             test_time_step test_initial_arrangement
+             test_time_step test_initial_arrangement \
+             test_brownian_hydrodynamics
 TEST_OBJ   = $(filter-out $(OBJDIR)/simmsus.o,$(OBJ))
 
 unit-tests: all
