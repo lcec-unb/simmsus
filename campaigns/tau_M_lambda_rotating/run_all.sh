@@ -57,7 +57,7 @@ run_all () {
   flock -n 9 || { echo "run_all.sh is already running"; exit 1; }
   echo "$(date): start"
   # Simulations started before by run.sh: wait for them
-  while pgrep -f "run.sh sweep_" > /dev/null; do sleep 60; done
+  while pgrep -f "^bash \./run\.sh sweep_" > /dev/null; do sleep 60; done
   if ! nvidia-smi > /dev/null 2>&1; then
     echo "$(date): ERROR: the graphics card does not answer (nvidia-smi)"; exit 1
   fi

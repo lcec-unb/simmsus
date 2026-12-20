@@ -37,13 +37,15 @@ N = 128 e 50 realizações, exceto a última (N = 500, 10 realizações).
 
 | Etapa (pasta) | Casos | HI | Ruído | Duração | Término previsto |
 |---|---|---|---|---|---|
-| `sweep_lambda_B16_hi` | 10 λ, φ = 0,15 | sim | antigo | 18 h | 17/12, 11h |
-| `sweep_lambda_B16_nohi` | 10 λ, φ = 0,15 | não | não se aplica | 11 h | 17/12, 22h |
-| `sweep_lambda_B17_hi` | 10 λ, φ = 0,15 | sim | corrigido | 16 h | 18/12, 14h |
-| `sweep_phi_B17_hi` | 6 φ, λ = 3 | sim | corrigido | 9 h | 18/12, 23h |
-| `sweep_phi_B17_nohi` | 6 φ, λ = 3 | não | não se aplica | 7 h | 19/12, 6h |
-| `sweep_lambda_B17_hi_N500` | λ = 5, φ = 0,15 | sim | corrigido | 7 h | 19/12, 13h |
+| `sweep_lambda_B16_hi` | 10 λ, φ = 0,15 | sim | antigo | 18 h | pronta em 17/12 |
+| `sweep_lambda_B16_nohi` | 10 λ, φ = 0,15 | não | não se aplica | 11 h | 21/12, 8h |
+| `sweep_lambda_B17_hi` | 10 λ, φ = 0,15 | sim | corrigido | 16 h | 22/12, 0h |
+| `sweep_phi_B17_hi` | 6 φ, λ = 3 | sim | corrigido | 9 h | 22/12, 9h |
+| `sweep_phi_B17_nohi` | 6 φ, λ = 3 | não | não se aplica | 7 h | 22/12, 16h |
+| `sweep_lambda_B17_hi_N500` | λ = 5, φ = 0,15 | sim | corrigido | 7 h | 22/12, 23h |
 
+A fila ficou parada de 17/12, 10h, a 20/12, 21h: esperava por um processo que
+não era uma varredura (corrigido em `run_all.sh`).
 Margem de 10 a 20 %. λ: 1 a 5 em 10 valores. φ: 0,05 a 0,30 em 6 valores.
 Ao fim de cada etapa a análise é gravada em `<pasta>/analysis/`. Para refazê-la:
 `./analyze_relaxation.py <pasta>`.
