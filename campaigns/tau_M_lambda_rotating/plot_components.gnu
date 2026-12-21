@@ -11,6 +11,6 @@ set yrange [-0.2:1]
 set key top right
 file = sprintf("%scomponents_%.4f.dat", dir, real(ARG2))
 plot 0 with lines lw 1.5 lc rgb GRAY notitle, \
-  file using 1:8 with lines lw 5 lc rgb ORANGE title "direction, out of the plane of the field", \
+  file using 1:10 with lines lw 5 lc rgb ORANGE title "director, out-of-plane", \
   file using 1:2 with lines lw 5 lc rgb AQUA   title "degree of order", \
-  file using 1:6 with lines lw 5 lc rgb BLUE   title "direction, in the plane of the field"
+  file using 1:8 with lines lw 5 lc rgb BLUE   title "director, in-plane"

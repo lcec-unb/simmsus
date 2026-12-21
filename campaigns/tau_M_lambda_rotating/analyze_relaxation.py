@@ -21,9 +21,10 @@ mean:
   rotating frame  the tensor is seen by an observer that turns with the field.
                   Only the relaxation remains.
 The relaxation time is the integral of the function up to its first zero.
-In the rotating frame the fluctuations are also separated into: degree of order
-(S), biaxiality, direction in the plane of the field, direction out of that plane,
-and orientation of the biaxial axes.
+In the rotating frame the fluctuations are also separated into the five modes of
+the nematic tensor (see the formulation, "Fluctuation modes of the nematic
+tensor"): degree of order, degree of biaxiality, biaxial director, and director
+in the plane of the field and out of it.
 Error bars come from resampling the realizations, which are independent.
 """
 import argparse
@@ -126,18 +127,20 @@ def fit_oscillating(t, c, e):
 
 
 def components(rot, mean):
-    """Independent fluctuations in the principal axes of the mean tensor; the sum of
-    their squares is dQ:dQ."""
+    """Amplitudes of the five fluctuation modes, projections of dQ on an orthonormal
+    basis built on the principal axes e1 = x (normal to the plane of the field),
+    e2 = n x e1 and the director n of the mean tensor. The sum of their squares is
+    dQ:dQ. Returns also the lag of the director behind the field, in degrees."""
     _, v = np.linalg.eigh(mean)
     n = v[:, 2] if v[2, 2] >= 0 else -v[:, 2]
     axes = np.array([[1, 0, 0], np.cross(n, [1, 0, 0]), n])
     p = np.einsum("ij,trjk,lk->tril", axes, rot, axes)
     lag = np.degrees(np.arctan2(-n[1], n[2]))
-    return lag, {"order": p[..., 2, 2] * 1.5 ** 0.5,
-                 "biaxiality": (p[..., 0, 0] - p[..., 1, 1]) / 2 ** 0.5,
-                 "direction_in_plane": p[..., 1, 2] * 2 ** 0.5,
-                 "direction_out_of_plane": p[..., 0, 2] * 2 ** 0.5,
-                 "biaxial_axes": p[..., 0, 1] * 2 ** 0.5}
+    return lag, {"degree_of_order": p[..., 2, 2] * 1.5 ** 0.5,
+                 "degree_of_biaxiality": (p[..., 0, 0] - p[..., 1, 1]) / 2 ** 0.5,
+                 "biaxial_director": p[..., 0, 1] * 2 ** 0.5,
+                 "director_in_plane": p[..., 1, 2] * 2 ** 0.5,
+                 "director_out_of_plane": p[..., 0, 2] * 2 ** 0.5}
 
 
 def isolated_dipole(alpha, omega, t, dr=0.75, lmax=16):

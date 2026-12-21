@@ -766,6 +766,123 @@ depth; pair distribution $g(r)$ accumulated over the last 30\% of the run;
 local volume-fraction maps on a $10^{3}$ grid.
 \end{description}
 
+\subsection{Fluctuation modes of the nematic tensor in a rotating field}
+\label{sec:modes}
+The relaxation of the structure in a rotating field is analysed from the file
+\code{nematic\_tensor.plt}, which contains $\mathbf Q$ of every realization, by
+the script \code{analyze\_relaxation.py} of the folder
+\code{campaigns/tau\_M\_lambda\_rotating}. The
+analysis borrows from the theory of nematic liquid crystals the decomposition of
+the order tensor into fluctuation modes (Ziherl et al.\ 1998).
+
+\paragraph{Rotating frame.} For the field $\hh(t)=(0,\sin\omega t,\cos\omega t)$ the
+tensor is written in axes that turn with the field,
+\begin{equation}
+  \mathbf Q'=\mathbf R\,\mathbf Q\,\mathbf R^{\mathsf T},\qquad
+  \mathbf R(t)=\begin{pmatrix}1&0&0\\0&\cos\omega t&-\sin\omega t\\0&\sin\omega t&\cos\omega t\end{pmatrix},
+\end{equation}
+so that $\mathbf R\,\hh=\hat{\bm z}$. In the laboratory frame a frozen structure
+would appear to decorrelate in a time of order $1/\omega$, because it turns with
+the field. In the rotating frame only the relaxation remains. After a transient
+(by default $t>20$), $\bar{\mathbf Q}$ is the mean of $\mathbf Q'$ over time and
+realizations, and $\delta\mathbf Q_j(t)=\mathbf Q'_j(t)-\bar{\mathbf Q}$ is the
+fluctuation of realization $j$.
+
+\paragraph{Principal axes.} The director $\bm n$ is the eigenvector of the largest
+eigenvalue of $\bar{\mathbf Q}$. It lies in the plane of the field, behind the
+field by the angle $\delta=\operatorname{atan2}(-n_y,n_z)$. By the mirror
+symmetry $x\to-x$, the normal to that plane is also a principal axis. The triad
+(Fig.~\ref{fig:modes}a) is
+\begin{equation}
+  \bm e_1=\hat{\bm x},\qquad \bm e_2=\bm n\times\hat{\bm x},\qquad \bm n ,
+\end{equation}
+with $\bm e_2$ in the plane of the field. In this frame $\bar{\mathbf Q}$ is in
+general biaxial: the orientations spread differently along $\bm e_1$ and $\bm e_2$.
+
+\paragraph{Basis of the fluctuations.} A symmetric traceless tensor has five
+independent components. They are the projections on the orthonormal basis
+($\mathbf T_k:\mathbf T_l=\delta_{kl}$) used for the order-parameter
+fluctuations of nematics (Pokrovskii and Kats 1977; Ziherl et al.\ 1998):
+\begin{equation}
+  \delta\mathbf Q=\sum_{k=1}^{5}a_k\,\mathbf T_k,\qquad a_k=\mathbf T_k:\delta\mathbf Q,
+  \qquad \delta\mathbf Q:\delta\mathbf Q=\sum_{k=1}^{5}a_k^{2}.
+\end{equation}
+Their names follow the same literature; for the two director modes, the plane of
+the field plays the role that the plane of shear has for sheared nematics, where
+the director moves in that plane (tumbling, wagging) or out of it (kayaking;
+Chillingworth et al.\ 2021).
+
+\begin{center}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Mode & Basis tensor & Amplitude & Type \\
+\midrule
+degree of order & $\mathbf T_1=(3\bm n\bm n-\bI)/\sqrt6$ & $a_1=\sqrt{3/2}\;\delta Q_{nn}$ & order-parameter mode \\
+degree of biaxiality & $\mathbf T_2=(\bm e_1\bm e_1-\bm e_2\bm e_2)/\sqrt2$ & $a_2=(\delta Q_{11}-\delta Q_{22})/\sqrt2$ & biaxial mode \\
+biaxial director & $\mathbf T_3=(\bm e_1\bm e_2+\bm e_2\bm e_1)/\sqrt2$ & $a_3=\sqrt2\;\delta Q_{12}$ & biaxial mode \\
+director, in-plane & $\mathbf T_4=(\bm e_2\bm n+\bm n\bm e_2)/\sqrt2$ & $a_4=\sqrt2\;\delta Q_{2n}$ & director mode \\
+director, out-of-plane & $\mathbf T_5=(\bm e_1\bm n+\bm n\bm e_1)/\sqrt2$ & $a_5=\sqrt2\;\delta Q_{1n}$ & director mode \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Here $\delta Q_{nn}=\bm n\cdot\delta\mathbf Q\cdot\bm n$,
+$\delta Q_{12}=\bm e_1\cdot\delta\mathbf Q\cdot\bm e_2$, and so on. To first
+order, $a_1$ changes the scalar order parameter $S$ without turning the axes;
+$a_2$ changes how differently the orientations spread along $\bm e_1$ and
+$\bm e_2$; $a_3$ turns $\bm e_1$ and $\bm e_2$ around $\bm n$; $a_4$ and $a_5$
+turn $\bm n$ within the plane of the field, which changes the lag $\delta$, or out
+of it (Fig.~\ref{fig:modes}b). In a nematic without field the two director modes
+are the soft (Goldstone) modes, while the other three have a finite correlation
+length (Ziherl et al.\ 1998). Here the field fixes the orientation, and all
+five modes relax in a finite time.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/fluctuation_modes.pdf}
+\caption{(a) Axes that turn with the field: field $\hh$, director $\bm n$ behind
+it by the angle $\delta$, second axis $\bm e_2$ in the plane of the field and
+normal $\bm e_1=\hat{\bm x}$ (towards the reader). The arrows show the
+fluctuations of the director, within the plane and out of it, and the rotation of
+the biaxial director $\bm e_1,\bm e_2$ around $\bm n$. (b) The five modes as
+changes of the ellipsoid of the orientations (solid: mean; dashed: after the
+fluctuation). The biaxial modes are seen along $\bm n$.}
+\label{fig:modes}
+\end{figure}
+
+\paragraph{Weights and relaxation times.} The weight of mode $k$ is its share of
+the fluctuations, and its autocorrelation is averaged over time origins and
+summed over realizations:
+\begin{equation}
+  w_k=\frac{\sum_j\langle a_{k,j}^{2}\rangle_t}{\sum_j\langle\delta\mathbf Q_j:\delta\mathbf Q_j\rangle_t},
+  \qquad
+  C_k(\tau)=\frac{\sum_j\langle a_{k,j}(t+\tau)\,a_{k,j}(t)\rangle_t}{\sum_j\langle a_{k,j}^{2}\rangle_t}.
+\end{equation}
+Because the basis is orthonormal, the autocorrelation of the whole tensor in the
+rotating frame is their weighted sum,
+\begin{equation}
+  C_{Q'}(\tau)=\frac{\sum_j\langle\delta\mathbf Q_j(t+\tau):\delta\mathbf Q_j(t)\rangle_t}
+                   {\sum_j\langle\delta\mathbf Q_j:\delta\mathbf Q_j\rangle_t}
+           =\sum_{k=1}^{5}w_k\,C_k(\tau).
+\end{equation}
+The structure time $\tau_{Q'}$ and the time $\tau_k$ of each mode are the integrals
+of these functions up to their first zero, as for $\tau_M^{\mathrm{dyn}}$.
+
+\paragraph{Relaxation spectrum.} To see whether one time is enough, $C_{Q'}$ is
+fitted, while it is larger than three times its statistical error, with sums of
+$p=1$, $2$ and $3$ exponentials and with a stretched exponential,
+\begin{equation}
+  C_{Q'}(\tau)\simeq\sum_{i=1}^{p}c_i\,e^{-\tau/\tau_i},\quad\sum_i c_i=1,
+  \qquad\text{or}\qquad C_{Q'}(\tau)\simeq e^{-(\tau/\tau_s)^{\beta}} .
+\end{equation}
+The modes are fitted up to $\tau=3$ with $p=1$ and $2$ and with a damped
+oscillation, $e^{-\tau/T}(\cos\Omega\tau+b\sin\Omega\tau)$ with $|b|\le1$, which
+describes the in-plane director mode when the field pulls the director back. The
+errors of the times and of the functions come from resampling the realizations,
+which are independent (200 resamples).
+
 %======================================================================
 \section{Validation}
 \label{sec:validation}
@@ -915,12 +1032,16 @@ $\mathcal B,\ \mathcal C,\ \mathcal D$; $G$ & \code{cof4, cof5, cof6}; \code{cof
 real/reciprocal lattices & \code{ILF (125)}, \code{ILR (nbr)} & \code{ewald\_tables} \\
 $D_i,\ \beta_i$ & \code{DIAM, beta} & \code{setup} \\
 $\mathbf Q$, $S$, $C_Q$, $\tau_M^{\mathrm{dyn}}$ & \code{Qrea, Smean}; \code{nematic\_autocorrelation} & \code{analysis}, \code{statistics} \\
+$a_k$, $w_k$, $C_k$, $\tau_k$, $C_{Q'}$ & \code{components}, \code{autocovariance} & \code{analyze\_relaxation.py} \\
 \bottomrule
 \end{tabular}
 \end{center}
 
 \section*{References}
 \begin{itemize}
+\item[] D.~R.~J. Chillingworth, M.~G. Forest, R.~Lauterbach and C.~Wulff, Existence and stability of kayaking orbits for nematic liquid crystals in simple shear flow, \emph{Arch. Ration. Mech. Anal.} \textbf{242}, 1229 (2021).
+\item[] V.~L. Pokrovskii and E.~I. Kats, \emph{Zh. Eksp. Teor. Fiz.} \textbf{73}, 774 (1977).
+\item[] P.~Ziherl, R.~Podgornik and S.~\v{Z}umer, Casimir force in liquid crystals close to the nematic--isotropic phase transition, \emph{Chem. Phys. Lett.} \textbf{295}, 99 (1998).
 \item[] T.~Ando, E.~Chow, Y.~Saad and J.~Skolnick, Krylov subspace methods for computing hydrodynamic interactions in Brownian dynamics simulations, \emph{J. Chem. Phys.} \textbf{137}, 064106 (2012).
 \item[] C.~W.~J. Beenakker, Ewald sum of the Rotne--Prager tensor, \emph{J. Chem. Phys.} \textbf{85}, 1581 (1986).
 \item[] J.~F. Brady and L.~J. Durlofsky, The sedimentation rate of disordered suspensions, \emph{Phys. Fluids} \textbf{31}, 717 (1988).
