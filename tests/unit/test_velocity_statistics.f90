@@ -12,7 +12,12 @@
 ! 4. For velocities with exponential memory       !
 !    (Ornstein-Uhlenbeck), the autocorrelation,   !
 !    the correlation time and the dispersion      !
-!    V T are recovered within their errors.       !
+!    V T are recovered within their errors, and   !
+!    the dispersion from the displacements        !
+!    agrees with V T.                             !
+! 5. Brownian particles without interactions,     !
+!    moved by the main routine, disperse with     !
+!    D = (1 - 1/N)/Pe*.                           !
 !                                                 !
 ! Synthetic velocity files are written, the       !
 ! subroutine statistics reads them, and its       !
@@ -22,6 +27,7 @@ program test_velocity_statistics
   use variables
   use io_output_module
   use statistics_module
+  use main_module
   implicit none
   logical :: ok
   real    :: values(3,2), back(3)
@@ -36,7 +42,8 @@ program test_velocity_statistics
 
   ! 1. Precision of the records
   N = 2; rea = 1
-  allocate(U(rea,N,3))
+  allocate(U(rea,N,3), SD(rea,N,3))
+  SD = 0.0d0
   values(:,1) = [1.2345678e-6, -3.0000001e-5, 12.345678]
   values(:,2) = [-9.8765432e-3, 4.4e-9, -0.5]
   do i = 1, N
@@ -44,9 +51,10 @@ program test_velocity_statistics
   end do
   call define_units
   open(u_vel(1), file='velocity_test.plt')
+  open(u_disp(1), file='displacement_test.plt')
   k = 7
   call write_velocity_record(k)
-  close(u_vel(1))
+  close(u_vel(1)); close(u_disp(1), status='delete')
 
   open(newunit=unit_in, file='velocity_test.plt', status='old')
   read(unit_in,'(A)') line
@@ -56,7 +64,7 @@ program test_velocity_statistics
     call check('eight significant digits', all(abs(back - values(:,i)) <= 1.0e-6*abs(values(:,i))))
   end do
   close(unit_in, status='delete')
-  deallocate(U)
+  deallocate(U, SD)
 
   ! 2. Times of the records and of the outputs
   N = 4; rea = 2; n2 = 5; dt = 0.01; nrec = 20
@@ -144,7 +152,19 @@ program test_velocity_statistics
   call check('errors of the correlation time', all(row([2,4,6]) > 0.0d0 .and. row([2,4,6]) < 0.2d0*tau_c))
   call summary_value('dispersion_taylor', row)
   call check('dispersion V T', all(abs(row([1,3,5]) - vexp*tau_c) < 4.0d0*row([2,4,6]) + 0.02d0*vexp*tau_c))
+  d = row(1)
+  call summary_value('dispersion', row)
+  write(*,'(3X,A,3F8.4,A,F8.4)') 'dispersion (MSD)', row([1,3,5]), '   V tau_c', vexp*tau_c
+  call check('dispersion from the displacements', all(abs(row([1,3,5]) - vexp*tau_c) < 4.0d0*row([2,4,6]) + 0.02d0*vexp*tau_c))
   deallocate(vel)
+  call remove_outputs
+
+  ! 5. Free Brownian particles in the main routine
+  call free_brownian(row)
+  write(*,'(3X,A,3F8.4,A,F8.4)') 'Brownian dispersion', row([1,3,5]), '   expected', (1.0 - 1.0/N)/Pe
+  call check('Brownian dispersion (1 - 1/N)/Pe*', &
+             all(abs(row([1,3,5]) - (1.0d0 - 1.0d0/N)/Pe) < 4.0d0*row([2,4,6])))
+  call check('errors of the Brownian dispersion', all(row([2,4,6]) < 0.15d0/Pe))
   call remove_outputs
 
   if (ok) then
@@ -156,25 +176,60 @@ program test_velocity_statistics
 
 contains
 
-  ! Velocity files velocity<j>.plt with the records vel(:,:,m,j) at the steps m*n2
+  ! Velocity files velocity<j>.plt with the records vel(:,:,m,j) at the steps
+  ! m*n2, and displacement files with their running sum times the interval
   subroutine write_synthetic(v)
     real(8), intent(in) :: v(:,:,:,:)
-    integer :: j, m, i, un
+    integer :: j, m, i, un, ud
     character(len=3) :: c
+    real(8) :: sd_(3,size(v,2))
     npast = (size(v,3) + 1)*n2
     do j = 1, size(v,4)
       write(c,'(I3)') j
       open(newunit=un, file='velocity'//c//'.plt')
+      open(newunit=ud, file='displacement'//c//'.plt')
       write(un,'(A)') ' Variables="U","V","W"'
+      write(ud,'(A)') ' Variables="SX","SY","SZ"'
+      sd_ = 0.0d0
       do m = 1, size(v,3)
         write(un,'(A,I0,A)') 'zone t="', m*n2, '"'
+        write(ud,'(A,I0,A)') 'zone t="', m*n2, '"'
         do i = 1, size(v,2)
           write(un,'(3(1X,ES15.8E2))') v(:,i,m,j)
+          write(ud,'(3(1X,ES16.9E2))') sd_(:,i)
+          sd_(:,i) = sd_(:,i) + v(:,i,m,j)*n2*dt
         end do
       end do
-      close(un)
+      close(un); close(ud)
     end do
   end subroutine write_synthetic
+
+  ! Brownian particles without interactions, without hydrodynamic
+  ! interactions and without inertia, moved by main; r: dispersion line
+  subroutine free_brownian(r)
+    real(8), intent(out) :: r(6)
+    N = 32; rea = 16; phi = 1.0e-3; razao = 1
+    torque = .false.; magpart = .false.; estatica = .false.
+    gravidade = .false.; leito = .false.; browniano = .true.
+    ligaih = .false.; continua = .false.; inertia = .false.
+    tmagper = .false.; fmagper = .false.; periodicidade = .false.
+    posicao = .false.; velocidade = .true.; gravadipolo = .false.; ovito = .true.
+    ordenado = .false.; mistura = .false.; agregado_inicial = .false.
+    dipolo_ordenado = .false.; polidispersidade = .false.; percentual = 0.0
+    externo = .false.; grafmag = .false.; posicao_campo = 2
+    oscilacampo = .false.; rotating = .false.; duffing = .false.
+    beating = .false.; bifurcation = .false.; nfreq = 0
+    freqcampo = 0.0; freqbeat = 0.0; bifmax = 0.0
+    shear = .false.; oscillatory = .false.; bifshear = .false.
+    shearrate = 0.0; freq = 0.0
+    alpha2 = 0.0; alpha = 0.0; Pe = 1.0; St = 0.0
+    dt = 1.0e-3; tempo = 6.0; n2 = 10; n3 = 10.0; iter = 1
+    estatistica = .false.; fator = .false.; printphi = .false.
+    parallel_mode = 'SERIAL'; rng_seed = 21
+    call main
+    call statistics
+    call summary_value('dispersion', r)
+  end subroutine free_brownian
 
   ! Numbers of a Tecplot output file, one row per line
   subroutine read_table(name, t)
@@ -241,8 +296,9 @@ contains
   end subroutine summary_value
 
   subroutine remove_outputs
-    character(len=24), parameter :: f(5) = [character(len=24) :: 'average_velocity.plt', &
-      'variance.plt', 'self_correlation.plt', 'correlation_time.plt', 'velocity_statistics.dat']
+    character(len=24), parameter :: f(6) = [character(len=24) :: 'average_velocity.plt', &
+      'variance.plt', 'self_correlation.plt', 'correlation_time.plt', 'velocity_statistics.dat', &
+      'dispersion.plt']
     integer :: q, un, j
     character(len=3) :: c
     logical :: ex
@@ -255,6 +311,7 @@ contains
     do j = 1, rea
       write(c,'(I3)') j
       open(newunit=un, file='velocity'//c//'.plt'); close(un, status='delete')
+      open(newunit=un, file='displacement'//c//'.plt'); close(un, status='delete')
     end do
   end subroutine remove_outputs
 

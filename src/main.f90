@@ -250,6 +250,13 @@ subroutine main
 !$OMP END PARALLEL DO
     end if
 
+    ! Displacement since the start, followed through the periodic boundaries
+    ! and without the imposed flow, for the dispersion of the particles
+    if (velocidade) then
+      SD = SD + dble(dt)*U
+      if (shear) SD(:,:,2) = SD(:,:,2) - dble(dt)*dble(shearrate)*X(:,:,3)
+    end if
+
     ! Position update (Euler)
 !$OMP PARALLEL DO
     do j = 1, rea
@@ -431,6 +438,7 @@ subroutine main
   do j = 1, rea
     close(u_pos(j))
     close(u_vel(j))
+    if (velocidade) close(u_disp(j))
   end do
   close(u_test)
   close(u_duffing)

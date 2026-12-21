@@ -17,7 +17,7 @@ real, parameter :: pi = acos(-1.0)
 ! file is connected to the preconnected units 0, 5 and 6 (stderr/stdin/stdout)
 integer, parameter :: uoff = 1000
 ! Output file units, defined once in define_units (io_output_module)
-integer, allocatable :: u_pos(:), u_vel(:), u_phi(:)
+integer, allocatable :: u_pos(:), u_vel(:), u_phi(:), u_disp(:)
 integer :: u_test, u_mag, u_nematic, u_qtensor, u_duffing, u_sfactor, u_bif0
 
 ! Ledger of forces FORCAS(slot,rea,N,3) and torques TORQUES(slot,rea,N,3):
@@ -103,6 +103,8 @@ real, allocatable :: Tt(:,:,:)
 real, allocatable :: X(:,:,:)
 real, allocatable :: W(:,:,:)
 real, allocatable :: U(:,:,:)
+! Displacement of every particle since the start, without the imposed flow
+real(8), allocatable :: SD(:,:,:)
 real, allocatable :: flutmag(:,:)
 real, allocatable :: nr(:)
 real, allocatable :: tempototal(:)

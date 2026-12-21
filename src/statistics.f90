@@ -49,7 +49,10 @@ subroutine statistics
   real(8), allocatable :: t(:), vel(:,:,:), up(:,:,:)
   real(8), allocatable :: ubar(:,:,:), vv(:,:,:), cnum(:,:,:), cden(:,:), uwin(:,:), vwin(:,:)
   real(8), allocatable :: mean(:), err(:), tint(:,:), rj(:), rall(:,:)
+  real(8), allocatable :: msd(:,:,:), sbar(:)
+  real(8) :: de(3), dee(3)
   logical, allocatable :: keep(:)
+  logical :: have_disp
   integer, parameter :: ia(6) = [1,1,1,2,2,3], ib(6) = [1,2,3,2,3,3]
 
   write(*,*) 'Statistics of the particle velocities...'
@@ -57,7 +60,7 @@ subroutine statistics
 
   ! Number of records, from the first file
   nrec = 0
-  call open_velocity(1, uin)
+  call open_file('velocity', 1, uin)
   do
     call read_record(uin, N, step, ios)
     if (ios /= 0) exit
@@ -86,11 +89,14 @@ subroutine statistics
   allocate(steps(nrec), t(nrec), vel(3,N,nrec), up(3,N,nrec))
   allocate(ubar(3,nrec,rea), vv(6,nrec,rea), cnum(3,0:lmax,rea), cden(3,rea))
   allocate(rj(rea), rall(3,0:lmax), keep(rea))
+  allocate(msd(3,0:lmax,rea), sbar(nrec))
+  inquire(file='displacement  1.plt', exist=have_disp)
+  if (.not. have_disp) write(*,*) 'WARNING: no displacement files - dispersion from the displacements skipped'
   allocate(uwin(3,rea), vwin(6,rea), mean(13), err(13), tint(3,0:lmax))
 
   do j = 1, rea
     ! All the records of realization j
-    call open_velocity(j, uin)
+    call open_file('velocity', j, uin)
     do m = 1, nrec
       call read_record(uin, N, steps(m), ios, vel(:,:,m))
       if (ios /= 0) then
@@ -124,6 +130,36 @@ subroutine statistics
       end do
     end do
     cden(:,j) = cnum(:,0,j)
+
+    ! Mean square of the change of the displacements relative to the mean of
+    ! the realization, over the time origins of the window
+    if (have_disp) then
+      call open_file('displacement', j, uin)
+      do m = 1, nrec
+        call read_record(uin, N, step, ios, vel(:,:,m))
+        if (ios /= 0) then
+          write(*,*) 'WARNING: displacement file of realization', j, 'is incomplete - dispersion skipped'
+          have_disp = .false.
+          exit
+        end if
+      end do
+      close(uin)
+    end if
+    if (have_disp) then
+      do c = 1, 3
+        do m = 1, nrec
+          sbar(m) = sum(vel(c,:,m))/dble(N)
+          vel(c,:,m) = vel(c,:,m) - sbar(m)
+        end do
+        do L = 0, lmax
+          s = 0.0d0
+          do m = m0, nrec - L
+            s = s + sum((vel(c,:,m+L) - vel(c,:,m))**2, mask=sel)
+          end do
+          msd(c,L,j) = s/nsel/dble(nrec - L - m0 + 1)
+        end do
+      end do
+    end if
 
     ! Averages of realization j over the window
     do c = 1, 3
@@ -208,6 +244,34 @@ subroutine statistics
     end if
   end do
 
+  ! Dispersion from the displacements (Einstein), errors by jackknife
+  de = 0.0d0; dee = 0.0d0
+  if (have_disp) then
+    open(newunit=uout, file='dispersion.plt')
+    write(uout,'(1X,A)') 'Variables="MSD1","MSD2","MSD3","D1","D2","D3","T"'
+    do L = 0, lmax
+      do c = 1, 3
+        mean(c) = sum(msd(c,L,:))/dble(rea)
+        mean(3+c) = 0.0d0
+        if (L > 0) mean(3+c) = mean(c)/(2.0d0*dble(L)*ds)
+      end do
+      write(uout,'(7(1X,ES15.8E2))') mean(1:6), dble(L)*ds
+    end do
+    close(uout)
+    do c = 1, 3
+      keep = .true.
+      de(c) = einstein(c, keep)
+      if (rea > 1) then
+        do j = 1, rea
+          keep = .true.; keep(j) = .false.
+          dee(c) = dee(c) + (einstein(c, keep) - de(c))**2
+        end do
+        keep = .true.
+        dee(c) = sqrt(dble(rea - 1)/dble(rea)*dee(c))
+      end if
+    end do
+  end if
+
   ! Final values: each realization is averaged over the window first, and the
   ! errors come from the spread of these averages
   write(*,'(1X,A,ES12.4,A,ES12.4)') 'Stationary window: t from', t(m0), ' to', t(nrec)
@@ -231,6 +295,10 @@ subroutine statistics
   write(*,'(1X,A,3(ES14.6,A,ES10.2,2X))') 'Correlation times    =', (tc(c), ' +/-', tce(c), c = 1, 3)
   call summary_line('dispersion_taylor', dd, dde)
   write(*,'(1X,A,3(ES14.6,A,ES10.2,2X))') 'Dispersion V T       =', (dd(c), ' +/-', dde(c), c = 1, 3)
+  if (have_disp) then
+    call summary_line('dispersion', de, dee)
+    write(*,'(1X,A,3(ES14.6,A,ES10.2,2X))') 'Dispersion (MSD)     =', (de(c), ' +/-', dee(c), c = 1, 3)
+  end if
   close(uout)
   write(*,*) ''
 
@@ -285,14 +353,31 @@ contains
     write(uout,'(A22,6(1X,ES15.8E2))') name, x(1), e(1), x(2), e(2), x(3), e(3)
   end subroutine summary_line
 
-  subroutine open_velocity(jr, un)
+  subroutine open_file(prefix, jr, un)
+    character(len=*), intent(in) :: prefix
     integer, intent(in)  :: jr
     integer, intent(out) :: un
     character(len=3) :: cj
     write(cj,'(I3)') jr
-    open(newunit=un, file='velocity'//cj//'.plt', status='old', action='read')
+    open(newunit=un, file=prefix//cj//'.plt', status='old', action='read')
     read(un,'(A)')
-  end subroutine open_velocity
+  end subroutine open_file
+
+  ! Dispersion coefficient: half the slope of the mean square displacement,
+  ! fitted by a straight line over the second half of the delays
+  real(8) function einstein(cc, kp)
+    integer, intent(in) :: cc
+    logical, intent(in) :: kp(:)
+    integer :: q, nq
+    real(8) :: x, y, sx, sy, sxx, sxy
+    sx = 0.0d0; sy = 0.0d0; sxx = 0.0d0; sxy = 0.0d0; nq = 0
+    do q = lmax/2, lmax
+      x = dble(q)*ds
+      y = sum(msd(cc,q,:), mask=kp)/dble(count(kp))
+      sx = sx + x; sy = sy + y; sxx = sxx + x*x; sxy = sxy + x*y; nq = nq + 1
+    end do
+    einstein = 0.5d0*(nq*sxy - sx*sy)/(nq*sxx - sx*sx)
+  end function einstein
 
 end subroutine statistics
 

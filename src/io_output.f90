@@ -93,6 +93,8 @@ do i=1,c
 write(rea_char, '(I3)') i
 open (u_vel(i),file='velocity'//rea_char//'.plt')
 write(u_vel(i),'(1X,A)') 'Variables="U","V","W"'
+open (u_disp(i),file='displacement'//rea_char//'.plt')
+write(u_disp(i),'(1X,A)') 'Variables="SX","SY","SZ"'
 end do
 end if
 
@@ -266,7 +268,9 @@ end subroutine writting_files
 ! realization: a header with the time step and    !
 ! the velocity of every particle, with eight      !
 ! significant digits (ES15.8), so that small      !
-! velocity fluctuations are not lost.             !
+! velocity fluctuations are not lost. The same    !
+! record of displacement<j>.plt contains the      !
+! displacement of every particle since the start. !
 !*************************************************!
 subroutine write_velocity_record(k)
   implicit none
@@ -277,6 +281,10 @@ subroutine write_velocity_record(k)
     write(u_vel(j),'(A,I0,A)') 'zone t="', k, '"'
     do i = 1, N
       write(u_vel(j),'(3(1X,ES15.8E2))') U(j,i,1), U(j,i,2), U(j,i,3)
+    end do
+    write(u_disp(j),'(A,I0,A)') 'zone t="', k, '"'
+    do i = 1, N
+      write(u_disp(j),'(3(1X,ES16.9E2))') SD(j,i,1), SD(j,i,2), SD(j,i,3)
     end do
   end do
 end subroutine write_velocity_record
@@ -389,11 +397,13 @@ subroutine define_units
   if (allocated(u_pos)) deallocate(u_pos)
   if (allocated(u_vel)) deallocate(u_vel)
   if (allocated(u_phi)) deallocate(u_phi)
-  allocate(u_pos(rea), u_vel(rea), u_phi(rea))
+  if (allocated(u_disp)) deallocate(u_disp)
+  allocate(u_pos(rea), u_vel(rea), u_phi(rea), u_disp(rea))
 
   do j = 1, rea
     u_pos(j) = uoff + j            ! position<j>.plt / .xyz
     u_vel(j) = uoff + rea + j      ! velocity<j>.plt
+    u_disp(j) = uoff + 2*rea + j   ! displacement<j>.plt
     u_phi(j) = uoff + 1093*j       ! local_phi<j>.plt
   end do
   u_mag     = uoff + 5*rea         ! magnetization.plt
