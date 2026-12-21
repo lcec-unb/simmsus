@@ -266,11 +266,13 @@ end subroutine writting_files
 !*************************************************!
 ! One record of velocity<j>.plt for every         !
 ! realization: a header with the time step and    !
-! the velocity of every particle, with eight      !
-! significant digits (ES15.8), so that small      !
-! velocity fluctuations are not lost. The same    !
-! record of displacement<j>.plt contains the      !
-! displacement of every particle since the start. !
+! the velocity of every particle without its      !
+! Brownian part and the imposed flow (UR), with   !
+! eight significant digits (ES15.8), so that      !
+! small velocity fluctuations are not lost. The   !
+! same record of displacement<j>.plt contains     !
+! the displacement of every particle since the    !
+! start.                                          !
 !*************************************************!
 subroutine write_velocity_record(k)
   implicit none
@@ -280,7 +282,7 @@ subroutine write_velocity_record(k)
   do j = 1, rea
     write(u_vel(j),'(A,I0,A)') 'zone t="', k, '"'
     do i = 1, N
-      write(u_vel(j),'(3(1X,ES15.8E2))') U(j,i,1), U(j,i,2), U(j,i,3)
+      write(u_vel(j),'(3(1X,ES15.8E2))') UR(j,i,1), UR(j,i,2), UR(j,i,3)
     end do
     write(u_disp(j),'(A,I0,A)') 'zone t="', k, '"'
     do i = 1, N

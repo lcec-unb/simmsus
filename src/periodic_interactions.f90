@@ -1897,6 +1897,17 @@ subroutine periodic_brownian_hydrodynamics
  end do
  end do
 
+ ! Recorded velocity: without the Brownian part
+ if (allocated(UR)) then
+  do q=1,rea
+  do i=1,N
+  do c=1,3
+   UR(q,i,c) = v(c,i,q)
+  end do
+  end do
+  end do
+ end if
+
 end subroutine periodic_brownian_hydrodynamics
 
 !***************************************************!

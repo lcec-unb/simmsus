@@ -9,6 +9,8 @@
 ! fluid and rotate with half of its vorticity,    !
 !   U = (0, shearrate*z, 0)                       !
 !   W = (-shearrate/2, 0, 0)                      !
+! The velocity file contains the velocity         !
+! relative to the imposed flow, which must vanish.!
 !*************************************************!
 program test_shear_flow
   use variables
@@ -56,7 +58,7 @@ program test_shear_flow
     do i = 1, N
       read(u1,*) pos
       if (k > 1) read(u2,*) vel
-      if (k == nrec) erru = max(erru, maxval(abs(vel - (/ 0.0, gdot*pos(3), 0.0 /))))
+      if (k == nrec) erru = max(erru, maxval(abs(vel)))
     end do
   end do
   close(u1); close(u2)

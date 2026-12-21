@@ -110,11 +110,14 @@ contains
     write(*,'(6X,A,I3)') 'iterations:', lanczos_iterations
   end subroutine square_root
 
-  ! Velocities of one particle in a periodic box, from the files written by main.
-  ! Variance of each component: 2 M/(Pe* dt), M = mobility of the cubic lattice
+  ! Displacements of one particle in a periodic box, from the files written by
+  ! main. Variance of each component in one step: 2 M dt/Pe*, M = mobility of
+  ! the cubic lattice. The recorded velocity has no Brownian part: without
+  ! forces it vanishes
   subroutine one_particle_in_main
     integer, parameter :: ns = 1000, nrea = 10
-    real    :: vel(3), mob, var
+    real    :: vel(3), mob, var, umax
+    real(8) :: s0(3), s1(3)
     integer :: j, k, iu
     character(len=20) :: name
     character(len=80) :: line
@@ -139,6 +142,7 @@ contains
     call main
 
     var = 0.0
+    umax = 0.0
     do j = 1, rea
       write(name,'(A,I3,A)') 'velocity', j, '.plt'
       open(newunit=iu, file=name, status='old')
@@ -146,13 +150,24 @@ contains
       do k = 1, ns
         read(iu,'(A)') line
         read(iu,*) vel
-        var = var + sum(vel**2)
+        umax = max(umax, maxval(abs(vel)))
+      end do
+      close(iu)
+      write(name,'(A,I3,A)') 'displacement', j, '.plt'
+      open(newunit=iu, file=name, status='old')
+      read(iu,'(A)') line
+      do k = 1, ns
+        read(iu,'(A)') line
+        read(iu,*) s1
+        if (k > 1) var = var + real(sum((s1 - s0)**2))
+        s0 = s1
       end do
       close(iu)
     end do
-    var = var/(3*ns*rea)
+    var = var/(3*(ns - 1)*rea)
     mob = 1.0 - 1.7601189*phi**(1.0/3.0) + phi
-    call check(abs(var*dt/(2.0*mob) - 1.0), 0.03, 'variance of the Brownian velocity')
+    call check(abs(var/(2.0*mob*dt) - 1.0), 0.03, 'variance of the Brownian displacement')
+    call check(umax, 1.0e-6, 'recorded velocity without the Brownian part')
   end subroutine one_particle_in_main
 
 end program test_brownian_hydrodynamics

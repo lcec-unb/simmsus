@@ -35,6 +35,10 @@ subroutine allocatevariables
   if (allocated(U)) deallocate(U, stat=istat)
   allocate(U(rea,N,3), stat=istat); if (istat/=0) goto 900
 
+  if (allocated(UR)) deallocate(UR, stat=istat)
+  allocate(UR(rea,N,3), stat=istat); if (istat/=0) goto 900
+  UR = 0.0
+
   if (allocated(SD)) deallocate(SD, stat=istat)
   allocate(SD(rea,N,3), stat=istat); if (istat/=0) goto 900
   SD = 0.0d0

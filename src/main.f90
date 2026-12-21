@@ -20,7 +20,7 @@ subroutine main
 
  ! Local variables (not declared in module variables)
  
-  integer :: i, j, q, k                   
+  integer :: i, j, q, k, m
   integer :: nsplit                    
   real    :: erromag                   
   real    :: modulodipolo
@@ -219,6 +219,28 @@ subroutine main
       end if
     end if
 
+    ! Recorded velocity: the velocity of the step without its Brownian part
+    ! and without the imposed flow (added below). It is built from the other
+    ! forces, not by subtraction, which would leave the rounding of the large
+    ! Brownian force. With hydrodynamic interactions and Brownian motion it is
+    ! set by periodic_brownian_hydrodynamics; with inertia the velocity is
+    ! continuous and recorded whole
+    if (velocidade) then
+      if (ligaih) then
+        if (.not. browniano) UR = U
+      else if (inertia) then
+        UR = U
+        if (shear) UR(:,:,2) = UR(:,:,2) - shearrate*X(:,:,3)
+      else if (browniano) then
+        UR = 0.0
+        do m = 1, N_FORCE_SLOTS
+          if (m /= F_BROWNIAN) UR = UR + FORCAS(m,:,:,:)
+        end do
+      else
+        UR = U
+      end if
+    end if
+
     ! Shear contribution (with inertia it is already in resvel: U is kept from
     ! one step to the next and adding it here would accumulate it)
     if (shear .and. (ligaih .or. .not. inertia)) then
@@ -248,6 +270,14 @@ subroutine main
         end do
       end do
 !$OMP END PARALLEL DO
+      ! the recorded velocity without the mean of its realization as well
+      if (velocidade) then
+        do q = 1, rea
+          do m = 1, 3
+            UR(q,:,m) = UR(q,:,m) - sum(UR(q,:,m))/N
+          end do
+        end do
+      end if
     end if
 
     ! Displacement since the start, followed through the periodic boundaries

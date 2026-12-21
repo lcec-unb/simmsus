@@ -103,6 +103,9 @@ real, allocatable :: Tt(:,:,:)
 real, allocatable :: X(:,:,:)
 real, allocatable :: W(:,:,:)
 real, allocatable :: U(:,:,:)
+! Recorded velocity: velocity of the step without its Brownian part and
+! without the imposed flow
+real, allocatable :: UR(:,:,:)
 ! Displacement of every particle since the start, without the imposed flow
 real(8), allocatable :: SD(:,:,:)
 real, allocatable :: flutmag(:,:)

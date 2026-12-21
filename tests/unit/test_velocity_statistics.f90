@@ -15,9 +15,12 @@
 !    V T are recovered within their errors, and   !
 !    the dispersion from the displacements        !
 !    agrees with V T.                             !
-! 5. Brownian particles without interactions,     !
-!    moved by the main routine, disperse with     !
-!    D = (1 - 1/N)/Pe*.                           !
+! 5. Brownian particles without interactions that !
+!    settle, moved by the main routine: the       !
+!    recorded velocity has no Brownian part (it   !
+!    is the Stokes velocity, without              !
+!    fluctuations), and the particles disperse    !
+!    with D = (1 - 1/N)/Pe*.                      !
 !                                                 !
 ! Synthetic velocity files are written, the       !
 ! subroutine statistics reads them, and its       !
@@ -34,7 +37,7 @@ program test_velocity_statistics
   integer :: i, k, unit_in, m, nrec, j
   character(len=80) :: line
   real(8), allocatable :: vel(:,:,:,:), table(:,:)
-  real(8) :: cj(3), d, se, row(6), tau_c, phi1, sig, vexp, rmax
+  real(8) :: cj(3), d, se, row(6), vrow(6), tau_c, phi1, sig, vexp, rmax
   integer :: m0, c
   integer(8) :: state
 
@@ -42,12 +45,12 @@ program test_velocity_statistics
 
   ! 1. Precision of the records
   N = 2; rea = 1
-  allocate(U(rea,N,3), SD(rea,N,3))
+  allocate(UR(rea,N,3), SD(rea,N,3))
   SD = 0.0d0
   values(:,1) = [1.2345678e-6, -3.0000001e-5, 12.345678]
   values(:,2) = [-9.8765432e-3, 4.4e-9, -0.5]
   do i = 1, N
-    U(1,i,:) = values(:,i)
+    UR(1,i,:) = values(:,i)
   end do
   call define_units
   open(u_vel(1), file='velocity_test.plt')
@@ -64,7 +67,7 @@ program test_velocity_statistics
     call check('eight significant digits', all(abs(back - values(:,i)) <= 1.0e-6*abs(values(:,i))))
   end do
   close(unit_in, status='delete')
-  deallocate(U, SD)
+  deallocate(UR, SD)
 
   ! 2. Times of the records and of the outputs
   N = 4; rea = 2; n2 = 5; dt = 0.01; nrec = 20
@@ -159,8 +162,16 @@ program test_velocity_statistics
   deallocate(vel)
   call remove_outputs
 
-  ! 5. Free Brownian particles in the main routine
+  ! 5. Free Brownian particles that settle, in the main routine
   call free_brownian(row)
+  call summary_value('mean_velocity', vrow)
+  call check('recorded velocity: Stokes velocity', abs(vrow(5) + 1.0d0) < 1.0d-6 .and. &
+             all(abs(vrow([1,2,3,4,6])) < 1.0d-6))
+  call summary_value('variance', vrow)
+  ! The Brownian velocity alone would give 2/(Pe* dt) = 2000; what is left
+  ! comes from the repulsion between particles that approach each other
+  write(*,'(3X,A,3ES10.2,A,ES10.2)') 'variances', vrow([1,3,5]), '   Brownian alone', 2.0/(Pe*dt)
+  call check('no Brownian part in the variances', all(abs(vrow([1,3,5])) < 1.0d-3*2.0d0/(Pe*dt)))
   write(*,'(3X,A,3F8.4,A,F8.4)') 'Brownian dispersion', row([1,3,5]), '   expected', (1.0 - 1.0/N)/Pe
   call check('Brownian dispersion (1 - 1/N)/Pe*', &
              all(abs(row([1,3,5]) - (1.0d0 - 1.0d0/N)/Pe) < 4.0d0*row([2,4,6])))
@@ -204,13 +215,14 @@ contains
     end do
   end subroutine write_synthetic
 
-  ! Brownian particles without interactions, without hydrodynamic
-  ! interactions and without inertia, moved by main; r: dispersion line
+  ! Brownian particles that settle, without interactions, without
+  ! hydrodynamic interactions and without inertia, moved by main;
+  ! r: dispersion line
   subroutine free_brownian(r)
     real(8), intent(out) :: r(6)
     N = 32; rea = 16; phi = 1.0e-3; razao = 1
     torque = .false.; magpart = .false.; estatica = .false.
-    gravidade = .false.; leito = .false.; browniano = .true.
+    gravidade = .true.; leito = .false.; browniano = .true.
     ligaih = .false.; continua = .false.; inertia = .false.
     tmagper = .false.; fmagper = .false.; periodicidade = .false.
     posicao = .false.; velocidade = .true.; gravadipolo = .false.; ovito = .true.
