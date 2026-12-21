@@ -9,6 +9,10 @@
 ! 3. The final values use only the stationary     !
 !    window, and the errors are standard errors   !
 !    over the realizations.                       !
+! 4. For velocities with exponential memory       !
+!    (Ornstein-Uhlenbeck), the autocorrelation,   !
+!    the correlation time and the dispersion      !
+!    V T are recovered within their errors.       !
 !                                                 !
 ! Synthetic velocity files are written, the       !
 ! subroutine statistics reads them, and its       !
@@ -24,8 +28,9 @@ program test_velocity_statistics
   integer :: i, k, unit_in, m, nrec, j
   character(len=80) :: line
   real(8), allocatable :: vel(:,:,:,:), table(:,:)
-  real(8) :: cj(3), d, se, row(6)
-  integer :: m0
+  real(8) :: cj(3), d, se, row(6), tau_c, phi1, sig, vexp, rmax
+  integer :: m0, c
+  integer(8) :: state
 
   ok = .true.
 
@@ -105,6 +110,43 @@ program test_velocity_statistics
   deallocate(vel)
   call remove_outputs
 
+  ! 4. Ornstein-Uhlenbeck velocities: x(m+1) = phi x(m) + sqrt(1-phi^2) sig xi,
+  !    correlation time tau_c = 5 records
+  N = 20; rea = 4; n2 = 1; dt = 0.2; nrec = 1500
+  tau_c = 5.0d0*dt; phi1 = exp(-1.0d0/5.0d0); sig = 0.3d0
+  state = 12345_8
+  allocate(vel(3,N,nrec,rea))
+  do j = 1, rea
+    do i = 1, N
+      do c = 1, 3
+        vel(c,i,1,j) = sig*gauss()
+        do m = 2, nrec
+          vel(c,i,m,j) = phi1*vel(c,i,m-1,j) + sqrt(1.0d0 - phi1**2)*sig*gauss()
+        end do
+      end do
+    end do
+  end do
+  call write_synthetic(vel)
+  call statistics
+  vexp = sig**2*(1.0d0 - 1.0d0/N)
+  call read_table('self_correlation.plt', table)
+  rmax = 0.0d0
+  do m = 1, 16
+    rmax = max(rmax, maxval(abs(table(m,1:3) - phi1**(m-1))))
+  end do
+  write(*,'(3X,A,ES10.2)') 'max |R - exp(-t/tau_c)| up to 3 tau_c =', rmax
+  call check('exponential autocorrelation', rmax < 0.05d0)
+  call summary_value('variance', row)
+  call check('variance sig^2 (1 - 1/N)', all(abs(row([1,3,5]) - vexp) < 4.0d0*row([2,4,6])))
+  call summary_value('correlation_time', row)
+  write(*,'(3X,A,3F8.4,A,F8.4)') 'correlation times', row([1,3,5]), '   expected', tau_c
+  call check('correlation time', all(abs(row([1,3,5]) - tau_c) < 4.0d0*row([2,4,6]) + 0.02d0*tau_c))
+  call check('errors of the correlation time', all(row([2,4,6]) > 0.0d0 .and. row([2,4,6]) < 0.2d0*tau_c))
+  call summary_value('dispersion_taylor', row)
+  call check('dispersion V T', all(abs(row([1,3,5]) - vexp*tau_c) < 4.0d0*row([2,4,6]) + 0.02d0*vexp*tau_c))
+  deallocate(vel)
+  call remove_outputs
+
   if (ok) then
     write(*,*) 'test_velocity_statistics: PASS'
   else
@@ -164,6 +206,20 @@ contains
     end do
     close(un)
   end subroutine read_table
+
+  ! Normal random numbers (xorshift and Box-Muller), the same in every run
+  real(8) function gauss()
+    real(8) :: u1, u2
+    u1 = uniform(); u2 = uniform()
+    gauss = sqrt(-2.0d0*log(u1))*cos(2.0d0*acos(-1.0d0)*u2)
+  end function gauss
+
+  real(8) function uniform()
+    state = ieor(state, ishft(state, 13))
+    state = ieor(state, ishft(state, -7))
+    state = ieor(state, ishft(state, 17))
+    uniform = (dble(ishft(state, -11)) + 0.5d0)/2.0d0**53
+  end function uniform
 
   ! The six numbers of a line of velocity_statistics.dat
   subroutine summary_value(name, r)

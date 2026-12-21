@@ -45,10 +45,11 @@ subroutine statistics
   integer :: j, m, i, L, c, nrec, mw, m0, lmax, uin, uout, ios, step
   integer, allocatable :: steps(:)
   logical, allocatable :: sel(:)
-  real(8) :: nsel, s
+  real(8) :: nsel, s, ds, rr(3), tc(3), tce(3), dd(3), dde(3), vm(3)
   real(8), allocatable :: t(:), vel(:,:,:), up(:,:,:)
-  real(8), allocatable :: ubar(:,:,:), vv(:,:,:), rc(:,:,:), uwin(:,:), vwin(:,:)
-  real(8), allocatable :: mean(:), err(:), tint(:,:)
+  real(8), allocatable :: ubar(:,:,:), vv(:,:,:), cnum(:,:,:), cden(:,:), uwin(:,:), vwin(:,:)
+  real(8), allocatable :: mean(:), err(:), tint(:,:), rj(:), rall(:,:)
+  logical, allocatable :: keep(:)
   integer, parameter :: ia(6) = [1,1,1,2,2,3], ib(6) = [1,2,3,2,3,3]
 
   write(*,*) 'Statistics of the particle velocities...'
@@ -83,7 +84,8 @@ subroutine statistics
   nsel = dble(count(sel))
 
   allocate(steps(nrec), t(nrec), vel(3,N,nrec), up(3,N,nrec))
-  allocate(ubar(3,nrec,rea), vv(6,nrec,rea), rc(3,0:lmax,rea))
+  allocate(ubar(3,nrec,rea), vv(6,nrec,rea), cnum(3,0:lmax,rea), cden(3,rea))
+  allocate(rj(rea), rall(3,0:lmax), keep(rea))
   allocate(uwin(3,rea), vwin(6,rea), mean(13), err(13), tint(3,0:lmax))
 
   do j = 1, rea
@@ -110,17 +112,18 @@ subroutine statistics
       end do
     end do
 
-    ! Self autocorrelation over the time origins of the window: the ratio
-    ! is taken at each origin and then averaged
+    ! Self autocorrelation: numerator and denominator averaged over the time
+    ! origins of the window, divided only after the sum over realizations
     do L = 0, lmax
       do c = 1, 3
         s = 0.0d0
         do m = m0, nrec - L
-          s = s + sum(up(c,:,m+L)*up(c,:,m), mask=sel)/sum(up(c,:,m)**2, mask=sel)
+          s = s + sum(up(c,:,m+L)*up(c,:,m), mask=sel)
         end do
-        rc(c,L,j) = s/dble(nrec - L - m0 + 1)
+        cnum(c,L,j) = s/dble(nrec - L - m0 + 1)
       end do
     end do
+    cden(:,j) = cnum(:,0,j)
 
     ! Averages of realization j over the window
     do c = 1, 3
@@ -155,25 +158,55 @@ subroutine statistics
   end do
   close(uout)
 
-  ! Autocorrelation and its running integral (trapezoidal rule)
-  tint(:,0) = 0.0d0
+  ! Autocorrelation R = sum_j num_j / sum_j den_j. Its error comes from the
+  ! spread of the functions of the single realizations
+  ds = t(2) - t(1)
+  keep = .true.
   open(newunit=uout, file='self_correlation.plt')
   write(uout,'(1X,A)') 'Variables="R1","R2","R3","DR1","DR2","DR3","T"'
   do L = 0, lmax
     do c = 1, 3
-      call mean_error(rc(c,L,:), mean(c), err(c))
-      if (L > 0) tint(c,L) = tint(c,L-1) + 0.5d0*(mean(c) + sum(rc(c,L-1,:))/dble(rea))*(t(2) - t(1))
+      rall(c,L) = autocorrelation(c, L, keep)
+      rj = cnum(c,L,:)/cden(c,:)
+      call mean_error(rj, s, err(c))
     end do
-    write(uout,'(7(1X,ES15.8E2))') mean(1:3), err(1:3), dble(L)*(t(2) - t(1))
+    write(uout,'(7(1X,ES15.8E2))') rall(:,L), err(1:3), dble(L)*ds
   end do
   close(uout)
 
+  ! Running integral (trapezoidal rule)
+  tint(:,0) = 0.0d0
+  do L = 1, lmax
+    tint(:,L) = tint(:,L-1) + 0.5d0*(rall(:,L) + rall(:,L-1))*ds
+  end do
   open(newunit=uout, file='correlation_time.plt')
   write(uout,'(1X,A)') 'Variables="T1","T2","T3","T"'
   do L = 0, lmax
-    write(uout,'(4(1X,ES15.8E2))') tint(:,L), dble(L)*(t(2) - t(1))
+    write(uout,'(4(1X,ES15.8E2))') tint(:,L), dble(L)*ds
   end do
   close(uout)
+
+  ! Correlation time (integral up to the first zero of R) and dispersion by
+  ! the interactions, D = V T (Taylor). Their errors are estimated by leaving
+  ! out one realization at a time (jackknife)
+  do c = 1, 3
+    vm(c) = sum(vwin(diag(c),:))/dble(rea)
+    tc(c) = time_to_zero(c, keep)
+    dd(c) = vm(c)*tc(c)
+    tce(c) = 0.0d0; dde(c) = 0.0d0
+    if (rea > 1) then
+      do j = 1, rea
+        keep = .true.; keep(j) = .false.
+        rr(1) = time_to_zero(c, keep)
+        rr(2) = sum(vwin(diag(c),:), mask=keep)/dble(rea - 1)
+        tce(c) = tce(c) + (rr(1) - tc(c))**2
+        dde(c) = dde(c) + (rr(1)*rr(2) - dd(c))**2
+      end do
+      keep = .true.
+      tce(c) = sqrt(dble(rea - 1)/dble(rea)*tce(c))
+      dde(c) = sqrt(dble(rea - 1)/dble(rea)*dde(c))
+    end if
+  end do
 
   ! Final values: each realization is averaged over the window first, and the
   ! errors come from the spread of these averages
@@ -194,6 +227,10 @@ subroutine statistics
   call summary_line('variance', [mean(1), mean(4), mean(6)], [err(1), err(4), err(6)])
   write(*,'(1X,A,3(ES14.6,A,ES10.2,2X))') 'Variances V11, V22, V33 =', &
        mean(1), ' +/-', err(1), mean(4), ' +/-', err(4), mean(6), ' +/-', err(6)
+  call summary_line('correlation_time', tc, tce)
+  write(*,'(1X,A,3(ES14.6,A,ES10.2,2X))') 'Correlation times    =', (tc(c), ' +/-', tce(c), c = 1, 3)
+  call summary_line('dispersion_taylor', dd, dde)
+  write(*,'(1X,A,3(ES14.6,A,ES10.2,2X))') 'Dispersion V T       =', (dd(c), ' +/-', dde(c), c = 1, 3)
   close(uout)
   write(*,*) ''
 
@@ -203,6 +240,44 @@ subroutine statistics
   end if
 
 contains
+
+  ! Position of the component cc on the diagonal of V (11, 22, 33)
+  integer function diag(cc)
+    integer, intent(in) :: cc
+    integer, parameter :: pos(3) = [1, 4, 6]
+    diag = pos(cc)
+  end function diag
+
+  ! Autocorrelation of the component cc at the delay LL, with the
+  ! realizations marked in kp
+  real(8) function autocorrelation(cc, LL, kp)
+    integer, intent(in) :: cc, LL
+    logical, intent(in) :: kp(:)
+    real(8) :: dsum
+    dsum = sum(cden(cc,:), mask=kp)
+    autocorrelation = 0.0d0
+    if (dsum > 0.0d0) autocorrelation = sum(cnum(cc,LL,:), mask=kp)/dsum
+  end function autocorrelation
+
+  ! Integral of the autocorrelation up to its first zero, located by linear
+  ! interpolation (up to the longest delay if it does not reach zero)
+  real(8) function time_to_zero(cc, kp)
+    integer, intent(in) :: cc
+    logical, intent(in) :: kp(:)
+    integer :: q
+    real(8) :: r0, r1
+    time_to_zero = 0.0d0
+    r0 = autocorrelation(cc, 0, kp)
+    do q = 1, lmax
+      r1 = autocorrelation(cc, q, kp)
+      if (r1 <= 0.0d0) then
+        time_to_zero = time_to_zero + 0.5d0*r0*ds*r0/(r0 - r1)
+        return
+      end if
+      time_to_zero = time_to_zero + 0.5d0*(r0 + r1)*ds
+      r0 = r1
+    end do
+  end function time_to_zero
 
   subroutine summary_line(name, x, e)
     character(len=*), intent(in) :: name
