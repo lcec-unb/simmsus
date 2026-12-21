@@ -6,6 +6,9 @@
 ! 2. Records are equally spaced, every n2 steps,  !
 !    and the outputs carry the right times: the   !
 !    autocorrelation is 1 at the delay 0.         !
+! 3. The final values use only the stationary     !
+!    window, and the errors are standard errors   !
+!    over the realizations.                       !
 !                                                 !
 ! Synthetic velocity files are written, the       !
 ! subroutine statistics reads them, and its       !
@@ -18,9 +21,11 @@ program test_velocity_statistics
   implicit none
   logical :: ok
   real    :: values(3,2), back(3)
-  integer :: i, k, unit_in, m, nrec
+  integer :: i, k, unit_in, m, nrec, j
   character(len=80) :: line
   real(8), allocatable :: vel(:,:,:,:), table(:,:)
+  real(8) :: cj(3), d, se, row(6)
+  integer :: m0
 
   ok = .true.
 
@@ -69,6 +74,34 @@ program test_velocity_statistics
   m = size(table,1)
   call check('correlation time starts at 0', abs(table(1,4)) < 1.0d-12 .and. all(table(1,1:3) == 0.0d0))
   call check('no lines left at zero at the end', all(table(m,1:3) /= 0.0d0))
+  deallocate(vel)
+  call remove_outputs
+
+  ! 3. Stationary window and standard errors. Realization j moves with the
+  !    velocity cj(j) along z after a transient at 100; the particles deviate
+  !    from it by +-d, the same at every record
+  N = 4; rea = 3; n2 = 1; dt = 0.1; nrec = 40
+  cj = [1.0d0, 2.0d0, 4.0d0]; d = 0.5d0
+  m0 = nrec - nint(0.3d0*nrec) + 1
+  allocate(vel(3,N,nrec,rea))
+  do j = 1, rea
+    do m = 1, nrec
+      vel(1,:,m,j) = d*[1, 1, -1, -1]
+      vel(2,:,m,j) = d*[1, -1, -1, 1]
+      vel(3,:,m,j) = d*[1, -1, 1, -1] + merge(cj(j), 100.0d0, m >= m0)
+    end do
+  end do
+  call write_synthetic(vel)
+  call statistics
+  se = sqrt(sum((cj - sum(cj)/3)**2)/2.0d0/3.0d0)
+  call summary_value('mean_velocity', row)
+  call check('mean velocity over the window only', abs(row(5) - sum(cj)/3) < 1.0d-7 .and. abs(row(1)) < 1.0d-12)
+  call check('standard error over the realizations', abs(row(6) - se) < 1.0d-7)
+  call summary_value('variance', row)
+  call check('variances over the window', all(abs(row([1,3,5]) - d**2) < 1.0d-7))
+  call read_table('average_velocity.plt', table)
+  call check('standard error at every record', abs(table(nrec,7) - se) < 1.0d-7)
+  call check('transient kept in the time series', abs(table(1,3) - 100.0d0) < 1.0d-6)
   deallocate(vel)
   call remove_outputs
 
@@ -132,9 +165,28 @@ contains
     close(un)
   end subroutine read_table
 
+  ! The six numbers of a line of velocity_statistics.dat
+  subroutine summary_value(name, r)
+    character(len=*), intent(in) :: name
+    real(8), intent(out) :: r(6)
+    character(len=300) :: l
+    character(len=40) :: w
+    integer :: un, ios
+    r = huge(1.0d0)
+    open(newunit=un, file='velocity_statistics.dat', status='old')
+    do
+      read(un,'(A)',iostat=ios) l
+      if (ios /= 0) exit
+      if (l(1:1) == '#') cycle
+      read(l,*) w
+      if (trim(w) == name) read(l,*) w, r
+    end do
+    close(un)
+  end subroutine summary_value
+
   subroutine remove_outputs
-    character(len=24), parameter :: f(4) = [character(len=24) :: 'average_velocity.plt', &
-      'variance.plt', 'self_correlation.plt', 'correlation_time.plt']
+    character(len=24), parameter :: f(5) = [character(len=24) :: 'average_velocity.plt', &
+      'variance.plt', 'self_correlation.plt', 'correlation_time.plt', 'velocity_statistics.dat']
     integer :: q, un, j
     character(len=3) :: c
     logical :: ex

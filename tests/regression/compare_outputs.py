@@ -29,7 +29,7 @@ STATISTICS = {
     'average_velocity.plt', 'variance.plt', 'self_correlation.plt',
     'correlation_time.plt', 'pair_distribution.plt',
     'nematic_autocorrelation.plt', 'nematic_correlation_time.plt',
-    'nematic_relaxation.dat',
+    'nematic_relaxation.dat', 'velocity_statistics.dat',
 }
 
 NUM = re.compile(r'[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?')

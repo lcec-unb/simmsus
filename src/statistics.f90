@@ -1,409 +1,274 @@
 !*************************************************!
 !                      SIMMSUS                    !
-! SUBROUTINE: statistics                          !
-! Last update: 07/10/2025                         !
+! MODULE: statistics_module                       !
 !*************************************************!
-
-! Module wrapping the statistical post-processing
+! Statistical post-processing at the end of the   !
+! run: velocity statistics and autocorrelation of !
+! the nematic order tensor.                       !
+!*************************************************!
 
 module statistics_module
 implicit none
+
+! Fraction of the record considered statistically stationary (the last part)
+real(8), parameter :: stationary_fraction = 0.30d0
+
 contains
 
+!*************************************************!
+!                      SIMMSUS                    !
+! SUBROUTINE: statistics                          !
+! Last update: 21/12/2026                         !
+!*************************************************!
+! Statistics of the particle velocities, read     !
+! from the files velocity<j>.plt written during   !
+! the run (records every n2 steps):               !
+!                                                 !
+!  ubar_j(t)  mean velocity of realization j      !
+!  u'_i(t)    u_i(t) - ubar_j(t)                  !
+!  V_ab(t)    <u'_a u'_b> over the particles      !
+!  R_a(tau)   self autocorrelation of u'_a        !
+!  T_a(tau)   running integral of R_a             !
+!                                                 !
+! Each file is read once. The averages over time  !
+! and the correlations use the stationary window  !
+! (the last stationary_fraction of the records).  !
+! Errors are standard errors over the independent !
+! realizations. See the formulation, Section      !
+! "Velocity statistics".                          !
+!*************************************************!
+
 subroutine statistics
-  use variables
-  use subroutines
+  use variables, only: N, rea, dt, mistura, percentual, grafmag
   implicit none
 
-  ! Local variables
-  integer :: i, j, k
-  integer :: ncor
-  integer :: nt0
-  integer :: uvel(rea)   ! units of the velocity files
-  ! Work arrays of the statistical analysis
-  real, allocatable :: V(:,:,:)
-  real, allocatable :: var(:,:)
-  real, allocatable :: errovar(:,:)
-  real, allocatable :: auxiliarcor(:,:)
-  real, allocatable :: aux_erro_vel(:,:,:)
-  real, allocatable :: aux_erro_var(:,:,:)
-  real, allocatable :: variancia(:,:,:)
-  real, allocatable :: flut(:,:,:,:)
-  real, allocatable :: auxcor(:,:,:)
-  real, allocatable :: errocor(:,:)
-  real, allocatable :: funcaor(:,:)
-  real, allocatable :: dif(:,:)
-  real, allocatable :: velmedia(:,:,:)
-  real, allocatable :: vmedia(:,:)
-  real, allocatable :: errovmedia(:,:)
-  real    :: UMEDIAFINAL
-  real    :: DESVFINAL
-  
-  write(*,*) 'Initializing statistics module...'
+  integer :: j, m, i, L, c, nrec, mw, m0, lmax, uin, uout, ios, step
+  integer, allocatable :: steps(:)
+  logical, allocatable :: sel(:)
+  real(8) :: nsel, s
+  real(8), allocatable :: t(:), vel(:,:,:), up(:,:,:)
+  real(8), allocatable :: ubar(:,:,:), vv(:,:,:), rc(:,:,:), uwin(:,:), vwin(:,:)
+  real(8), allocatable :: mean(:), err(:), tint(:,:)
+  integer, parameter :: ia(6) = [1,1,1,2,2,3], ib(6) = [1,2,3,2,3,3]
+
+  write(*,*) 'Statistics of the particle velocities...'
   write(*,*) ''
 
-  ! Allocating some variables
-  npast = npast / n2
-  ncor  = ((1 + (N - 1)) * (N - 1)) / 2
-
-  allocate(U(rea, N, 3))
-  allocate(V(rea, N, 6))
-  allocate(flut(N, npast, rea, 3))
-  allocate(velmedia(npast, rea, 3))
-  allocate(vmedia(npast, 3))
-  allocate(errovmedia(npast, 3))
-  allocate(auxcor(rea, npast, 3))
-  allocate(auxiliarcor(rea, 3))
-  allocate(errocor(npast, 3))
-  allocate(funcaor(npast, 3))
-  allocate(dif(npast, 3))
-  allocate(aux_erro_vel(npast, rea, 3))
-  allocate(aux_erro_var(npast, rea, 6))
-  allocate(variancia(npast, rea, 6))
-  allocate(var(npast, 6))
-  allocate(errovar(npast, 6))
-
-
-  U            = 0.0
-  V            = 0.0
-  flut         = 0.0
-  velmedia     = 0.0
-  vmedia       = 0.0
-  errovmedia   = 0.0
-  auxcor       = 0.0
-  auxiliarcor  = 0.0
-  errocor      = 0.0
-  funcaor      = 0.0
-  dif          = 0.0
-  aux_erro_vel = 0.0
-  aux_erro_var = 0.0
-  variancia    = 0.0
-  var          = 0.0
-  errovar      = 0.0
-
-
-  ! Defining some formats
-510  FORMAT(E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x)
-513  FORMAT(E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2)
-514  FORMAT(E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x)
-1012 FORMAT(E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2)
-
-  !********************************** AVERAGE VELOCITY ***************************************!
-
-  ! The average velocity of the suspension in a given time-step is considered here as an 
-  ! ensemble average based on all particles in all simultaneous numerical experiments.
-
-  do i = 1, rea
-    write(rea_char, '(I3)') i
-    open (newunit=uvel(i), file='velocity'//rea_char//'.plt', STATUS='OLD')
+  ! Number of records, from the first file
+  nrec = 0
+  call open_velocity(1, uin)
+  do
+    call read_record(uin, N, step, ios)
+    if (ios /= 0) exit
+    nrec = nrec + 1
   end do
-
-  do j = 1, rea
-    read (uvel(j), '(A)') linha1
-    do k = 1, npast - 1
-      read(uvel(j), '(A)') linha2
-      do i = 1, N
-        read(uvel(j), *) U(j,i,1), U(j,i,2), U(j,i,3)
-      end do
-      velmedia(k,j,1) = sum(U(j,:,1)) / N
-      velmedia(k,j,2) = sum(U(j,:,2)) / N
-      velmedia(k,j,3) = sum(U(j,:,3)) / N
-    end do
-  end do
-
-  do k = 1, npast - 1
-    vmedia(k,1) = sum(velmedia(k,:,1)) / rea
-    vmedia(k,2) = sum(velmedia(k,:,2)) / rea
-    vmedia(k,3) = sum(velmedia(k,:,3)) / rea
-  end do
-
-  do k = 1, npast - 1
-    do j = 1, rea
-      aux_erro_vel(k,j,1) = (velmedia(k,j,1) - vmedia(k,1))**2.0
-      aux_erro_vel(k,j,2) = (velmedia(k,j,2) - vmedia(k,2))**2.0
-      aux_erro_vel(k,j,3) = (velmedia(k,j,3) - vmedia(k,3))**2.0
-    end do
-  end do
-
-  do k = 1, npast - 1
-    errovmedia(k,1) = ( (1.0/rea) * sum(aux_erro_vel(k,:,1)) )**0.5
-    errovmedia(k,2) = ( (1.0/rea) * sum(aux_erro_vel(k,:,2)) )**0.5
-    errovmedia(k,3) = ( (1.0/rea) * sum(aux_erro_vel(k,:,3)) )**0.5
-  end do
-
-  do j = 1, rea
-    close(uvel(j))
-  end do
-
-  open (newunit=i, file='average_velocity.plt')
-  write(i,'(1X,A)') 'Variables="U","V","W","UAVERAGE","DU","DV","DW","T"'
-
-  do k = 1, npast - 1
-    write(i,510) vmedia(k,1), vmedia(k,2), vmedia(k,3), &
-      ( (vmedia(k,1)**2.0 + vmedia(k,2)**2.0 + vmedia(k,3)**2.0)**0.5 ), &
-      errovmedia(k,1), errovmedia(k,2), errovmedia(k,3), k*dt*n2
-  end do   
-  close(i)
-  write(*,*) 'Statistical analysis over the average velocity - OK'
-
-  !****************************************** VARIANCE ***************************************!
-
-  do i = 1, rea
-    write(rea_char, '(I3)') i
-    open (newunit=uvel(i), file='velocity'//rea_char//'.plt', STATUS='OLD')
-  end do
-
-  do j = 1, rea
-    read (uvel(j), '(A)') linha1
-    do k = 1, npast - 1
-      read(uvel(j), '(A)') linha2
-      do i = 1, N
-        read(uvel(j), *) U(j,i,1), U(j,i,2), U(j,i,3)
-
-        if (mistura) then
-          if (i .le. (N*percentual)) then
-            V(j,i,1) = (U(j,i,1) - velmedia(k,j,1))**2.0
-            V(j,i,2) = (U(j,i,1) - velmedia(k,j,1))*(U(j,i,2) - velmedia(k,j,2))
-            V(j,i,3) = (U(j,i,1) - velmedia(k,j,1))*(U(j,i,3) - velmedia(k,j,3))
-            V(j,i,4) = (U(j,i,2) - velmedia(k,j,2))**2.0
-            V(j,i,5) = (U(j,i,2) - velmedia(k,j,2))*(U(j,i,3) - velmedia(k,j,3))
-            V(j,i,6) = (U(j,i,3) - velmedia(k,j,3))**2.0
-          else
-            V(j,i,1) = 0.0
-            V(j,i,2) = 0.0
-            V(j,i,3) = 0.0
-            V(j,i,4) = 0.0
-            V(j,i,5) = 0.0
-            V(j,i,6) = 0.0
-          end if
-        else
-          V(j,i,1) = (U(j,i,1) - velmedia(k,j,1))**2.0
-          V(j,i,2) = (U(j,i,1) - velmedia(k,j,1))*(U(j,i,2) - velmedia(k,j,2))
-          V(j,i,3) = (U(j,i,1) - velmedia(k,j,1))*(U(j,i,3) - velmedia(k,j,3))
-          V(j,i,4) = (U(j,i,2) - velmedia(k,j,2))**2.0
-          V(j,i,5) = (U(j,i,2) - velmedia(k,j,2))*(U(j,i,3) - velmedia(k,j,3))
-          V(j,i,6) = (U(j,i,3) - velmedia(k,j,3))**2.0
-        end if
-      end do
-
-      if (mistura) then
-        variancia(k,j,1) = sum(V(j,:,1)) / (N*percentual)
-        variancia(k,j,2) = sum(V(j,:,2)) / (N*percentual)
-        variancia(k,j,3) = sum(V(j,:,3)) / (N*percentual)
-        variancia(k,j,4) = sum(V(j,:,4)) / (N*percentual)
-        variancia(k,j,5) = sum(V(j,:,5)) / (N*percentual)
-        variancia(k,j,6) = sum(V(j,:,6)) / (N*percentual)
-      else
-        variancia(k,j,1) = sum(V(j,:,1)) / N
-        variancia(k,j,2) = sum(V(j,:,2)) / N
-        variancia(k,j,3) = sum(V(j,:,3)) / N
-        variancia(k,j,4) = sum(V(j,:,4)) / N
-        variancia(k,j,5) = sum(V(j,:,5)) / N
-        variancia(k,j,6) = sum(V(j,:,6)) / N
-      end if
-      V = 0.0
-    end do
-  end do
-
-  do k = 1, npast - 1
-    var(k,1) = sum(variancia(k,:,1)) / rea
-    var(k,2) = sum(variancia(k,:,2)) / rea
-    var(k,3) = sum(variancia(k,:,3)) / rea
-    var(k,4) = sum(variancia(k,:,4)) / rea
-    var(k,5) = sum(variancia(k,:,5)) / rea
-    var(k,6) = sum(variancia(k,:,6)) / rea
-  end do
-
-  do k = 1, npast - 1
-    do j = 1, rea
-      aux_erro_var(k,j,1) = (variancia(k,j,1) - var(k,1))**2.0
-      aux_erro_var(k,j,2) = (variancia(k,j,2) - var(k,2))**2.0
-      aux_erro_var(k,j,3) = (variancia(k,j,3) - var(k,3))**2.0
-      aux_erro_var(k,j,4) = (variancia(k,j,4) - var(k,4))**2.0
-      aux_erro_var(k,j,5) = (variancia(k,j,5) - var(k,5))**2.0
-      aux_erro_var(k,j,6) = (variancia(k,j,6) - var(k,6))**2.0
-    end do
-  end do
-
-  do k = 1, npast - 1
-    errovar(k,1) = ( (1.0/rea) * sum(aux_erro_var(k,:,1)) )**0.5
-    errovar(k,2) = ( (1.0/rea) * sum(aux_erro_var(k,:,2)) )**0.5
-    errovar(k,3) = ( (1.0/rea) * sum(aux_erro_var(k,:,3)) )**0.5
-    errovar(k,4) = ( (1.0/rea) * sum(aux_erro_var(k,:,4)) )**0.5
-    errovar(k,5) = ( (1.0/rea) * sum(aux_erro_var(k,:,5)) )**0.5
-    errovar(k,6) = ( (1.0/rea) * sum(aux_erro_var(k,:,6)) )**0.5
-  end do
-
-  do j = 1, rea
-    close(uvel(j))
-  end do
-
-  open (newunit=i, file='variance.plt')
-  write(i,'(1X,A)') 'Variables="V11","V12","V13","V22","V23","V33","DV11","DV12","DV13","DV22","DV23","DV33","T"'
-
-  ! the 13 numbers of a record on one line
-  do k = 1, npast - 1
-    write(i,'(13(E11.4e2,3x))') var(k,1), var(k,2), var(k,3), &
-                 var(k,4), var(k,5), var(k,6), &
-                 errovar(k,1), errovar(k,2), errovar(k,3), errovar(k,4), errovar(k,5), errovar(k,6), k*dt*n2
-  end do
-
-  close(i)
-  write(*,*) 'Statistical analysis over the variance - OK'
-
-  !********************************* SELF-CORRELATION FUNCTION *******************************!
-
-  do i = 1, rea
-    write(rea_char, '(I3)') i
-    open (newunit=uvel(i), file='velocity'//rea_char//'.plt', STATUS='OLD')
-  end do
-
-  do j = 1, rea
-    read (uvel(j), '(A)') linha1
-    do k = 1, npast - 1
-      read(uvel(j), '(A)') linha2
-
-      do i = 1, N
-        read(uvel(j), *) U(j,i,1), U(j,i,2), U(j,i,3)
-
-        if (mistura) then
-          if (i .le. (N*percentual)) then
-            flut(i,k,j,1) = U(j,i,1) - velmedia(k,j,1)
-            flut(i,k,j,2) = U(j,i,2) - velmedia(k,j,2)
-            flut(i,k,j,3) = U(j,i,3) - velmedia(k,j,3)
-          else
-            flut(i,k,j,1) = 0.0
-            flut(i,k,j,2) = 0.0
-            flut(i,k,j,3) = 0.0
-          end if
-        else
-          flut(i,k,j,1) = U(j,i,1) - velmedia(k,j,1)
-          flut(i,k,j,2) = U(j,i,2) - velmedia(k,j,2)
-          flut(i,k,j,3) = U(j,i,3) - velmedia(k,j,3)
-        end if
-      end do
-    end do
-  end do
-
-  do j = 1, rea
-    close(uvel(j))
-  end do
-
-  ! For each lag i-1, the normalized correlation is averaged over the
-  ! npast-i initial times of each realization; R is the ensemble mean over
-  ! the realizations and DR the standard deviation among them.
-  funcaor = 0.0
-  errocor = 0.0
-  do i = 1, npast - 1
-    nt0 = npast - i
-    do j = 1, rea
-      do k = 1, nt0
-        auxcor(j,k,1) = sum( flut(:,k,j,1) * flut(:,k+i-1,j,1) ) / sum( flut(:,k,j,1)**2.0 )
-        auxcor(j,k,2) = sum( flut(:,k,j,2) * flut(:,k+i-1,j,2) ) / sum( flut(:,k,j,2)**2.0 )
-        auxcor(j,k,3) = sum( flut(:,k,j,3) * flut(:,k+i-1,j,3) ) / sum( flut(:,k,j,3)**2.0 )
-      end do
-      auxiliarcor(j,1) = sum( auxcor(j,1:nt0,1) ) / nt0
-      auxiliarcor(j,2) = sum( auxcor(j,1:nt0,2) ) / nt0
-      auxiliarcor(j,3) = sum( auxcor(j,1:nt0,3) ) / nt0
-    end do
-
-    funcaor(i,1) = sum( auxiliarcor(:,1) ) / rea
-    funcaor(i,2) = sum( auxiliarcor(:,2) ) / rea
-    funcaor(i,3) = sum( auxiliarcor(:,3) ) / rea
-
-    errocor(i,1) = ( sum( (auxiliarcor(:,1) - funcaor(i,1))**2.0 ) / rea )**0.5
-    errocor(i,2) = ( sum( (auxiliarcor(:,2) - funcaor(i,2))**2.0 ) / rea )**0.5
-    errocor(i,3) = ( sum( (auxiliarcor(:,3) - funcaor(i,3))**2.0 ) / rea )**0.5
-  end do
-
-  open (newunit=i, file='self_correlation.plt')
-  write(i,'(1X,A)') 'Variables="R1","R2","R3","DR1","DR2","DR3","T"'
-
-  ! funcaor(k) is the correlation at the delay (k-1) records
-  do k = 1, npast - 1
-    write(i,510) funcaor(k,1), funcaor(k,2), funcaor(k,3), errocor(k,1), errocor(k,2), errocor(k,3), (k-1)*dt*n2
-  end do
-
-  close(i)
-  write(*,*) 'Statistical analysis over the self-correlation function- OK'
-
-  !********************************* SYSTEM CORRELATION TIME **********************************!
-
-  dif(1,1) = 0.0
-  dif(1,2) = 0.0
-  dif(1,3) = 0.0
-
-  do k = 2, npast - 1
-    dif(k,1) = dif(k-1,1) + ( (funcaor(k,1) + funcaor(k-1,1)) * (n2*dt) / 2.0 )
-    dif(k,2) = dif(k-1,2) + ( (funcaor(k,2) + funcaor(k-1,2)) * (n2*dt) / 2.0 )
-    dif(k,3) = dif(k-1,3) + ( (funcaor(k,3) + funcaor(k-1,3)) * (n2*dt) / 2.0 )
-  end do
-
-  open (newunit=i, file='correlation_time.plt')
-  write(i,'(1X,A)') 'Variables="T1","T2","T3","T"'
-
-  do k = 1, npast - 1
-    write(i,510) dif(k,1), dif(k,2), dif(k,3), (k-1)*dt*n2
-  end do
-
-  close(i)
-  write(*,*) 'Statistical analysis over the calculation time - OK'
-
-  !*******************************************************************************************!
-
-  write(*,*) 'Generation of output files - OK'
-  
-  ! --- Média final usando apenas as linhas preenchidas (1:npast-1) ---
-  if (npast > 1) then
-    UMEDIAFINAL = sum( vmedia(1:npast-1, 3) ) / real(npast - 1)
-    DESVFINAL   = sum( errovmedia(1:npast-1, 3) ) / real(npast - 1)
-  else
-    UMEDIAFINAL = 0.0
-    DESVFINAL   = 0.0
+  close(uin)
+  if (nrec < 4) then
+    write(*,*) 'WARNING: too few velocity records - velocity statistics skipped'
+    return
   end if
-  write(*,*) 'Final average velocity =', UMEDIAFINAL, '+/-', DESVFINAL
+
+  ! Stationary window and longest delay
+  mw   = min(nrec, max(4, nint(stationary_fraction*dble(nrec))))
+  m0   = nrec - mw + 1
+  lmax = mw/2
+
+  ! Particles whose fluctuations are analysed
+  allocate(sel(N))
+  if (mistura) then
+    sel = [(dble(i) <= N*percentual, i = 1, N)]
+  else
+    sel = .true.
+  end if
+  nsel = dble(count(sel))
+
+  allocate(steps(nrec), t(nrec), vel(3,N,nrec), up(3,N,nrec))
+  allocate(ubar(3,nrec,rea), vv(6,nrec,rea), rc(3,0:lmax,rea))
+  allocate(uwin(3,rea), vwin(6,rea), mean(13), err(13), tint(3,0:lmax))
+
+  do j = 1, rea
+    ! All the records of realization j
+    call open_velocity(j, uin)
+    do m = 1, nrec
+      call read_record(uin, N, steps(m), ios, vel(:,:,m))
+      if (ios /= 0) then
+        write(*,*) 'WARNING: velocity file of realization', j, 'is incomplete - velocity statistics skipped'
+        close(uin)
+        return
+      end if
+    end do
+    close(uin)
+
+    ! Mean velocity, fluctuations and their covariance
+    do m = 1, nrec
+      do c = 1, 3
+        ubar(c,m,j) = sum(vel(c,:,m))/dble(N)
+        up(c,:,m) = vel(c,:,m) - ubar(c,m,j)
+      end do
+      do c = 1, 6
+        vv(c,m,j) = sum(up(ia(c),:,m)*up(ib(c),:,m), mask=sel)/nsel
+      end do
+    end do
+
+    ! Self autocorrelation over the time origins of the window: the ratio
+    ! is taken at each origin and then averaged
+    do L = 0, lmax
+      do c = 1, 3
+        s = 0.0d0
+        do m = m0, nrec - L
+          s = s + sum(up(c,:,m+L)*up(c,:,m), mask=sel)/sum(up(c,:,m)**2, mask=sel)
+        end do
+        rc(c,L,j) = s/dble(nrec - L - m0 + 1)
+      end do
+    end do
+
+    ! Averages of realization j over the window
+    do c = 1, 3
+      uwin(c,j) = sum(ubar(c,m0:nrec,j))/dble(mw)
+    end do
+    do c = 1, 6
+      vwin(c,j) = sum(vv(c,m0:nrec,j))/dble(mw)
+    end do
+  end do
+
+  t = dble(steps)*dble(dt)
+
+  ! Mean velocity at every record, with its standard error
+  open(newunit=uout, file='average_velocity.plt')
+  write(uout,'(1X,A)') 'Variables="U","V","W","UAVERAGE","DU","DV","DW","T"'
+  do m = 1, nrec
+    do c = 1, 3
+      call mean_error(ubar(c,m,:), mean(c), err(c))
+    end do
+    write(uout,'(8(1X,ES15.8E2))') mean(1:3), sqrt(sum(mean(1:3)**2)), err(1:3), t(m)
+  end do
+  close(uout)
+
+  ! Covariance of the fluctuations at every record
+  open(newunit=uout, file='variance.plt')
+  write(uout,'(1X,A)') 'Variables="V11","V12","V13","V22","V23","V33","DV11","DV12","DV13","DV22","DV23","DV33","T"'
+  do m = 1, nrec
+    do c = 1, 6
+      call mean_error(vv(c,m,:), mean(c), err(c))
+    end do
+    write(uout,'(13(1X,ES15.8E2))') mean(1:6), err(1:6), t(m)
+  end do
+  close(uout)
+
+  ! Autocorrelation and its running integral (trapezoidal rule)
+  tint(:,0) = 0.0d0
+  open(newunit=uout, file='self_correlation.plt')
+  write(uout,'(1X,A)') 'Variables="R1","R2","R3","DR1","DR2","DR3","T"'
+  do L = 0, lmax
+    do c = 1, 3
+      call mean_error(rc(c,L,:), mean(c), err(c))
+      if (L > 0) tint(c,L) = tint(c,L-1) + 0.5d0*(mean(c) + sum(rc(c,L-1,:))/dble(rea))*(t(2) - t(1))
+    end do
+    write(uout,'(7(1X,ES15.8E2))') mean(1:3), err(1:3), dble(L)*(t(2) - t(1))
+  end do
+  close(uout)
+
+  open(newunit=uout, file='correlation_time.plt')
+  write(uout,'(1X,A)') 'Variables="T1","T2","T3","T"'
+  do L = 0, lmax
+    write(uout,'(4(1X,ES15.8E2))') tint(:,L), dble(L)*(t(2) - t(1))
+  end do
+  close(uout)
+
+  ! Final values: each realization is averaged over the window first, and the
+  ! errors come from the spread of these averages
+  write(*,'(1X,A,ES12.4,A,ES12.4)') 'Stationary window: t from', t(m0), ' to', t(nrec)
+  open(newunit=uout, file='velocity_statistics.dat')
+  write(uout,'(A,ES14.6,A,ES14.6)') '# Averages over the stationary window, t from', t(m0), ' to', t(nrec)
+  write(uout,'(A)') '# Errors: standard errors over the realizations'
+  write(uout,'(A)') '# quantity               x              error          y              error          z              error'
+  do c = 1, 3
+    call mean_error(uwin(c,:), mean(c), err(c))
+  end do
+  call summary_line('mean_velocity', mean(1:3), err(1:3))
+  write(*,'(1X,A,3(ES14.6,A,ES10.2,2X))') 'Final average velocity =', &
+       (mean(c), ' +/-', err(c), c = 1, 3)
+  do c = 1, 6
+    call mean_error(vwin(c,:), mean(c), err(c))
+  end do
+  call summary_line('variance', [mean(1), mean(4), mean(6)], [err(1), err(4), err(6)])
+  write(*,'(1X,A,3(ES14.6,A,ES10.2,2X))') 'Variances V11, V22, V33 =', &
+       mean(1), ' +/-', err(1), mean(4), ' +/-', err(4), mean(6), ' +/-', err(6)
+  close(uout)
+  write(*,*) ''
 
   ! Autocorrelation of the nematic order tensor and collective relaxation time
   if (grafmag) then
     call nematic_autocorrelation
   end if
 
+contains
 
-  ! Deallocating variables 
-  write(*,*) ''
-  write(*,*) 'Deallocating the variables used in the statistics module...'
-  write(*,*) ''
+  subroutine summary_line(name, x, e)
+    character(len=*), intent(in) :: name
+    real(8), intent(in) :: x(3), e(3)
+    write(uout,'(A22,6(1X,ES15.8E2))') name, x(1), e(1), x(2), e(2), x(3), e(3)
+  end subroutine summary_line
 
-  deallocate(U)
-  write(*,*) 'Deallocating matrix 1 - OK'
-  deallocate(V)
-  write(*,*) 'Deallocating matrix 2 - OK'
-  deallocate(flut)
-  write(*,*) 'Deallocating matrix 3 - OK'
-  deallocate(velmedia)
-  write(*,*) 'Deallocating matrix 4 - OK'
-  deallocate(vmedia)
-  write(*,*) 'Deallocating matrix 5 - OK'
-  deallocate(errovmedia)
-  write(*,*) 'Deallocating matrix 6 - OK'
-  deallocate(auxcor)
-  write(*,*) 'Deallocating matrix 7 - OK'
-  deallocate(funcaor)
-  write(*,*) 'Deallocating matrix 8 - OK'
-  deallocate(dif)
-  write(*,*) 'Deallocating matrix 9 - OK'
-  deallocate(aux_erro_vel)
-  write(*,*) 'Deallocating matrix 10- OK'
-  deallocate(aux_erro_var)
-  write(*,*) 'Deallocating matrix 11- OK'
-  deallocate(variancia)
-  write(*,*) 'Deallocating matrix 12- OK'
-  deallocate(var)
-  write(*,*) 'Deallocating matrix 13- OK'
-  deallocate(errovar)
-  write(*,*) 'Deallocating matrix 14- OK'
+  subroutine open_velocity(jr, un)
+    integer, intent(in)  :: jr
+    integer, intent(out) :: un
+    character(len=3) :: cj
+    write(cj,'(I3)') jr
+    open(newunit=un, file='velocity'//cj//'.plt', status='old', action='read')
+    read(un,'(A)')
+  end subroutine open_velocity
 
 end subroutine statistics
+
+!*************************************************!
+! SIMMSUS                                         !
+! SUBROUTINE: read_record                         !
+!*************************************************!
+! Reads one record of a velocity file: the header !
+! 'zone t="<step>"' and np lines of three values. !
+! ios /= 0 at the end of the file.                !
+!*************************************************!
+subroutine read_record(un, np, step, ios, v)
+  integer, intent(in)  :: un, np
+  integer, intent(out) :: step, ios
+  real(8), intent(out), optional :: v(3,np)
+  character(len=64) :: line
+  real(8) :: w(3)
+  integer :: i, q1, q2
+
+  read(un,'(A)',iostat=ios) line
+  if (ios /= 0) return
+  q1 = index(line, '"')
+  q2 = index(line, '"', back=.true.)
+  step = 0
+  if (q2 > q1 + 1) read(line(q1+1:q2-1),*,iostat=ios) step
+  if (ios /= 0) return
+  do i = 1, np
+    read(un,*,iostat=ios) w
+    if (ios /= 0) return
+    if (present(v)) v(:,i) = w
+  end do
+end subroutine read_record
+
+!*************************************************!
+! Mean of x over the realizations and its         !
+! standard error, s/sqrt(n) with s^2 = sum of the !
+! squared deviations divided by n - 1.            !
+!*************************************************!
+subroutine mean_error(x, xm, xe)
+  real(8), intent(in)  :: x(:)
+  real(8), intent(out) :: xm, xe
+  integer :: n
+  n  = size(x)
+  xm = sum(x)/dble(n)
+  if (n > 1) then
+    xe = sqrt(sum((x - xm)**2)/dble(n - 1)/dble(n))
+  else
+    xe = 0.0d0
+  end if
+end subroutine mean_error
+
 
 
 
@@ -434,7 +299,7 @@ subroutine nematic_autocorrelation
   implicit none
 
   ! Fraction of the record considered statistically stationary
-  real(8), parameter :: frac_stat = 0.30d0
+  real(8), parameter :: frac_stat = stationary_fraction
   ! Minimum number of samples per period (warning only)
   integer, parameter :: min_bins  = 8
 
