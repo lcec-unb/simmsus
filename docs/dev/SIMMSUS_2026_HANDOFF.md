@@ -136,6 +136,20 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
 - passo de tempo automático com `NUMERICAL TIME-STEP = 0` (`time_step.f90`);
 - arranjo inicial ordenado para qualquer N. Com N = 125 ou N ≥ 216 várias
   partículas caíam no mesmo ponto.
+- **estatísticas de velocidade refeitas** (21/12/2026, commits `ab2bbd7` a
+  `c26f5af`, seção 8.2 da formulação). Elas mudam só o que é gravado e analisado,
+  não a dinâmica:
+  - velocidade gravada (`UR`) sem a parte browniana e sem o escoamento imposto,
+    montada a partir das forças e não por subtração; com inércia, a velocidade
+    inteira;
+  - deslocamento acumulado a cada passo (`SD`, `displacement<j>.plt`) e
+    dispersão de Einstein (`dispersion.plt`);
+  - 9 algarismos; registros só a cada n₂ passos; τ a partir de 0;
+  - janela estacionária (`stationary_fraction` = 0,30, a mesma do C_Q);
+  - erros padrão; T∞ e dispersões com jackknife;
+  - autocorrelação como razão de médias;
+  - misturas pela média do próprio grupo;
+  - valores finais em `velocity_statistics.dat`.
 
 ### Fatos técnicos estabelecidos
 
@@ -215,6 +229,23 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
   modo OPENACC, e dominam o tempo quando `PERIODIC MAGNETIC FORCES = F`.
 - **Soma direta:** por imagem mínima, não reproduz a magnetização de volume,
   porque falta o campo de reação. Use torques de Ewald.
+- **Estatísticas de velocidade, validação** (esferas duras brownianas sem HI,
+  N = 100, 16 realizações, T = 60, Δt = 4×10⁻⁴; resultados em
+  `/tmp/claude-1000/s/648175205140/scratchpad/val_disp`, que pode ter sido
+  apagado):
+  - D/D₀ = 0,916, 0,844 e 0,759 (±0,02) para φ = 0,05, 0,10 e 0,15, com
+    coeficiente de cerca de 1,5 em φ. Hanna, Hess e Klein (1982) dão D_s = 1 − 2φ.
+    Pelo g(r), o diâmetro efetivo é cerca de 1,91, porque Pe* = 1 e o Hertz admite
+    sobreposição de 0,1 raio; com φ_ef = 0,87 φ, os desvios ficam em 0,6, 1,3 e
+    2σ;
+  - Δt/2 e n₂ = 25 não mudam D nem V. T∞ muda (0,031 para 0,018): a
+    velocidade de contato perde a memória em menos que o intervalo entre
+    registros;
+  - com browniano, V·T não se soma a 1/Pe*, por causa da correlação negativa
+    entre o passo browniano e a força de contato.
+- **Precisão do B17:** a força determinística sai de `FT − F_browniana` em
+  precisão simples, com erro de cerca de 10⁻⁵. Não foi alterado, porque mudaria
+  a dinâmica; a decisão é do autor.
 - **Descrição matemática completa:** `docs/formulation/simmsus_formulation.tex`,
   com PDF ao lado. É um documento para o usuário do código: não cita testes,
   tags nem histórico. O histórico numérico das correções até a B14 está em
@@ -244,11 +275,17 @@ faces em z e trajetória de um par), `test_force_order` (velocidade de cada
 passo com as forças do mesmo passo), `test_free_dipoles` (Langevin),
 `test_dipoles_in_shear` (Fokker–Planck), `test_time_step` (Δt automático e
 rigidez do contato), `test_initial_arrangement` (arranjos iniciais) e
-`test_brownian_hydrodynamics` (matriz de mobilidade, M^½ e variância do ruído). A regressão tem quatro casos;
+`test_brownian_hydrodynamics` (matriz de mobilidade, M^½ e variância do ruído
+pelos deslocamentos), `test_velocity_statistics` (registros, janela, erros,
+Ornstein–Uhlenbeck, Einstein contra Taylor, browniano livre, misturas, casos
+sem flutuação). A regressão tem quatro casos;
 `shear_ewald` cobre cisalhamento, HI e forças de Ewald juntos.
 
 A comparação com tolerância da regressão é frouxa: não detecta um erro de 1 %
-no torque da GPU. Quem detecta é `test_parallel_modes`.
+no torque da GPU. Quem detecta é `test_parallel_modes`. Entre compiladores, os
+arquivos `velocity*.plt` são comparados só no formato, porque os contatos
+amplificam os arredondamentos; os `displacement*.plt` são comparados valor a
+valor.
 
 A ablação está em `tests/ablation/`. Os comandos estão no README da pasta; os
 executáveis B0–B17 são compilados a partir das tags.
@@ -330,7 +367,13 @@ autor escolha o modelo antes da implementação.
       (Hasimoto), arranjos aleatórios (Batchelor, Brady–Durlofsky,
       Richardson–Zaki), efeito de N e partículas livres.
 - [ ] **Casos novos sugeridos:**
-  - difusão translacional e rotacional livre (D* = 1/Pe*, D_r* = 3/(4Pe*));
+  - difusão translacional e rotacional livre (D* = 1/Pe*, D_r* = 3/(4Pe*)).
+    A translacional livre já está em `test_velocity_statistics`;
+  - autodifusão de esferas duras brownianas contra 1 − 2φ: feita, falta a pasta
+    em `validation/` e a seção 9 da formulação (aguardando o autor);
+  - flutuações de velocidade e dispersão na sedimentação com HI (V3): aguardando
+    os valores de referência (Nicolai e Guazzelli 1995, Ladd 1996, Cunha et al.
+    2002);
   - campo rotativo de partícula isolada (frequência crítica);
   - cisalhamento: rotação de Jeffery de esfera, ω = −γ̇/2.
 - [x] README principal, de `validation/` e de `benchmarks_HPC/` reescritos para

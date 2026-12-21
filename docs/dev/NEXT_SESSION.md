@@ -43,6 +43,20 @@ Convenções reforçadas pelo autor: manter a arquitetura original do código e
 atualizar `docs/formulation/` a cada mudança. O espectro de relaxação de Q é a
 linha científica e, ao mesmo tempo, o guia das correções do código.
 
+Estado da fila em 21/12, às 19h40: λ com B17 em 6 de 10. Previsões: λ B17 em
+22/12, por volta de 0h; φ com HI por volta de 9h; φ sem HI por volta de 16h;
+N = 500 por volta de 23h.
+
+## Estatísticas de velocidade (21/12/2026)
+
+- Os bugs C1 a C8 estão corrigidos e com push (ver o handoff, seção 4). A seção
+  8.2 da formulação descreve o tratamento final.
+- Pendências do autor:
+  1. criar `validation/self_diffusion` e a subseção na seção 9 da formulação
+     com a validação de esferas duras (resultados no handoff);
+  2. valores de referência para a V3 (sedimentação com HI);
+  3. decidir sobre a precisão de `FT − F_browniana` no B17.
+
 ## Outras tarefas, em ordem
 
 ### 1. F18, continuação de simulação

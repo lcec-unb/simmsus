@@ -1086,7 +1086,20 @@ This relation requires the records to be close enough to resolve the decay of
 $R_\alpha$, which is why it cannot be applied to the Brownian velocity: that
 velocity forgets itself in one time step, much less than the interval between
 records. Integrated by the trapezoidal rule over records $n_2$ steps apart, it
-would contribute $n_2/\Pes$ instead of $1/\Pes$.
+would contribute $n_2/\Pes$ instead of $1/\Pes$. For the same reason, when the
+recorded velocity itself is dominated by short events, such as contacts, its
+correlation time can be comparable to the interval between records; then
+$T_\alpha^{\infty}$ and $D_{\alpha\alpha}^{\mathrm D}$ change with $n_2$, and the
+records must be brought closer until they no longer do. In Brownian hard-sphere
+suspensions, for example, $T_\alpha^{\infty}\approx0.03$ with records $0.04$
+apart and $0.018$ with records $0.01$ apart, while $V_{\alpha\alpha}$ and
+$D_{\alpha\alpha}$ do not change.
+
+With Brownian motion, $D_{\alpha\alpha}^{\mathrm D}$ is not the part of the
+dispersion due to the interactions, to be added to $1/\Pes$: the deterministic
+velocity responds to the Brownian steps (a contact pushes back a particle that a
+Brownian step brought too close), and the two velocities are negatively
+correlated. Only $D_{\alpha\alpha}$, below, contains these correlations.
 
 \paragraph{Dispersion from the displacements.} The total dispersion, Brownian
 motion included, is obtained from the displacements, as Einstein did for Brownian
@@ -1109,11 +1122,13 @@ fitted by a straight line over the second half of the delays. The file
 \code{dispersion.plt} contains $\Delta_\alpha(\tau)$ and $\Delta_\alpha/(2\tau)$,
 which tends to the same value. Unlike Eq.~\eqref{eq:taylor}, this estimate does
 not depend on how often the records are written, because a displacement
-accumulates every step of the run, the Brownian ones included. Two limits check
-it. For Brownian particles that do not interact,
-$D_{\alpha\alpha}=(1-1/N)/\Pes$: the factor $1-1/N$ appears because the mean
-displacement of the realization, to which each particle contributes, is
-subtracted. Without Brownian motion, the displacements are the integral of the
+accumulates every step of the run, the Brownian ones included. Subtracting the
+mean displacement of the realization, to which each particle contributes, removes
+the diffusion of that mean. Without hydrodynamic interactions the forces between
+particles cancel in pairs, the mean diffuses with $1/(N\Pes)$, and
+$D_{\alpha\alpha}=D_s-1/(N\Pes)$, where $D_s$ is the self-diffusion coefficient of
+a particle; for particles that do not interact, $D_{\alpha\alpha}=(1-1/N)/\Pes$.
+Without Brownian motion, the displacements are the integral of the
 recorded velocities, and $D_{\alpha\alpha}=D_{\alpha\alpha}^{\mathrm D}$.
 
 \paragraph{Errors of the times and of the dispersion.} $T_\alpha^{\infty}$,
