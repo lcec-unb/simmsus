@@ -397,6 +397,7 @@ The excitations $h(t)$ are tabulated before the time loop
 the torque only when \code{OSCILLATORY FIELD} is also true.
 
 \subsection{Imposed shear}
+\label{sec:shear}
 Simple shear $\bu^{\infty}=\dot\gamma(t)\,z\,\hat{\bm y}$, with
 $\dot\gamma(t)=\dot\gamma_0$ (steady), $\dot\gamma_0\sin(\omega_st)$
 (\code{OSCILLATORY SHEAR}), or $\dot\gamma_m\sin(\omega_st)$ with the ramp
@@ -783,46 +784,76 @@ local volume-fraction maps on a $10^{3}$ grid.
 
 \subsection{Fluctuation modes of the nematic tensor in a rotating field}
 \label{sec:modes}
-The relaxation of the structure in a rotating field is analysed from the file
-\code{nematic\_tensor.plt}, which contains $\mathbf Q$ of every realization, by
-the script \code{analyze\_relaxation.py} of the folder
-\code{campaigns/tau\_M\_lambda\_rotating}. The
-analysis borrows from the theory of nematic liquid crystals the decomposition of
-the order tensor into fluctuation modes (Ziherl et al.\ 1998).
+The relaxation time $\tau_M^{\mathrm{dyn}}$ of Eq.~\eqref{eq:CQ} summarizes in a
+single number how fast the structure of the suspension forgets a fluctuation. In a
+rotating field this number mixes processes of different nature: the chains of
+particles may grow or break, which changes how strongly the dipoles are aligned,
+or the whole structure may turn ahead of or behind the field, or out of its
+plane. To find out which of these processes set the relaxation time, and how this
+changes with $\lambda$ and $\phi$, the fluctuations of $\mathbf Q$ are split into
+modes. The idea comes from the theory of nematic liquid crystals, where the same
+decomposition is used for the fluctuations of the order tensor (Ziherl et al.\
+1998). The steps below follow the order of the analysis: first a frame in which
+the mean structure is at rest, then the axes of that structure, then the five
+independent ways in which it can fluctuate, and finally the share and the
+relaxation time of each of them. The analysis is made by the script
+\code{analyze\_relaxation.py} of the folder
+\code{campaigns/tau\_M\_lambda\_rotating}, from the file
+\code{nematic\_tensor.plt}, which contains $\mathbf Q$ of every realization.
 
-\paragraph{Rotating frame.} For the field $\hh(t)=(0,\sin\omega t,\cos\omega t)$ the
-tensor is written in axes that turn with the field,
+\paragraph{Rotating frame.} The first difficulty is that the structure turns with
+the field. Seen from the laboratory, even a structure that did not fluctuate at
+all would lose the memory of its orientation in a time of order $1/\omega$,
+simply because it turns; the autocorrelation would then measure the rotation of
+the field, and not the relaxation of the structure. For this reason, for the field
+$\hh(t)=(0,\sin\omega t,\cos\omega t)$, the tensor is written in axes that turn
+with the field,
 \begin{equation}
   \mathbf Q'=\mathbf R\,\mathbf Q\,\mathbf R^{\mathsf T},\qquad
   \mathbf R(t)=\begin{pmatrix}1&0&0\\0&\cos\omega t&-\sin\omega t\\0&\sin\omega t&\cos\omega t\end{pmatrix},
 \end{equation}
-so that $\mathbf R\,\hh=\hat{\bm z}$. In the laboratory frame a frozen structure
-would appear to decorrelate in a time of order $1/\omega$, because it turns with
-the field. In the rotating frame only the relaxation remains. After a transient
-(by default $t>20$), $\bar{\mathbf Q}$ is the mean of $\mathbf Q'$ over time and
-realizations, and $\delta\mathbf Q_j(t)=\mathbf Q'_j(t)-\bar{\mathbf Q}$ is the
-fluctuation of realization $j$.
+so that $\mathbf R\,\hh=\hat{\bm z}$. In these axes the mean structure is at rest
+and only its fluctuations change in time. After a transient (by default $t>20$),
+the mean structure $\bar{\mathbf Q}$ is the average of $\mathbf Q'$ over time and
+realizations, and the fluctuation of realization $j$ is
+$\delta\mathbf Q_j(t)=\mathbf Q'_j(t)-\bar{\mathbf Q}$.
 
-\paragraph{Principal axes.} The director $\bm n$ is the eigenvector of the largest
-eigenvalue of $\bar{\mathbf Q}$. It lies in the plane of the field, behind the
-field by the angle $\delta=\operatorname{atan2}(-n_y,n_z)$. By the mirror
-symmetry $x\to-x$, the normal to that plane is also a principal axis. The triad
-(Fig.~\ref{fig:modes}a) is
+\paragraph{Principal axes.} In order to assess how the structural relaxation time
+of the suspension is distributed among different orientational modes, each
+fluctuation must be described relative to the mean structure itself, and not to
+the fixed axes $x$, $y$, $z$. The natural axes are those of $\bar{\mathbf Q}$. We
+should remember that the director $\bm n$ is the eigenvector of the largest
+eigenvalue of $\bar{\mathbf Q}$, that is, the mean direction of the dipoles. In a
+rotating field the dipoles cannot follow the field exactly, and $\bm n$ lies in
+the plane of the field, behind it by the lag angle
+$\delta=\operatorname{atan2}(-n_y,n_z)$. Since the field turns in the $yz$ plane,
+the problem is symmetric under the reflection $x\to-x$, so the normal $\hat{\bm x}$
+to that plane is also a principal axis. The three axes are then
+(Fig.~\ref{fig:modes}a)
 \begin{equation}
   \bm e_1=\hat{\bm x},\qquad \bm e_2=\bm n\times\hat{\bm x},\qquad \bm n ,
 \end{equation}
-with $\bm e_2$ in the plane of the field. In this frame $\bar{\mathbf Q}$ is in
-general biaxial: the orientations spread differently along $\bm e_1$ and $\bm e_2$.
+with $\bm e_2$ in the plane of the field, perpendicular to $\bm n$. The mean
+structure is in general biaxial in these axes: the dipoles spread differently
+along $\bm e_1$ and along $\bm e_2$, because the field drags them within its plane
+but not out of it.
 
-\paragraph{Basis of the fluctuations.} A symmetric traceless tensor has five
-independent components. They are the projections on the orthonormal basis
-($\mathbf T_k:\mathbf T_l=\delta_{kl}$) used for the order-parameter
-fluctuations of nematics (Pokrovskii and Kats 1977; Ziherl et al.\ 1998):
+\paragraph{Basis of the fluctuations.} With these axes, a fluctuation can be split
+into independent parts. Since $\mathbf Q$ is symmetric and its trace is zero, any
+fluctuation $\delta\mathbf Q$ has five independent components, and the question
+is which five to choose. The theory of nematics chooses an orthonormal basis of
+five tensors $\mathbf T_k$ built on the principal axes
+($\mathbf T_k:\mathbf T_l=\delta_{kl}$), in which each component has a clear
+geometric meaning (Pokrovskii and Kats 1977; Ziherl et al.\ 1998):
 \begin{equation}
   \delta\mathbf Q=\sum_{k=1}^{5}a_k\,\mathbf T_k,\qquad a_k=\mathbf T_k:\delta\mathbf Q,
   \qquad \delta\mathbf Q:\delta\mathbf Q=\sum_{k=1}^{5}a_k^{2}.
 \end{equation}
-Their names follow the same literature; for the two director modes, the plane of
+Because the basis is orthonormal, each amplitude $a_k$ is simply the projection
+of $\delta\mathbf Q$ on $\mathbf T_k$, and the squared size of the fluctuation is
+the sum of the squares of the amplitudes: no part of the fluctuation is counted
+twice, and none is left out. The table gives the five tensors, their amplitudes
+and the names used in the literature. For the two director modes, the plane of
 the field plays the role that the plane of shear has for sheared nematics, where
 the director moves in that plane (tumbling, wagging) or out of it (kayaking;
 Chillingworth et al.\ 2021).
@@ -844,15 +875,17 @@ director, out-of-plane & $\mathbf T_5=(\bm e_1\bm n+\bm n\bm e_1)/\sqrt2$ & $a_5
 
 \noindent
 Here $\delta Q_{nn}=\bm n\cdot\delta\mathbf Q\cdot\bm n$,
-$\delta Q_{12}=\bm e_1\cdot\delta\mathbf Q\cdot\bm e_2$, and so on. To first
-order, $a_1$ changes the scalar order parameter $S$ without turning the axes;
-$a_2$ changes how differently the orientations spread along $\bm e_1$ and
-$\bm e_2$; $a_3$ turns $\bm e_1$ and $\bm e_2$ around $\bm n$; $a_4$ and $a_5$
-turn $\bm n$ within the plane of the field, which changes the lag $\delta$, or out
-of it (Fig.~\ref{fig:modes}b). In a nematic without field the two director modes
-are the soft (Goldstone) modes, while the other three have a finite correlation
-length (Ziherl et al.\ 1998). Here the field fixes the orientation, and all
-five modes relax in a finite time.
+$\delta Q_{12}=\bm e_1\cdot\delta\mathbf Q\cdot\bm e_2$, and so on. Each amplitude
+corresponds to one way of deforming the mean structure (Fig.~\ref{fig:modes}b).
+To first order, $a_1$ changes the scalar order parameter $S$, how strongly the
+dipoles are aligned, without turning the axes; $a_2$ changes how differently the
+dipoles spread along $\bm e_1$ and $\bm e_2$; $a_3$ turns $\bm e_1$ and $\bm e_2$
+around $\bm n$; $a_4$ and $a_5$ turn the director itself, within the plane of the
+field, which changes the lag $\delta$, or out of that plane. In a nematic without
+field the two director modes are the soft (Goldstone) modes, which cost no energy
+at long wavelengths, while the other three have a finite correlation length
+(Ziherl et al.\ 1998). Here the field fixes the orientation, and all five modes
+relax in a finite time.
 
 \begin{figure}[H]
 \centering
@@ -867,73 +900,122 @@ fluctuation). The biaxial modes are seen along $\bm n$.}
 \label{fig:modes}
 \end{figure}
 
-\paragraph{Weights and relaxation times.} The weight of mode $k$ is its share of
-the fluctuations, and its autocorrelation is averaged over time origins and
-summed over realizations:
+\paragraph{Weights and relaxation times.} Once the fluctuations are split, two
+questions remain for each mode: how much of the fluctuation it carries, and how
+fast it relaxes. The first is answered by the weight $w_k$, its share of the mean
+squared fluctuation; the second by its normalized autocorrelation $C_k$, averaged
+over the time origins and the realizations as in Eq.~\eqref{eq:CQ}:
 \begin{equation}
   w_k=\frac{\sum_j\langle a_{k,j}^{2}\rangle_t}{\sum_j\langle\delta\mathbf Q_j:\delta\mathbf Q_j\rangle_t},
   \qquad
   C_k(\tau)=\frac{\sum_j\langle a_{k,j}(t+\tau)\,a_{k,j}(t)\rangle_t}{\sum_j\langle a_{k,j}^{2}\rangle_t}.
 \end{equation}
-Because the basis is orthonormal, the autocorrelation of the whole tensor in the
-rotating frame is their weighted sum,
+The weights add up to one. These definitions are chosen because, the basis being
+orthonormal, the autocorrelation of the whole tensor in the rotating frame is
+exactly the weighted sum of those of the modes,
 \begin{equation}
   C_{Q'}(\tau)=\frac{\sum_j\langle\delta\mathbf Q_j(t+\tau):\delta\mathbf Q_j(t)\rangle_t}
                    {\sum_j\langle\delta\mathbf Q_j:\delta\mathbf Q_j\rangle_t}
            =\sum_{k=1}^{5}w_k\,C_k(\tau).
 \end{equation}
-The structure time $\tau_{Q'}$ and the time $\tau_k$ of each mode are the integrals
-of these functions up to their first zero, as for $\tau_M^{\mathrm{dyn}}$.
+The relaxation of the structure is therefore shared among the modes: each one
+contributes in proportion to its weight and to its own relaxation time. The
+structure time $\tau_{Q'}$ and the time $\tau_k$ of each mode are the integrals of
+these functions up to their first zero, as for $\tau_M^{\mathrm{dyn}}$, so that
+$\tau_{Q'}\simeq\sum_k w_k\tau_k$; the equality is not exact only because each
+integral stops at its own zero.
 
-\paragraph{Relaxation spectrum.} To see whether one time is enough, $C_{Q'}$ is
-fitted, while it is larger than three times its statistical error, with sums of
-$p=1$, $2$ and $3$ exponentials and with a stretched exponential,
+\paragraph{Relaxation spectrum.} A single relaxation time describes the decay
+completely only if the decay is a single exponential. To check whether this is
+the case, $C_{Q'}$ is fitted, while it is larger than three times its statistical
+error, with sums of $p=1$, $2$ and $3$ exponentials and with a stretched
+exponential,
 \begin{equation}
   C_{Q'}(\tau)\simeq\sum_{i=1}^{p}c_i\,e^{-\tau/\tau_i},\quad\sum_i c_i=1,
   \qquad\text{or}\qquad C_{Q'}(\tau)\simeq e^{-(\tau/\tau_s)^{\beta}} .
 \end{equation}
-The modes are fitted up to $\tau=3$ with $p=1$ and $2$ and with a damped
-oscillation, $e^{-\tau/T}(\cos\Omega\tau+b\sin\Omega\tau)$ with $|b|\le1$, which
-describes the in-plane director mode when the field pulls the director back. The
-errors of the times and of the functions come from resampling the realizations,
-which are independent (200 resamples).
+If one exponential is not enough, the structure relaxes through processes with
+different times. The modes are fitted up to $\tau=3$ with $p=1$ and $2$ and with a
+damped oscillation, $e^{-\tau/T}(\cos\Omega\tau+b\sin\Omega\tau)$ with $|b|\le1$,
+which describes the in-plane director mode when the field pulls the director
+back and it overshoots. The errors of the times and of the functions come from
+resampling the realizations, which are independent (200 resamples).
 
 \subsection{Velocity statistics}
 \label{sec:velocity}
-When \code{RECORD VELOCITY IN FILE} is on, each realization writes to the file
-\code{velocity<j>.plt} the velocity $\bu_i$ of every particle, once at the first
-time step and then every $n_2$ steps (\code{STEP FOR STORING THE RESULTS}). This
-is the full velocity used to move the particle in that step: the deterministic
-part, the Brownian part and the imposed shear, if any. At the end of the run the
-subroutine \code{statistics} reads these records, $t_m$ with $m=1,\dots,M$, and
-computes the quantities below. All the records enter: unlike $C_Q$, no initial
-transient is discarded.
+The velocities of the particles carry information that the mean velocity alone
+does not show: how strongly the particles move relative to one another, in which
+directions, for how long they keep their velocity, and how fast they spread
+through the suspension. This section describes how these quantities are
+computed. The subroutine \code{statistics} computes them at the end of the run,
+from files written during it.
+
+\paragraph{Records.} When \code{RECORD VELOCITY IN FILE} is on, each realization
+writes, every $n_2$ time steps (\code{STEP FOR STORING THE RESULTS}), two files:
+\code{velocity<j>.plt}, with the velocity of every particle without its Brownian
+part, and \code{displacement<j>.plt}, with the displacement of every particle
+since the start of the run, followed through the periodic boundaries. Each record
+begins with the time $t_m=m\,n_2\Delta t$ at which it was written, and the values
+have eight significant digits, so that small fluctuations are not lost. The
+records are therefore equally spaced in time, by $\Delta s=n_2\Delta t$, as the
+correlations below assume.
+
+\paragraph{Why the Brownian part is left out of the velocity.} The velocity of a
+particle in a time step is $\bu_i=\bu_i^{\mathrm D}+\bu_i^{\mathrm B}$. The
+Brownian velocity $\bu_i^{\mathrm B}$ is the one caused by the Brownian force,
+Eq.~\eqref{eq:brown}, or, with hydrodynamic interactions, the term
+$\bM^{1/2}$ of Section~\ref{sec:brownHI}; $\bu_i^{\mathrm D}$ is the rest, the
+response to gravity, to the magnetic forces, to the contacts and to the
+hydrodynamic interactions. The Brownian velocity of one step is independent of
+that of the next one, and its variance, $2/(\Pes\Delta t)$ per component without
+hydrodynamic interactions, grows without bound as the time step decreases. It is a
+property of the time discretization rather than of the suspension, and it would
+dominate the variances. The velocity statistics therefore use
+$\bu_i^{\mathrm D}$, which changes smoothly in time and does not depend on
+$\Delta t$. The Brownian motion is not lost: it is contained in the displacements,
+from which the dispersion of the particles is computed below. With particle
+inertia, path (T2), the Brownian force is filtered by the inertia of the
+particle, the velocity is continuous, and the whole velocity is recorded.
+
+Under imposed shear the velocity of the liquid $\bu^{\infty}(\bx_i)$
+(Section~\ref{sec:shear}) is also subtracted from the recorded velocity, and the
+displacements accumulate $\bu_i-\bu^{\infty}(\bx_i)$. Otherwise the shear itself
+would appear as a fluctuation that grows with the distance to the plane $z=0$.
+
+\paragraph{Stationary window.} The averages over time use the same window as
+$C_Q$, the last 30\% of the records. The first part of the run, in which the
+structure is still forming, is discarded, so that all the records left are
+statistically equivalent.
 
 \paragraph{Mean velocity.} The mean velocity of realization $j$ at the instant
-$t_m$ and its ensemble average are
+$t_m$, and its ensemble average, are
 \begin{equation}
-  \bar\bu^{(j)}(t_m)=\frac1N\sum_{i=1}^{N}\bu_i^{(j)}(t_m),
+  \bar\bu^{(j)}(t_m)=\frac1N\sum_{i=1}^{N}\bu_i^{\mathrm D(j)}(t_m),
   \qquad
   \langle\bu\rangle(t_m)=\frac1{N_r}\sum_{j=1}^{N_r}\bar\bu^{(j)}(t_m).
   \label{eq:umean}
 \end{equation}
-The file \code{average\_velocity.plt} contains $\langle\bu\rangle$, its modulus,
-and for each component the spread between the realizations,
+The Brownian velocity has zero mean, so leaving it out does not change the
+expected mean velocity, only its noise. The file \code{average\_velocity.plt}
+contains $\langle\bu\rangle(t_m)$ at every record, the transient included, so that
+the approach to the steady state can be seen. Its uncertainty is the standard
+error between the realizations, which are independent,
 \begin{equation}
-  \sigma_\alpha(t_m)=\Big[\frac1{N_r}\sum_{j=1}^{N_r}
-  \big(\bar u_\alpha^{(j)}(t_m)-\langle u_\alpha\rangle(t_m)\big)^2\Big]^{1/2}.
-  \label{eq:uspread}
+  \varepsilon_\alpha(t_m)=\frac{s_\alpha(t_m)}{\sqrt{N_r}},\qquad
+  s_\alpha^2(t_m)=\frac1{N_r-1}\sum_{j=1}^{N_r}
+  \big(\bar u_\alpha^{(j)}(t_m)-\langle u_\alpha\rangle(t_m)\big)^2 .
+  \label{eq:uerror}
 \end{equation}
-This is a standard deviation: it measures how much one realization differs from
-another. The uncertainty of the mean $\langle\bu\rangle$ itself, the standard
-error, is smaller by the factor $\sqrt{N_r}$. At the end the program also prints
-the average of $\langle u_z\rangle$ over all the records, with the average of
-$\sigma_z$.
+The final mean velocity, printed at the end of the run, is obtained in two steps:
+each realization is first averaged over the window, and the error then comes from
+the spread of these averages, as in Eq.~\eqref{eq:uerror}. Averaging over time
+before comparing the realizations keeps the error correct even though
+consecutive records are correlated.
 
-\paragraph{Velocity fluctuations.} The fluctuation of a particle is its
-deviation from the mean of its own realization at the same instant,
+\paragraph{Velocity fluctuations.} The fluctuation of a particle is its deviation
+from the mean of its own realization at the same instant,
 \begin{equation}
-  \bu_i'^{(j)}(t_m)=\bu_i^{(j)}(t_m)-\bar\bu^{(j)}(t_m).
+  \bu_i'^{(j)}(t_m)=\bu_i^{\mathrm D(j)}(t_m)-\bar\bu^{(j)}(t_m).
   \label{eq:ufluct}
 \end{equation}
 Subtracting the mean of the realization, rather than the ensemble average,
@@ -947,64 +1029,113 @@ instant,
   V_{\alpha\beta}^{(j)}(t_m)=\frac1N\sum_{i=1}^{N}
   u_{i\alpha}'^{(j)}(t_m)\,u_{i\beta}'^{(j)}(t_m),
   \qquad
-  V_{\alpha\beta}(t_m)=\frac1{N_r}\sum_{j=1}^{N_r}V_{\alpha\beta}^{(j)}(t_m),
+  V_{\alpha\beta}(t_m)=\frac1{N_r}\sum_{j=1}^{N_r}V_{\alpha\beta}^{(j)}(t_m).
   \label{eq:ucov}
 \end{equation}
-and its spread between realizations is defined as in Eq.~\eqref{eq:uspread}.
-The tensor is symmetric, and the file \code{variance.plt} contains its six
-components. It plays for the particles the role of the Reynolds stress tensor of
-turbulence: the diagonal components are the variances, the intensity of the
-fluctuations along each axis, and the off-diagonal ones tell whether the
-fluctuations along two axes are correlated. In a suspension that sediments along
-$z$, for example, $V_{zz}>V_{xx}=V_{yy}$ measures the anisotropy of the
-fluctuations. The Brownian velocity of one step is independent of that of the
-next, and it adds $2/(\Pes\Delta t)$ to each diagonal component without
-hydrodynamic interactions (Section~\ref{sec:brownHI} gives the covariance with
-them); this part grows as the time step is reduced.
+The file \code{variance.plt} contains the six components of this symmetric tensor
+at every record, with their standard errors, and the average over the window is
+printed at the end. The tensor plays for the particles the role of the Reynolds
+stress tensor of turbulence: the diagonal components are the variances, the
+intensity of the fluctuations along each axis, and the off-diagonal ones tell
+whether the fluctuations along two axes are correlated. In a suspension that
+sediments along $z$, for example, $V_{zz}>V_{xx}=V_{yy}$ measures the anisotropy
+of the fluctuations. Without its Brownian part, $\mathbf V$ measures the agitation
+caused by the interactions among the particles, and it vanishes for particles
+that do not interact, Brownian or not.
 
-\paragraph{Autocorrelation of the fluctuations.} For each component $\alpha$
-(no summation over $\alpha$), the correlation between the fluctuations at the
-instants $t$ and $t+\tau$ is normalized by the variance at $t$,
+\paragraph{Autocorrelation of the fluctuations.} How long a particle keeps its
+velocity is measured, for each component $\alpha$ (no summation over $\alpha$), by
 \begin{equation}
-  r_\alpha^{(j)}(t,\tau)=\frac{\sum_i u_{i\alpha}'^{(j)}(t+\tau)\,u_{i\alpha}'^{(j)}(t)}
-                               {\sum_i \big[u_{i\alpha}'^{(j)}(t)\big]^2},
-  \qquad
-  R_\alpha(\tau)=\frac1{N_r}\sum_{j=1}^{N_r}\big\langle r_\alpha^{(j)}(t,\tau)\big\rangle_t ,
+  R_\alpha(\tau)=\frac{\sum_j\big\langle\sum_i u_{i\alpha}'^{(j)}(t+\tau)\,u_{i\alpha}'^{(j)}(t)\big\rangle_t}
+                      {\sum_j\big\langle\sum_i \big[u_{i\alpha}'^{(j)}(t)\big]^2\big\rangle_t},
   \label{eq:uacf}
 \end{equation}
-where the delays $\tau$ are multiples of the interval between records. Each
-particle is correlated only with itself, so $R_\alpha$ is the self (single
-particle) velocity autocorrelation, averaged over the particles. As in
-Eq.~\eqref{eq:CQ}, the average over the time origins uses every pair of records
-separated by $\tau$, so the long delays rest on fewer pairs. Unlike
-Eq.~\eqref{eq:CQ}, the ratio is taken at each origin and then averaged, instead
-of averaging the numerator and the denominator separately; for a stationary
-regime with many particles the two give the same result. The file
-\code{self\_correlation.plt} contains $R_\alpha$ and its spread between the
-realizations. Since the Brownian velocity has no memory beyond one step,
-$R_\alpha$ falls at the first delay by the Brownian share of the variance.
+with the same meaning of $j$ and $\langle\cdot\rangle_t$ as in Eq.~\eqref{eq:CQ}:
+every pair of records of the window separated by $\tau$ enters the average, and
+the number of such pairs decreases as $\tau$ grows, so the delays go up to half of
+the window. Each particle is correlated only with itself, so $R_\alpha$ is the
+self (single particle) velocity autocorrelation, averaged over the particles. As
+in Eq.~\eqref{eq:CQ}, the numerator and the denominator are averaged before the
+division; dividing at each instant by the variance of that instant would give
+weight to the instants in which the variance happens to be small. By construction
+$R_\alpha(0)=1$. The file \code{self\_correlation.plt} contains $R_\alpha$ from
+$\tau=0$, with its standard error from the spread between the realizations.
 
-\paragraph{Correlation time and dispersion.} The running integral of the
-autocorrelation, by the trapezoidal rule,
+\paragraph{Correlation time.} The running integral of the autocorrelation, by the
+trapezoidal rule,
 \begin{equation}
   T_\alpha(\tau)=\int_0^{\tau}R_\alpha(\tau')\,d\tau' ,
   \label{eq:tcorr}
 \end{equation}
-is written to \code{correlation\_time.plt}. When the fluctuations are stationary
-and their correlation dies out, $T_\alpha$ reaches a plateau $T_\alpha^{\infty}$,
-the time a particle takes to forget its velocity. A particle then performs a
-random walk at long times, with the dispersion coefficient (Taylor 1922)
+is written to \code{correlation\_time.plt}. The correlation time $T_\alpha^{\infty}$,
+the time a particle takes to forget its velocity, is the integral up to the first
+zero of $R_\alpha$, as for $\tau_M^{\mathrm{dyn}}$. For a velocity that changes
+smoothly in time, the dispersion caused by the interactions follows from the
+variance and the correlation time (Taylor 1922),
 \begin{equation}
-  D_{\alpha\alpha}=V_{\alpha\alpha}\,T_\alpha^{\infty}.
-  \label{eq:disp}
+  D_{\alpha\alpha}^{\mathrm D}=V_{\alpha\alpha}\,T_\alpha^{\infty}.
+  \label{eq:taylor}
 \end{equation}
-Reading the plateau and forming $D_{\alpha\alpha}$ is left to the user.
+This relation requires the records to be close enough to resolve the decay of
+$R_\alpha$, which is why it cannot be applied to the Brownian velocity: that
+velocity forgets itself in one time step, much less than the interval between
+records.
+
+\paragraph{Dispersion from the displacements.} The total dispersion, Brownian
+motion included, is obtained from the displacements, as Einstein did for Brownian
+motion. Let $\bm s_i$ be the displacement of particle $i$ since the start of the
+run, and $\bm s_i'^{(j)}=\bm s_i^{(j)}-\bar{\bm s}^{(j)}$ its deviation from the
+mean displacement of its realization. The mean square of the change of
+$\bm s'$ over a delay $\tau$,
+\begin{equation}
+  \Delta_\alpha(\tau)=\frac1{N_r}\sum_{j=1}^{N_r}\Big\langle\frac1N\sum_{i=1}^{N}
+  \big[s_{i\alpha}'^{(j)}(t+\tau)-s_{i\alpha}'^{(j)}(t)\big]^2\Big\rangle_t ,
+  \label{eq:msd}
+\end{equation}
+grows linearly at long delays, when the particles have forgotten their
+velocities, and its slope gives the dispersion coefficient,
+\begin{equation}
+  D_{\alpha\alpha}=\frac12\,\frac{d\Delta_\alpha}{d\tau}\qquad(\tau\gg T_\alpha^{\infty}),
+  \label{eq:einstein}
+\end{equation}
+fitted by a straight line over the second half of the delays. The file
+\code{dispersion.plt} contains $\Delta_\alpha(\tau)$ and $\Delta_\alpha/(2\tau)$,
+which tends to the same value. Unlike Eq.~\eqref{eq:taylor}, this estimate does
+not depend on how often the records are written, because a displacement
+accumulates every step of the run, the Brownian ones included. Two limits check
+it. For Brownian particles that do not interact,
+$D_{\alpha\alpha}=(1-1/N)/\Pes$: the factor $1-1/N$ appears because the mean
+displacement of the realization, to which each particle contributes, is
+subtracted. Without Brownian motion, the displacements are the integral of the
+recorded velocities, and $D_{\alpha\alpha}=D_{\alpha\alpha}^{\mathrm D}$.
 
 \paragraph{Mixtures.} With \code{MIX MAGNETIC AND NON MAGNETIC PARTICLES}, the
-covariance and the autocorrelation use only the non-magnetic particles, the first
-$N\times$\code{PERCENTAGE OF NON-MAGNETIC PARTICLES} of each realization. Their
-fluctuations are still measured from the mean $\bar\bu^{(j)}$ of all the
-particles, and the sum in Eq.~\eqref{eq:ucov} is divided by their number.
+statistics refer to the non-magnetic particles, the first
+$\lfloor N\times$\code{PERCENTAGE OF NON-MAGNETIC PARTICLES}$\rfloor$ of each
+realization. Their mean velocity, mean displacement and fluctuations are those of
+this group, so the sums over $i$ and the factors $1/N$ above refer to it.
+
+\paragraph{Summary of the files.}
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+File & Content \\
+\midrule
+\code{velocity<j>.plt} & $\bu_i^{\mathrm D}$ of every particle, every $n_2$ steps \\
+\code{displacement<j>.plt} & $\bm s_i$ of every particle, every $n_2$ steps \\
+\code{average\_velocity.plt} & $\langle\bu\rangle(t_m)$, $|\langle\bu\rangle|$ and $\varepsilon_\alpha$, Eqs.~\eqref{eq:umean}--\eqref{eq:uerror} \\
+\code{variance.plt} & $V_{\alpha\beta}(t_m)$ and its standard errors, Eq.~\eqref{eq:ucov} \\
+\code{self\_correlation.plt} & $R_\alpha(\tau)$ and its standard errors, Eq.~\eqref{eq:uacf} \\
+\code{correlation\_time.plt} & $T_\alpha(\tau)$, Eq.~\eqref{eq:tcorr} \\
+\code{dispersion.plt} & $\Delta_\alpha(\tau)$ and $\Delta_\alpha/(2\tau)$, Eq.~\eqref{eq:msd} \\
+\bottomrule
+\end{tabular}
+\end{center}
+At the end of the run the program prints, with their standard errors, the mean
+velocity, the window averages of $V_{\alpha\alpha}$, the correlation times
+$T_\alpha^{\infty}$, and the dispersion coefficients $D_{\alpha\alpha}^{\mathrm D}$
+and $D_{\alpha\alpha}$.
 
 %======================================================================
 \section{Validation}
@@ -1156,7 +1287,7 @@ real/reciprocal lattices & \code{ILF (125)}, \code{ILR (nbr)} & \code{ewald\_tab
 $D_i,\ \beta_i$ & \code{DIAM, beta} & \code{setup} \\
 $\mathbf Q$, $S$, $C_Q$, $\tau_M^{\mathrm{dyn}}$ & \code{Qrea, Smean}; \code{nematic\_autocorrelation} & \code{analysis}, \code{statistics} \\
 $a_k$, $w_k$, $C_k$, $\tau_k$, $C_{Q'}$ & \code{components}, \code{autocovariance} & \code{analyze\_relaxation.py} \\
-$\bar\bu^{(j)}$, $\langle\bu\rangle$, $\sigma_\alpha$ & \code{velmedia}, \code{vmedia}, \code{errovmedia} & \code{statistics} \\
+$\bar\bu^{(j)}$, $\langle\bu\rangle$, $\varepsilon_\alpha$ & \code{velmedia}, \code{vmedia}, \code{errovmedia} & \code{statistics} \\
 $V^{(j)}_{\alpha\beta}$, $V_{\alpha\beta}$; $\bu_i'$ & \code{variancia}, \code{var}; \code{flut} & \code{statistics} \\
 $R_\alpha$, $T_\alpha$ & \code{funcaor}, \code{dif} & \code{statistics} \\
 \bottomrule
