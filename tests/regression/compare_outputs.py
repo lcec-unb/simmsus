@@ -16,7 +16,11 @@ trajectories become uncorrelated. Therefore:
     relative errors of values close to zero;
   - files in STATISTICS (averages over the whole run and histograms): only
     the layout is compared (number of lines and of values per line; a NaN
-    changes the number of values).
+    changes the number of values);
+  - velocity files (velocity*.plt): only the layout. The velocity responds
+    to the stiff contacts, which amplify the different roundings well before
+    the half of the run; the displacement files, its integral, are compared
+    value by value.
 
 Exit status: 0 if every reference file matches, 1 otherwise.
 """
@@ -57,7 +61,8 @@ def compare_tol(ref, new, tol):
     for (n, va), (_, vb) in zip(a, b):
         if len(va) != len(vb):
             return False, f'line {n}: {len(va)} values != {len(vb)}'
-    if os.path.basename(ref) in STATISTICS:
+    name = os.path.basename(ref)
+    if name in STATISTICS or name.startswith('velocity'):
         return True, 'layout only'
 
     # A column is identified by the number of values of the line and the
