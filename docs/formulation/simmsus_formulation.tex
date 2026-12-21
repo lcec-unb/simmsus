@@ -955,8 +955,8 @@ writes, every $n_2$ time steps (\code{STEP FOR STORING THE RESULTS}), two files:
 \code{velocity<j>.plt}, with the velocity of every particle without its Brownian
 part, and \code{displacement<j>.plt}, with the displacement of every particle
 since the start of the run, followed through the periodic boundaries. Each record
-begins with the time $t_m=m\,n_2\Delta t$ at which it was written, and the values
-have eight significant digits, so that small fluctuations are not lost. The
+begins with the time step $m\,n_2$ at which it was written, $t_m=m\,n_2\Delta t$,
+and the values have at least eight significant digits, so that small fluctuations are not lost. The
 records are therefore equally spaced in time, by $\Delta s=n_2\Delta t$, as the
 correlations below assume.
 
@@ -972,7 +972,10 @@ hydrodynamic interactions, grows without bound as the time step decreases. It is
 property of the time discretization rather than of the suspension, and it would
 dominate the variances. The velocity statistics therefore use
 $\bu_i^{\mathrm D}$, which changes smoothly in time and does not depend on
-$\Delta t$. The Brownian motion is not lost: it is contained in the displacements,
+$\Delta t$. It is computed directly, as the velocity caused by all the forces
+except the Brownian one, and not as $\bu_i-\bu_i^{\mathrm B}$: the Brownian
+force is large, of order $(\Pes\Delta t)^{-1/2}$, and the subtraction would
+leave its rounding error. The Brownian motion is not lost: it is contained in the displacements,
 from which the dispersion of the particles is computed below. With particle
 inertia, path (T2), the Brownian force is filtered by the inertia of the
 particle, the velocity is continuous, and the whole velocity is recorded.
@@ -1069,7 +1072,10 @@ trapezoidal rule,
 \end{equation}
 is written to \code{correlation\_time.plt}. The correlation time $T_\alpha^{\infty}$,
 the time a particle takes to forget its velocity, is the integral up to the first
-zero of $R_\alpha$, as for $\tau_M^{\mathrm{dyn}}$. For a velocity that changes
+zero of $R_\alpha$, as for $\tau_M^{\mathrm{dyn}}$. Stopping at the first zero
+leaves out the small tail of $R_\alpha$ beyond it, mostly noise; for an
+exponential decay this underestimates $T_\alpha^{\infty}$ by a few per cent. For a
+velocity that changes
 smoothly in time, the dispersion caused by the interactions follows from the
 variance and the correlation time (Taylor 1922),
 \begin{equation}
@@ -1079,7 +1085,8 @@ variance and the correlation time (Taylor 1922),
 This relation requires the records to be close enough to resolve the decay of
 $R_\alpha$, which is why it cannot be applied to the Brownian velocity: that
 velocity forgets itself in one time step, much less than the interval between
-records.
+records. Integrated by the trapezoidal rule over records $n_2$ steps apart, it
+would contribute $n_2/\Pes$ instead of $1/\Pes$.
 
 \paragraph{Dispersion from the displacements.} The total dispersion, Brownian
 motion included, is obtained from the displacements, as Einstein did for Brownian
@@ -1109,11 +1116,23 @@ displacement of the realization, to which each particle contributes, is
 subtracted. Without Brownian motion, the displacements are the integral of the
 recorded velocities, and $D_{\alpha\alpha}=D_{\alpha\alpha}^{\mathrm D}$.
 
+\paragraph{Errors of the times and of the dispersion.} $T_\alpha^{\infty}$,
+$D_{\alpha\alpha}^{\mathrm D}$ and $D_{\alpha\alpha}$ come from the
+autocorrelation or the displacements summed over all the realizations; the
+function of a single realization is too noisy to locate its own zero. Their
+errors are therefore estimated by leaving out one realization at a time
+(jackknife): if $x_{(j)}$ is the value computed without realization $j$ and
+$x$ the value computed with all of them, the standard error is
+$\big[\frac{N_r-1}{N_r}\sum_j(x_{(j)}-x)^2\big]^{1/2}$.
+
 \paragraph{Mixtures.} With \code{MIX MAGNETIC AND NON MAGNETIC PARTICLES}, the
 statistics refer to the non-magnetic particles, the first
 $\lfloor N\times$\code{PERCENTAGE OF NON-MAGNETIC PARTICLES}$\rfloor$ of each
 realization. Their mean velocity, mean displacement and fluctuations are those of
-this group, so the sums over $i$ and the factors $1/N$ above refer to it.
+this group, so the sums over $i$ and the factors $1/N$ above refer to it. In the
+fluctuation mode (\code{FLUCTUATION MODE}), in which the mean velocity of each
+realization is removed from the motion, it is also removed from the recorded
+velocity.
 
 \paragraph{Summary of the files.}
 \begin{center}
@@ -1129,13 +1148,15 @@ File & Content \\
 \code{self\_correlation.plt} & $R_\alpha(\tau)$ and its standard errors, Eq.~\eqref{eq:uacf} \\
 \code{correlation\_time.plt} & $T_\alpha(\tau)$, Eq.~\eqref{eq:tcorr} \\
 \code{dispersion.plt} & $\Delta_\alpha(\tau)$ and $\Delta_\alpha/(2\tau)$, Eq.~\eqref{eq:msd} \\
+\code{velocity\_statistics.dat} & final values over the window, with standard errors \\
 \bottomrule
 \end{tabular}
 \end{center}
-At the end of the run the program prints, with their standard errors, the mean
-velocity, the window averages of $V_{\alpha\alpha}$, the correlation times
-$T_\alpha^{\infty}$, and the dispersion coefficients $D_{\alpha\alpha}^{\mathrm D}$
-and $D_{\alpha\alpha}$.
+The last file, also printed at the end of the run, contains for each axis the
+mean velocity, the window averages of $V_{\alpha\alpha}$, the correlation times
+$T_\alpha^{\infty}$ and the dispersion coefficients $D_{\alpha\alpha}^{\mathrm D}$
+(\code{dispersion\_taylor}) and $D_{\alpha\alpha}$ (\code{dispersion}), each
+followed by its standard error.
 
 %======================================================================
 \section{Validation}
@@ -1287,9 +1308,9 @@ real/reciprocal lattices & \code{ILF (125)}, \code{ILR (nbr)} & \code{ewald\_tab
 $D_i,\ \beta_i$ & \code{DIAM, beta} & \code{setup} \\
 $\mathbf Q$, $S$, $C_Q$, $\tau_M^{\mathrm{dyn}}$ & \code{Qrea, Smean}; \code{nematic\_autocorrelation} & \code{analysis}, \code{statistics} \\
 $a_k$, $w_k$, $C_k$, $\tau_k$, $C_{Q'}$ & \code{components}, \code{autocovariance} & \code{analyze\_relaxation.py} \\
-$\bar\bu^{(j)}$, $\langle\bu\rangle$, $\varepsilon_\alpha$ & \code{velmedia}, \code{vmedia}, \code{errovmedia} & \code{statistics} \\
-$V^{(j)}_{\alpha\beta}$, $V_{\alpha\beta}$; $\bu_i'$ & \code{variancia}, \code{var}; \code{flut} & \code{statistics} \\
-$R_\alpha$, $T_\alpha$ & \code{funcaor}, \code{dif} & \code{statistics} \\
+$\bu_i^{\mathrm D}$, $\bm s_i$ & \code{UR}, \code{SD (rea,N,3)} & \code{main}, \code{io\_output} \\
+$\bar\bu^{(j)}$, $\bu_i'$, $V^{(j)}_{\alpha\beta}$ & \code{ubar}, \code{up}, \code{vv} & \code{statistics} \\
+$R_\alpha$, $T_\alpha$, $T_\alpha^{\infty}$, $\Delta_\alpha$ & \code{cnum/cden}, \code{tint}, \code{time\_to\_zero}, \code{msd} & \code{statistics} \\
 \bottomrule
 \end{tabular}
 \end{center}

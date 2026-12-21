@@ -143,9 +143,10 @@ The results are written as text files with columns, which can be opened with gnu
 | `nematic_order.plt` | degree and direction of alignment of the dipoles |
 | `contacts.plt` | fraction of overlapping pairs, smallest distance between surfaces, mean overlap |
 | `pair_distribution.plt` | pair distribution function g(r), averaged over the last 30% of the simulation |
-| `position*.plt`, `velocity*.plt` | position and velocity of the particles, one file per realization; positions may also be written as `.xyz`, for OVITO |
-| `average_velocity.plt`, `variance.plt` | mean velocity and velocity fluctuations (statistical analysis) |
-| `self_correlation.plt`, `correlation_time.plt` | memory of the velocity fluctuations (statistical analysis) |
+| `position*.plt`, `velocity*.plt`, `displacement*.plt` | position, velocity and displacement since the start of the particles, one file per realization; the velocity is written without its Brownian part and without the imposed flow, which are in the displacements; positions may also be written as `.xyz`, for OVITO |
+| `average_velocity.plt`, `variance.plt` | mean velocity and velocity fluctuations along the time (statistical analysis) |
+| `self_correlation.plt`, `correlation_time.plt`, `dispersion.plt` | memory of the velocity fluctuations and spreading of the particles (statistical analysis) |
+| `velocity_statistics.dat` | mean velocity, variances, correlation times and dispersion coefficients over the last 30% of the simulation, with their errors |
 | `nematic_relaxation.dat` | collective relaxation time of the dipoles (statistical analysis) |
 
 ---
