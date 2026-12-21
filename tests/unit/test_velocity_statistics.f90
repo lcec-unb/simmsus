@@ -21,6 +21,9 @@
 !    is the Stokes velocity, without              !
 !    fluctuations), and the particles disperse    !
 !    with D = (1 - 1/N)/Pe*.                      !
+! 6. In a mixture, the statistics refer to the     !
+!    non-magnetic particles, measured from their  !
+!    own mean.                                    !
 !                                                 !
 ! Synthetic velocity files are written, the       !
 ! subroutine statistics reads them, and its       !
@@ -159,6 +162,29 @@ program test_velocity_statistics
   call summary_value('dispersion', row)
   write(*,'(3X,A,3F8.4,A,F8.4)') 'dispersion (MSD)', row([1,3,5]), '   V tau_c', vexp*tau_c
   call check('dispersion from the displacements', all(abs(row([1,3,5]) - vexp*tau_c) < 4.0d0*row([2,4,6]) + 0.02d0*vexp*tau_c))
+  deallocate(vel)
+  call remove_outputs
+
+  ! 6. Mixture: the first int(percentual*N) particles move with cj(j) +- d,
+  !    the others with 10 + 3 d (+-). Only the first group is analysed
+  N = 6; rea = 3; n2 = 1; dt = 0.1; nrec = 20
+  mistura = .true.; percentual = 0.7          ! int(4.2) = 4 particles
+  allocate(vel(3,N,nrec,rea))
+  do j = 1, rea
+    do m = 1, nrec
+      do c = 1, 3
+        vel(c,1:4,m,j) = cj(j) + d*[1, -1, 1, -1]
+        vel(c,5:6,m,j) = 10.0d0 + 3.0d0*d*[1, -1]
+      end do
+    end do
+  end do
+  call write_synthetic(vel)
+  call statistics
+  call summary_value('mean_velocity', row)
+  call check('mixture: mean velocity of the group', all(abs(row([1,3,5]) - sum(cj)/3) < 1.0d-7))
+  call summary_value('variance', row)
+  call check('mixture: fluctuations from the mean of the group', all(abs(row([1,3,5]) - d**2) < 1.0d-7))
+  mistura = .false.; percentual = 0.0
   deallocate(vel)
   call remove_outputs
 

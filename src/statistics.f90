@@ -77,10 +77,11 @@ subroutine statistics
   m0   = nrec - mw + 1
   lmax = mw/2
 
-  ! Particles whose fluctuations are analysed
+  ! Particles analysed: in a mixture, the non-magnetic ones, which are the
+  ! first int(percentual*N) as in the magnetic routines
   allocate(sel(N))
   if (mistura) then
-    sel = [(dble(i) <= N*percentual, i = 1, N)]
+    sel = [(i <= int(percentual*N), i = 1, N)]
   else
     sel = .true.
   end if
@@ -110,7 +111,7 @@ subroutine statistics
     ! Mean velocity, fluctuations and their covariance
     do m = 1, nrec
       do c = 1, 3
-        ubar(c,m,j) = sum(vel(c,:,m))/dble(N)
+        ubar(c,m,j) = sum(vel(c,:,m), mask=sel)/nsel
         up(c,:,m) = vel(c,:,m) - ubar(c,m,j)
       end do
       do c = 1, 6
@@ -148,7 +149,7 @@ subroutine statistics
     if (have_disp) then
       do c = 1, 3
         do m = 1, nrec
-          sbar(m) = sum(vel(c,:,m))/dble(N)
+          sbar(m) = sum(vel(c,:,m), mask=sel)/nsel
           vel(c,:,m) = vel(c,:,m) - sbar(m)
         end do
         do L = 0, lmax
