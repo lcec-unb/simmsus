@@ -86,6 +86,10 @@ subroutine statistics
     sel = .true.
   end if
   nsel = dble(count(sel))
+  if (nsel < 1.0d0) then
+    write(*,*) 'WARNING: no particles to analyse (mixture without non-magnetic particles) - velocity statistics skipped'
+    return
+  end if
 
   allocate(steps(nrec), t(nrec), vel(3,N,nrec), up(3,N,nrec))
   allocate(ubar(3,nrec,rea), vv(6,nrec,rea), cnum(3,0:lmax,rea), cden(3,rea))
@@ -204,7 +208,12 @@ subroutine statistics
   do L = 0, lmax
     do c = 1, 3
       rall(c,L) = autocorrelation(c, L, keep)
-      rj = cnum(c,L,:)/cden(c,:)
+      ! realizations without fluctuations have no autocorrelation of their own
+      where (cden(c,:) > 0.0d0)
+        rj = cnum(c,L,:)/cden(c,:)
+      elsewhere
+        rj = rall(c,L)
+      end where
       call mean_error(rj, s, err(c))
     end do
     write(uout,'(7(1X,ES15.8E2))') rall(:,L), err(1:3), dble(L)*ds
@@ -337,6 +346,7 @@ contains
     real(8) :: r0, r1
     time_to_zero = 0.0d0
     r0 = autocorrelation(cc, 0, kp)
+    if (r0 <= 0.0d0) return          ! no fluctuations
     do q = 1, lmax
       r1 = autocorrelation(cc, q, kp)
       if (r1 <= 0.0d0) then

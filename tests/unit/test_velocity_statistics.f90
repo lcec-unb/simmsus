@@ -24,6 +24,8 @@
 ! 6. In a mixture, the statistics refer to the     !
 !    non-magnetic particles, measured from their  !
 !    own mean.                                    !
+! 7. Without fluctuations, or without particles to !
+!    analyse, no NaN is written.                  !
 !                                                 !
 ! Synthetic velocity files are written, the       !
 ! subroutine statistics reads them, and its       !
@@ -42,6 +44,7 @@ program test_velocity_statistics
   real(8), allocatable :: vel(:,:,:,:), table(:,:)
   real(8) :: cj(3), d, se, row(6), vrow(6), tau_c, phi1, sig, vexp, rmax
   integer :: m0, c
+  logical :: ex
   integer(8) :: state
 
   ok = .true.
@@ -188,6 +191,27 @@ program test_velocity_statistics
   deallocate(vel)
   call remove_outputs
 
+  ! 7. All the particles with the same velocity: no fluctuations
+  N = 4; rea = 3; n2 = 1; dt = 0.1; nrec = 20
+  allocate(vel(3,N,nrec,rea))
+  vel = 0.25d0
+  call write_synthetic(vel)
+  call statistics
+  call check('no NaN without fluctuations', no_nan('self_correlation.plt') .and. &
+             no_nan('correlation_time.plt') .and. no_nan('variance.plt') .and. &
+             no_nan('dispersion.plt') .and. no_nan('velocity_statistics.dat'))
+  call summary_value('correlation_time', row)
+  call check('correlation time 0 without fluctuations', all(row == 0.0d0))
+  call remove_outputs
+  mistura = .true.; percentual = 0.1           ! int(0.4) = 0 particles
+  call write_synthetic(vel)
+  call statistics
+  inquire(file='average_velocity.plt', exist=ex)
+  call check('mixture without non-magnetic particles: skipped', .not. ex)
+  mistura = .false.; percentual = 0.0
+  deallocate(vel)
+  call remove_outputs
+
   ! 5. Free Brownian particles that settle, in the main routine
   call free_brownian(row)
   call summary_value('mean_velocity', vrow)
@@ -313,6 +337,21 @@ contains
     state = ieor(state, ishft(state, 17))
     uniform = (dble(ishft(state, -11)) + 0.5d0)/2.0d0**53
   end function uniform
+
+  ! True if no number of the file is NaN
+  logical function no_nan(name)
+    character(len=*), intent(in) :: name
+    character(len=1000) :: l
+    integer :: un, ios
+    no_nan = .true.
+    open(newunit=un, file=name, status='old')
+    do
+      read(un,'(A)',iostat=ios) l
+      if (ios /= 0) exit
+      if (index(l, 'NaN') > 0 .or. index(l, 'nan') > 0) no_nan = .false.
+    end do
+    close(un)
+  end function no_nan
 
   ! The six numbers of a line of velocity_statistics.dat
   subroutine summary_value(name, r)
