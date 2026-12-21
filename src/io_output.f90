@@ -209,7 +209,8 @@ if(agregado_inicial) then
 write(666,'(4(1X,ES15.8E2))') k*dt, sum(U(:,:,1))/(N*rea),sum(U(:,:,2))/(N*rea),sum(U(:,:,3))/(N*rea)
 end if
 
-if(velocidade) call write_velocity_record(k)
+! velocity records only every n2 steps, so that they are equally spaced
+if(velocidade .and. mod(k,n2) == 0) call write_velocity_record(k)
 
 end if
 

@@ -42,7 +42,8 @@ program test_shear_flow
 
   call main
 
-  ! Last record of the position and velocity files
+  ! Last record of the position and velocity files. Positions are also
+  ! written at the first step; velocities only every n2 steps
   open(newunit=u1, file='position  1.xyz', status='old')
   open(newunit=u2, file='velocity  1.plt', status='old')
   read(u2,'(A)') line
@@ -51,10 +52,10 @@ program test_shear_flow
   do k = 1, nrec
     read(u1,'(A)') line
     read(u1,'(A)') line
-    read(u2,'(A)') line
+    if (k > 1) read(u2,'(A)') line
     do i = 1, N
       read(u1,*) pos
-      read(u2,*) vel
+      if (k > 1) read(u2,*) vel
       if (k == nrec) erru = max(erru, maxval(abs(vel - (/ 0.0, gdot*pos(3), 0.0 /))))
     end do
   end do

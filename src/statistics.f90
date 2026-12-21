@@ -241,8 +241,9 @@ subroutine statistics
   open (newunit=i, file='variance.plt')
   write(i,'(1X,A)') 'Variables="V11","V12","V13","V22","V23","V33","DV11","DV12","DV13","DV22","DV23","DV33","T"'
 
-  do k = 2, npast - 1
-    write(i,510) var(k,1), var(k,2), var(k,3), &
+  ! the 13 numbers of a record on one line
+  do k = 1, npast - 1
+    write(i,'(13(E11.4e2,3x))') var(k,1), var(k,2), var(k,3), &
                  var(k,4), var(k,5), var(k,6), &
                  errovar(k,1), errovar(k,2), errovar(k,3), errovar(k,4), errovar(k,5), errovar(k,6), k*dt*n2
   end do
@@ -318,8 +319,9 @@ subroutine statistics
   open (newunit=i, file='self_correlation.plt')
   write(i,'(1X,A)') 'Variables="R1","R2","R3","DR1","DR2","DR3","T"'
 
+  ! funcaor(k) is the correlation at the delay (k-1) records
   do k = 1, npast - 1
-    write(i,510) funcaor(k,1), funcaor(k,2), funcaor(k,3), errocor(k,1), errocor(k,2), errocor(k,3), k*dt*n2
+    write(i,510) funcaor(k,1), funcaor(k,2), funcaor(k,3), errocor(k,1), errocor(k,2), errocor(k,3), (k-1)*dt*n2
   end do
 
   close(i)
@@ -331,7 +333,7 @@ subroutine statistics
   dif(1,2) = 0.0
   dif(1,3) = 0.0
 
-  do k = 2, npast - 3
+  do k = 2, npast - 1
     dif(k,1) = dif(k-1,1) + ( (funcaor(k,1) + funcaor(k-1,1)) * (n2*dt) / 2.0 )
     dif(k,2) = dif(k-1,2) + ( (funcaor(k,2) + funcaor(k-1,2)) * (n2*dt) / 2.0 )
     dif(k,3) = dif(k-1,3) + ( (funcaor(k,3) + funcaor(k-1,3)) * (n2*dt) / 2.0 )
@@ -341,7 +343,7 @@ subroutine statistics
   write(i,'(1X,A)') 'Variables="T1","T2","T3","T"'
 
   do k = 1, npast - 1
-    write(i,510) dif(k,1), dif(k,2), dif(k,3), k*dt*n2
+    write(i,510) dif(k,1), dif(k,2), dif(k,3), (k-1)*dt*n2
   end do
 
   close(i)
