@@ -753,14 +753,29 @@ $\bar{\mathbf Q}(\varphi)$ under periodic forcing,
                {\sum_j\langle\delta\mathbf Q_j(t):\delta\mathbf Q_j(t)\rangle_t},
   \qquad
   \tau_M^{\mathrm{dyn}}=\int_0^{\tau_0}C_Q(\tau)\,d\tau,
+  \label{eq:CQ}
 \end{equation}
-where $\tau_0$ is the first zero crossing, located by linear interpolation. The
-dynamic magnetic Deborah number is $\mathrm{De}=\omega_1\tau_M^{\mathrm{dyn}}$.
-\item[Velocity statistics.] Mean velocity per realization and ensemble, the
-velocity-fluctuation covariance tensor, and the normalized fluctuation
-autocorrelation $R_\alpha(\tau)$ averaged over time origins and realizations.
-Its running integral $\int_0^\tau R_\alpha$ is a correlation time; multiplied by
-the variance it gives the hydrodynamic dispersion coefficient.
+Here the index $j$ runs over the $N_r$ realizations, not over the particles:
+each $\mathbf Q_j$ is already the average over the $N$ particles of one
+realization, so $C_Q$ describes how the orientation of the suspension as a whole
+loses memory, not the rotation of single particles. The brackets
+$\langle\cdot\rangle_t$ denote an average over the time origins $t$: every pair
+of samples of the window separated by $\tau$ enters it. Together with the sum
+over the realizations, this is the ensemble average. Note that the number of
+pairs available for the correlation decreases as $\tau$ grows, because an origin
+$t$ counts only if $t+\tau$ is still inside the window: the early origins enter
+the correlation at every delay, the late ones only at the short delays. Each
+delay is divided by its own number of pairs, so no delay is biased, but the long
+delays rest on fewer pairs and are noisier. For this reason the delays go up to
+half of the window, and $\tau_M^{\mathrm{dyn}}$ is integrated only up to
+$\tau_0$, the first zero crossing of $C_Q$, located by linear interpolation.
+Averaging over the time origins assumes a stationary regime, in which all the
+origins are statistically equivalent; this is why the first 70\% of the record
+are discarded. The dynamic magnetic Deborah number is
+$\mathrm{De}=\omega_1\tau_M^{\mathrm{dyn}}$.
+\item[Velocity statistics.] Mean velocity, covariance tensor of the velocity
+fluctuations, their autocorrelation and the correlation time
+(Section~\ref{sec:velocity}).
 \item[Structure diagnostics.] Overlap fraction, minimum gap and mean overlap
 depth; pair distribution $g(r)$ accumulated over the last 30\% of the run;
 local volume-fraction maps on a $10^{3}$ grid.
@@ -882,6 +897,114 @@ oscillation, $e^{-\tau/T}(\cos\Omega\tau+b\sin\Omega\tau)$ with $|b|\le1$, which
 describes the in-plane director mode when the field pulls the director back. The
 errors of the times and of the functions come from resampling the realizations,
 which are independent (200 resamples).
+
+\subsection{Velocity statistics}
+\label{sec:velocity}
+When \code{RECORD VELOCITY IN FILE} is on, each realization writes to the file
+\code{velocity<j>.plt} the velocity $\bu_i$ of every particle, once at the first
+time step and then every $n_2$ steps (\code{STEP FOR STORING THE RESULTS}). This
+is the full velocity used to move the particle in that step: the deterministic
+part, the Brownian part and the imposed shear, if any. At the end of the run the
+subroutine \code{statistics} reads these records, $t_m$ with $m=1,\dots,M$, and
+computes the quantities below. All the records enter: unlike $C_Q$, no initial
+transient is discarded.
+
+\paragraph{Mean velocity.} The mean velocity of realization $j$ at the instant
+$t_m$ and its ensemble average are
+\begin{equation}
+  \bar\bu^{(j)}(t_m)=\frac1N\sum_{i=1}^{N}\bu_i^{(j)}(t_m),
+  \qquad
+  \langle\bu\rangle(t_m)=\frac1{N_r}\sum_{j=1}^{N_r}\bar\bu^{(j)}(t_m).
+  \label{eq:umean}
+\end{equation}
+The file \code{average\_velocity.plt} contains $\langle\bu\rangle$, its modulus,
+and for each component the spread between the realizations,
+\begin{equation}
+  \sigma_\alpha(t_m)=\Big[\frac1{N_r}\sum_{j=1}^{N_r}
+  \big(\bar u_\alpha^{(j)}(t_m)-\langle u_\alpha\rangle(t_m)\big)^2\Big]^{1/2}.
+  \label{eq:uspread}
+\end{equation}
+This is a standard deviation: it measures how much one realization differs from
+another. The uncertainty of the mean $\langle\bu\rangle$ itself, the standard
+error, is smaller by the factor $\sqrt{N_r}$. At the end the program also prints
+the average of $\langle u_z\rangle$ over all the records, with the average of
+$\sigma_z$.
+
+\paragraph{Velocity fluctuations.} The fluctuation of a particle is its
+deviation from the mean of its own realization at the same instant,
+\begin{equation}
+  \bu_i'^{(j)}(t_m)=\bu_i^{(j)}(t_m)-\bar\bu^{(j)}(t_m).
+  \label{eq:ufluct}
+\end{equation}
+Subtracting the mean of the realization, rather than the ensemble average,
+removes the motion of the realization as a whole, for instance its mean
+sedimentation, which differs a little from one realization to another. What
+remains is the motion of each particle relative to the others.
+
+\paragraph{Covariance tensor of the fluctuations.} For each realization and
+instant,
+\begin{equation}
+  V_{\alpha\beta}^{(j)}(t_m)=\frac1N\sum_{i=1}^{N}
+  u_{i\alpha}'^{(j)}(t_m)\,u_{i\beta}'^{(j)}(t_m),
+  \qquad
+  V_{\alpha\beta}(t_m)=\frac1{N_r}\sum_{j=1}^{N_r}V_{\alpha\beta}^{(j)}(t_m),
+  \label{eq:ucov}
+\end{equation}
+and its spread between realizations is defined as in Eq.~\eqref{eq:uspread}.
+The tensor is symmetric, and the file \code{variance.plt} contains its six
+components. It plays for the particles the role of the Reynolds stress tensor of
+turbulence: the diagonal components are the variances, the intensity of the
+fluctuations along each axis, and the off-diagonal ones tell whether the
+fluctuations along two axes are correlated. In a suspension that sediments along
+$z$, for example, $V_{zz}>V_{xx}=V_{yy}$ measures the anisotropy of the
+fluctuations. The Brownian velocity of one step is independent of that of the
+next, and it adds $2/(\Pes\Delta t)$ to each diagonal component without
+hydrodynamic interactions (Section~\ref{sec:brownHI} gives the covariance with
+them); this part grows as the time step is reduced.
+
+\paragraph{Autocorrelation of the fluctuations.} For each component $\alpha$
+(no summation over $\alpha$), the correlation between the fluctuations at the
+instants $t$ and $t+\tau$ is normalized by the variance at $t$,
+\begin{equation}
+  r_\alpha^{(j)}(t,\tau)=\frac{\sum_i u_{i\alpha}'^{(j)}(t+\tau)\,u_{i\alpha}'^{(j)}(t)}
+                               {\sum_i \big[u_{i\alpha}'^{(j)}(t)\big]^2},
+  \qquad
+  R_\alpha(\tau)=\frac1{N_r}\sum_{j=1}^{N_r}\big\langle r_\alpha^{(j)}(t,\tau)\big\rangle_t ,
+  \label{eq:uacf}
+\end{equation}
+where the delays $\tau$ are multiples of the interval between records. Each
+particle is correlated only with itself, so $R_\alpha$ is the self (single
+particle) velocity autocorrelation, averaged over the particles. As in
+Eq.~\eqref{eq:CQ}, the average over the time origins uses every pair of records
+separated by $\tau$, so the long delays rest on fewer pairs. Unlike
+Eq.~\eqref{eq:CQ}, the ratio is taken at each origin and then averaged, instead
+of averaging the numerator and the denominator separately; for a stationary
+regime with many particles the two give the same result. The file
+\code{self\_correlation.plt} contains $R_\alpha$ and its spread between the
+realizations. Since the Brownian velocity has no memory beyond one step,
+$R_\alpha$ falls at the first delay by the Brownian share of the variance.
+
+\paragraph{Correlation time and dispersion.} The running integral of the
+autocorrelation, by the trapezoidal rule,
+\begin{equation}
+  T_\alpha(\tau)=\int_0^{\tau}R_\alpha(\tau')\,d\tau' ,
+  \label{eq:tcorr}
+\end{equation}
+is written to \code{correlation\_time.plt}. When the fluctuations are stationary
+and their correlation dies out, $T_\alpha$ reaches a plateau $T_\alpha^{\infty}$,
+the time a particle takes to forget its velocity. A particle then performs a
+random walk at long times, with the dispersion coefficient (Taylor 1922)
+\begin{equation}
+  D_{\alpha\alpha}=V_{\alpha\alpha}\,T_\alpha^{\infty}.
+  \label{eq:disp}
+\end{equation}
+Reading the plateau and forming $D_{\alpha\alpha}$ is left to the user.
+
+\paragraph{Mixtures.} With \code{MIX MAGNETIC AND NON MAGNETIC PARTICLES}, the
+covariance and the autocorrelation use only the non-magnetic particles, the first
+$N\times$\code{PERCENTAGE OF NON-MAGNETIC PARTICLES} of each realization. Their
+fluctuations are still measured from the mean $\bar\bu^{(j)}$ of all the
+particles, and the sum in Eq.~\eqref{eq:ucov} is divided by their number.
 
 %======================================================================
 \section{Validation}
@@ -1033,6 +1156,9 @@ real/reciprocal lattices & \code{ILF (125)}, \code{ILR (nbr)} & \code{ewald\_tab
 $D_i,\ \beta_i$ & \code{DIAM, beta} & \code{setup} \\
 $\mathbf Q$, $S$, $C_Q$, $\tau_M^{\mathrm{dyn}}$ & \code{Qrea, Smean}; \code{nematic\_autocorrelation} & \code{analysis}, \code{statistics} \\
 $a_k$, $w_k$, $C_k$, $\tau_k$, $C_{Q'}$ & \code{components}, \code{autocovariance} & \code{analyze\_relaxation.py} \\
+$\bar\bu^{(j)}$, $\langle\bu\rangle$, $\sigma_\alpha$ & \code{velmedia}, \code{vmedia}, \code{errovmedia} & \code{statistics} \\
+$V^{(j)}_{\alpha\beta}$, $V_{\alpha\beta}$; $\bu_i'$ & \code{variancia}, \code{var}; \code{flut} & \code{statistics} \\
+$R_\alpha$, $T_\alpha$ & \code{funcaor}, \code{dif} & \code{statistics} \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -1051,6 +1177,7 @@ $a_k$, $w_k$, $C_k$, $\tau_k$, $C_{Q'}$ & \code{components}, \code{autocovarianc
 \item[] A.~O. Ivanov and O.~B. Kuznetsova, Magnetic properties of dense ferrofluids, \emph{Phys. Rev. E} \textbf{64}, 041405 (2001).
 \item[] R.~G. Gontijo and F.~R. Cunha, Dynamic numerical simulations of magnetically interacting suspensions in creeping flow, \emph{Powder Technol.} \textbf{279}, 146 (2015).
 \item[] S.~W. de Leeuw, J.~W. Perram and E.~R. Smith, Simulation of electrostatic systems in periodic boundary conditions, \emph{Proc. R. Soc. Lond. A} \textbf{373}, 27 (1980).
+\item[] G.~I. Taylor, Diffusion by continuous movements, \emph{Proc. London Math. Soc.} \textbf{s2-20}, 196 (1922).
 \end{itemize}
 
 \end{document}
