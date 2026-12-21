@@ -173,15 +173,7 @@ if(agregado_inicial) then
 write(666,'(4(1X,ES15.8E2))') k*dt, sum(U(:,:,1))/(N*rea),sum(U(:,:,2))/(N*rea),sum(U(:,:,3))/(N*rea)
 end if
 
-if(velocidade)then
-do j=1,rea
-write(u_vel(j),'(A12,I6,A1)') 'zone t="',k,'"'
-do i=1,N
-write(u_vel(j),509)U(j,i,1),U(j,i,2),   &
-U(j,i,3)
-end do
-end do
-end if
+if(velocidade) call write_velocity_record(k)
 
 end if
 
@@ -217,15 +209,7 @@ if(agregado_inicial) then
 write(666,'(4(1X,ES15.8E2))') k*dt, sum(U(:,:,1))/(N*rea),sum(U(:,:,2))/(N*rea),sum(U(:,:,3))/(N*rea)
 end if
 
-if(velocidade)then
-do j=1,rea
-write(u_vel(j),'(A12,I6,A1)') 'zone t="',k,'"'
-do i=1,N
-write(u_vel(j),509)U(j,i,1),U(j,i,2),   &
-U(j,i,3)
-end do
-end do
-end if
+if(velocidade) call write_velocity_record(k)
 
 end if
 
@@ -265,21 +249,37 @@ if(agregado_inicial) then
 write(666,'(4(1X,ES15.8E2))') k*dt, sum(U(:,:,1))/(N*rea),sum(U(:,:,2))/(N*rea),sum(U(:,:,3))/(N*rea)
 end if
 
-if(velocidade)then
-do j=1,rea
-write(u_vel(j),'(A12,I6,A1)') 'zone t="',k,'"'
-do i=1,N
-write(u_vel(j),509)U(j,i,1),U(j,i,2),   &
-U(j,i,3)
-end do
-end do
-end if
+if(velocidade) call write_velocity_record(k)
 end if
 end if
 end if
 
 end subroutine writting_files
  
+
+!*************************************************!
+! SIMMSUS                                         !
+! SUBROUTINE: write_velocity_record               !
+!*************************************************!
+! One record of velocity<j>.plt for every         !
+! realization: a header with the time step and    !
+! the velocity of every particle, with eight      !
+! significant digits (ES15.8), so that small      !
+! velocity fluctuations are not lost.             !
+!*************************************************!
+subroutine write_velocity_record(k)
+  implicit none
+  integer, intent(in) :: k
+  integer :: i, j
+
+  do j = 1, rea
+    write(u_vel(j),'(A,I0,A)') 'zone t="', k, '"'
+    do i = 1, N
+      write(u_vel(j),'(3(1X,ES15.8E2))') U(j,i,1), U(j,i,2), U(j,i,3)
+    end do
+  end do
+end subroutine write_velocity_record
+
 
 !*************************************************!
 ! 		     SIMMSUS			  ! 

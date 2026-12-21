@@ -83,7 +83,6 @@ subroutine statistics
 
 
   ! Defining some formats
-509  FORMAT(F30.4,F30.4,F30.4)
 510  FORMAT(E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x)
 513  FORMAT(E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2)
 514  FORMAT(E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x,E11.4e2,3x)
@@ -104,7 +103,7 @@ subroutine statistics
     do k = 1, npast - 1
       read(uvel(j), '(A)') linha2
       do i = 1, N
-        read(uvel(j), 509) U(j,i,1), U(j,i,2), U(j,i,3)
+        read(uvel(j), *) U(j,i,1), U(j,i,2), U(j,i,3)
       end do
       velmedia(k,j,1) = sum(U(j,:,1)) / N
       velmedia(k,j,2) = sum(U(j,:,2)) / N
@@ -159,7 +158,7 @@ subroutine statistics
     do k = 1, npast - 1
       read(uvel(j), '(A)') linha2
       do i = 1, N
-        read(uvel(j), 509) U(j,i,1), U(j,i,2), U(j,i,3)
+        read(uvel(j), *) U(j,i,1), U(j,i,2), U(j,i,3)
 
         if (mistura) then
           if (i .le. (N*percentual)) then
@@ -264,7 +263,7 @@ subroutine statistics
       read(uvel(j), '(A)') linha2
 
       do i = 1, N
-        read(uvel(j), 509) U(j,i,1), U(j,i,2), U(j,i,3)
+        read(uvel(j), *) U(j,i,1), U(j,i,2), U(j,i,3)
 
         if (mistura) then
           if (i .le. (N*percentual)) then
