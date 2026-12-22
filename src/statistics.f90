@@ -52,7 +52,7 @@ subroutine statistics
   real(8), allocatable :: msd(:,:,:), sbar(:)
   real(8) :: de(3), dee(3)
   logical, allocatable :: keep(:)
-  logical :: have_disp
+  logical :: have_disp, corr
   integer, parameter :: ia(6) = [1,1,1,2,2,3], ib(6) = [1,2,3,2,3,3]
 
   write(*,*) 'Statistics of the particle velocities...'
@@ -67,10 +67,14 @@ subroutine statistics
     nrec = nrec + 1
   end do
   close(uin)
-  if (nrec < 4) then
-    write(*,*) 'WARNING: too few velocity records - velocity statistics skipped'
+  if (nrec < 1) then
+    write(*,*) 'WARNING: no velocity records - velocity statistics skipped'
     return
   end if
+  ! With fewer than 4 records (a static simulation, for example) there are
+  ! only the mean velocity and the variances, averaged over all the records
+  corr = nrec >= 4
+  if (.not. corr) write(*,*) 'Fewer than 4 velocity records: autocorrelation and dispersion skipped'
 
   ! Stationary window and longest delay
   mw   = min(nrec, max(4, nint(stationary_fraction*dble(nrec))))
@@ -96,8 +100,10 @@ subroutine statistics
   allocate(rj(rea), rall(3,0:lmax), keep(rea))
   allocate(msd(3,0:lmax,rea), sbar(nrec))
   inquire(file='displacement  1.plt', exist=have_disp)
-  if (.not. have_disp) write(*,*) 'WARNING: no displacement files - dispersion from the displacements skipped'
+  if (.not. have_disp .and. corr) write(*,*) 'WARNING: no displacement files - dispersion from the displacements skipped'
   allocate(uwin(3,rea), vwin(6,rea), mean(13), err(13), tint(3,0:lmax))
+  have_disp = have_disp .and. corr
+  tc = 0.0d0; tce = 0.0d0; dd = 0.0d0; dde = 0.0d0
 
   do j = 1, rea
     ! All the records of realization j
@@ -201,85 +207,87 @@ subroutine statistics
 
   ! Autocorrelation R = sum_j num_j / sum_j den_j. Its error comes from the
   ! spread of the functions of the single realizations
-  ds = t(2) - t(1)
-  keep = .true.
-  open(newunit=uout, file='self_correlation.plt')
-  write(uout,'(1X,A)') 'Variables="R1","R2","R3","DR1","DR2","DR3","T"'
-  do L = 0, lmax
-    do c = 1, 3
-      rall(c,L) = autocorrelation(c, L, keep)
-      ! realizations without fluctuations have no autocorrelation of their own
-      where (cden(c,:) > 0.0d0)
-        rj = cnum(c,L,:)/cden(c,:)
-      elsewhere
-        rj = rall(c,L)
-      end where
-      call mean_error(rj, s, err(c))
-    end do
-    write(uout,'(7(1X,ES15.8E2))') rall(:,L), err(1:3), dble(L)*ds
-  end do
-  close(uout)
-
-  ! Running integral (trapezoidal rule)
-  tint(:,0) = 0.0d0
-  do L = 1, lmax
-    tint(:,L) = tint(:,L-1) + 0.5d0*(rall(:,L) + rall(:,L-1))*ds
-  end do
-  open(newunit=uout, file='correlation_time.plt')
-  write(uout,'(1X,A)') 'Variables="T1","T2","T3","T"'
-  do L = 0, lmax
-    write(uout,'(4(1X,ES15.8E2))') tint(:,L), dble(L)*ds
-  end do
-  close(uout)
-
-  ! Correlation time (integral up to the first zero of R) and dispersion by
-  ! the interactions, D = V T (Taylor). Their errors are estimated by leaving
-  ! out one realization at a time (jackknife)
-  do c = 1, 3
-    vm(c) = sum(vwin(diag(c),:))/dble(rea)
-    tc(c) = time_to_zero(c, keep)
-    dd(c) = vm(c)*tc(c)
-    tce(c) = 0.0d0; dde(c) = 0.0d0
-    if (rea > 1) then
-      do j = 1, rea
-        keep = .true.; keep(j) = .false.
-        rr(1) = time_to_zero(c, keep)
-        rr(2) = sum(vwin(diag(c),:), mask=keep)/dble(rea - 1)
-        tce(c) = tce(c) + (rr(1) - tc(c))**2
-        dde(c) = dde(c) + (rr(1)*rr(2) - dd(c))**2
-      end do
-      keep = .true.
-      tce(c) = sqrt(dble(rea - 1)/dble(rea)*tce(c))
-      dde(c) = sqrt(dble(rea - 1)/dble(rea)*dde(c))
-    end if
-  end do
-
-  ! Dispersion from the displacements (Einstein), errors by jackknife
-  de = 0.0d0; dee = 0.0d0
-  if (have_disp) then
-    open(newunit=uout, file='dispersion.plt')
-    write(uout,'(1X,A)') 'Variables="MSD1","MSD2","MSD3","D1","D2","D3","T"'
+  if (corr) then
+    ds = t(2) - t(1)
+    keep = .true.
+    open(newunit=uout, file='self_correlation.plt')
+    write(uout,'(1X,A)') 'Variables="R1","R2","R3","DR1","DR2","DR3","T"'
     do L = 0, lmax
       do c = 1, 3
-        mean(c) = sum(msd(c,L,:))/dble(rea)
-        mean(3+c) = 0.0d0
-        if (L > 0) mean(3+c) = mean(c)/(2.0d0*dble(L)*ds)
+        rall(c,L) = autocorrelation(c, L, keep)
+        ! realizations without fluctuations have no autocorrelation of their own
+        where (cden(c,:) > 0.0d0)
+          rj = cnum(c,L,:)/cden(c,:)
+        elsewhere
+          rj = rall(c,L)
+        end where
+        call mean_error(rj, s, err(c))
       end do
-      write(uout,'(7(1X,ES15.8E2))') mean(1:6), dble(L)*ds
+      write(uout,'(7(1X,ES15.8E2))') rall(:,L), err(1:3), dble(L)*ds
     end do
     close(uout)
+
+    ! Running integral (trapezoidal rule)
+    tint(:,0) = 0.0d0
+    do L = 1, lmax
+      tint(:,L) = tint(:,L-1) + 0.5d0*(rall(:,L) + rall(:,L-1))*ds
+    end do
+    open(newunit=uout, file='correlation_time.plt')
+    write(uout,'(1X,A)') 'Variables="T1","T2","T3","T"'
+    do L = 0, lmax
+      write(uout,'(4(1X,ES15.8E2))') tint(:,L), dble(L)*ds
+    end do
+    close(uout)
+
+    ! Correlation time (integral up to the first zero of R) and dispersion by
+    ! the interactions, D = V T (Taylor). Their errors are estimated by leaving
+    ! out one realization at a time (jackknife)
     do c = 1, 3
-      keep = .true.
-      de(c) = einstein(c, keep)
+      vm(c) = sum(vwin(diag(c),:))/dble(rea)
+      tc(c) = time_to_zero(c, keep)
+      dd(c) = vm(c)*tc(c)
+      tce(c) = 0.0d0; dde(c) = 0.0d0
       if (rea > 1) then
         do j = 1, rea
           keep = .true.; keep(j) = .false.
-          dee(c) = dee(c) + (einstein(c, keep) - de(c))**2
+          rr(1) = time_to_zero(c, keep)
+          rr(2) = sum(vwin(diag(c),:), mask=keep)/dble(rea - 1)
+          tce(c) = tce(c) + (rr(1) - tc(c))**2
+          dde(c) = dde(c) + (rr(1)*rr(2) - dd(c))**2
         end do
         keep = .true.
-        dee(c) = sqrt(dble(rea - 1)/dble(rea)*dee(c))
+        tce(c) = sqrt(dble(rea - 1)/dble(rea)*tce(c))
+        dde(c) = sqrt(dble(rea - 1)/dble(rea)*dde(c))
       end if
     end do
+
+    ! Dispersion from the displacements (Einstein), errors by jackknife
+    de = 0.0d0; dee = 0.0d0
+    if (have_disp) then
+      open(newunit=uout, file='dispersion.plt')
+      write(uout,'(1X,A)') 'Variables="MSD1","MSD2","MSD3","D1","D2","D3","T"'
+      do L = 0, lmax
+        do c = 1, 3
+          mean(c) = sum(msd(c,L,:))/dble(rea)
+          mean(3+c) = 0.0d0
+          if (L > 0) mean(3+c) = mean(c)/(2.0d0*dble(L)*ds)
+        end do
+        write(uout,'(7(1X,ES15.8E2))') mean(1:6), dble(L)*ds
+      end do
+      close(uout)
+      do c = 1, 3
+        keep = .true.
+        de(c) = einstein(c, keep)
+        if (rea > 1) then
+          do j = 1, rea
+            keep = .true.; keep(j) = .false.
+            dee(c) = dee(c) + (einstein(c, keep) - de(c))**2
+          end do
+          keep = .true.
+          dee(c) = sqrt(dble(rea - 1)/dble(rea)*dee(c))
+        end if
+      end do
+    end if
   end if
 
   ! Final values: each realization is averaged over the window first, and the
@@ -301,10 +309,12 @@ subroutine statistics
   call summary_line('variance', [mean(1), mean(4), mean(6)], [err(1), err(4), err(6)])
   write(*,'(1X,A,3(ES14.6,A,ES10.2,2X))') 'Variances V11, V22, V33 =', &
        mean(1), ' +/-', err(1), mean(4), ' +/-', err(4), mean(6), ' +/-', err(6)
-  call summary_line('correlation_time', tc, tce)
-  write(*,'(1X,A,3(ES14.6,A,ES10.2,2X))') 'Correlation times    =', (tc(c), ' +/-', tce(c), c = 1, 3)
-  call summary_line('dispersion_taylor', dd, dde)
-  write(*,'(1X,A,3(ES14.6,A,ES10.2,2X))') 'Dispersion V T       =', (dd(c), ' +/-', dde(c), c = 1, 3)
+  if (corr) then
+    call summary_line('correlation_time', tc, tce)
+    write(*,'(1X,A,3(ES14.6,A,ES10.2,2X))') 'Correlation times    =', (tc(c), ' +/-', tce(c), c = 1, 3)
+    call summary_line('dispersion_taylor', dd, dde)
+    write(*,'(1X,A,3(ES14.6,A,ES10.2,2X))') 'Dispersion V T       =', (dd(c), ' +/-', dde(c), c = 1, 3)
+  end if
   if (have_disp) then
     call summary_line('dispersion', de, dee)
     write(*,'(1X,A,3(ES14.6,A,ES10.2,2X))') 'Dispersion (MSD)     =', (de(c), ' +/-', dee(c), c = 1, 3)

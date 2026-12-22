@@ -138,6 +138,11 @@ contains
       end do
       close(u)
     end if
+
+    ! Ready for another run in the same program (unit tests)
+    opened = .false.
+    gr_nsamples = 0
+    gr_hist = 0.0d0
   end subroutine diagnostics_finalize
 
 end module diagnostics

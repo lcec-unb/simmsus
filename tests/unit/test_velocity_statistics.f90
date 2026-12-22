@@ -212,6 +212,26 @@ program test_velocity_statistics
   deallocate(vel)
   call remove_outputs
 
+  ! 8. Fewer than 4 records (a static simulation): mean and variances only
+  N = 4; rea = 3; n2 = 1; dt = 0.1; nrec = 2
+  allocate(vel(3,N,nrec,rea))
+  vel = 0.0d0
+  do i = 1, N
+    vel(1,i,:,:) = 0.5d0*(-1)**i
+  end do
+  vel(3,:,:,:) = -1.0d0
+  call write_synthetic(vel)
+  call statistics
+  call summary_value('variance', row)
+  call check('few records: variance', abs(row(1) - 0.25d0) < 1.0d-7 .and. all(abs(row(3:6)) < 1.0d-7))
+  call summary_value('mean_velocity', row)
+  call check('few records: mean velocity', abs(row(5) + 1.0d0) < 1.0d-7)
+  call summary_value('correlation_time', row)
+  inquire(file='self_correlation.plt', exist=ex)
+  call check('few records: no correlation time', row(1) == huge(1.0d0) .and. .not. ex)
+  deallocate(vel)
+  call remove_outputs
+
   ! 5. Free Brownian particles that settle, in the main routine
   call free_brownian(row)
   call summary_value('mean_velocity', vrow)
@@ -226,6 +246,16 @@ program test_velocity_statistics
   call check('Brownian dispersion (1 - 1/N)/Pe*', &
              all(abs(row([1,3,5]) - (1.0d0 - 1.0d0/N)/Pe) < 4.0d0*row([2,4,6])))
   call check('errors of the Brownian dispersion', all(row([2,4,6]) < 0.15d0/Pe))
+  call remove_outputs
+
+  ! 9. The same particles in a static simulation: the first step is recorded
+  ! even when it is not a multiple of n2
+  estatica = .true.
+  call main
+  call statistics
+  call summary_value('mean_velocity', vrow)
+  call check('static simulation: recorded velocity', abs(vrow(5) + 1.0d0) < 1.0d-6)
+  estatica = .false.
   call remove_outputs
 
   if (ok) then
