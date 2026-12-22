@@ -45,14 +45,18 @@ Convenções reforçadas pelo autor: manter a arquitetura original do código e
 atualizar `docs/formulation/` a cada mudança. O espectro de relaxação de Q é a
 linha científica e, ao mesmo tempo, o guia das correções do código.
 
-Estado da fila em 22/12, às 7h30: λ (B16 com e sem HI, B17 com HI) completos;
-φ com HI em 3 de 6; depois φ sem HI e N = 500.
+Estado da fila em 22/12, às 15h: λ e φ completos e analisados (`43db3ba`,
+`c901727`); falta N = 500 em λ = 5 (B17 com HI). Ao terminar:
+`python3 analyze_relaxation.py sweep_lambda_B17_hi_N500` e comparar τ e os modos
+com N = 128 em λ = 5 (`sweep_lambda_B17_hi/lambda_5.0000`).
 
-Ao terminar cada etapa:
-- `python3 analyze_relaxation.py sweep_phi_B17_hi` (e `sweep_phi_B17_nohi`);
-- estender `compare_scenarios.sh`, `plot_scenarios.gnu` e `results/README.md`
-  para τ(φ) com e sem HI em λ = 3, por modo;
-- com N = 500: comparar τ e os modos em λ = 5 com N = 128.
+Sedimentação livre longa (T = 600, pedido do autor em 22/12) rodando em
+`validation/velocity_fluctuations/cases/settling` (a de T = 300 está em
+`cases/settling_T300`). Ao terminar: `postprocess.sh` já gera
+`settling_dispersion.png` (D_zz contra l/a, com o ajuste de Cunha et al. 2002);
+a figura 5 da formulação (`fig:settling`) passa a 2×2 com esse painel, e os
+números da §9.3 e do README da validação devem ser atualizados. `run.sh`,
+`plot_settling.gnu` e o README já foram alterados para T = 600, sem commit.
 
 ## Flutuações de velocidade (22/12/2026)
 

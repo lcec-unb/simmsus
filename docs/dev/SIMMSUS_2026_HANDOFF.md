@@ -263,6 +263,14 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
   diretor no plano igual; diretor biaxial +10 %; ordem e biaxialidade dentro de
   2σ. Ângulo de atraso em λ = 5: 46° sem HI, 50° com B17, 58° com B16. A HI do
   SIMMSUS é só translacional (sem HI rotacional).
+- **τ(φ) em λ = 3, com e sem HI** (B17, φ = 0,05 a 0,30, mesmas sementes;
+  `results/README.md` da campanha): τ total quase constante (máximo em φ = 0,10);
+  HI/sem HI = 1,01 a 1,08 até φ = 0,15 e 1,11 a 1,20 acima. Cada modo fica mais
+  rápido com φ (grau de ordem 0,28 → 0,16 sem HI), mas os diretores, lentos,
+  passam de 68 % para 80 % do peso; os efeitos se compensam. Razões médias com/sem
+  HI: grau de ordem 1,23 (sistemático, nas seis φ), diretor fora do plano 1,18
+  (cresce com φ), biaxialidade 1,15, diretor biaxial 1,12, diretor no plano 1,04.
+  A HI reduz |⟨Q⟩| em ~0,02 e aumenta o ângulo de atraso em 1° a 2°.
 - **Precisão do B17:** a força determinística sai de `FT − F_browniana` em
   precisão simples, com erro de cerca de 10⁻⁵. Não foi alterado, porque mudaria
   a dinâmica; a decisão é do autor.
