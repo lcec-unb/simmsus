@@ -223,6 +223,7 @@ where $\beta_i$ is the size ratio of \S\ref{sec:poly} ($\beta_i=1$ for
 monodisperse suspensions).
 
 \subsection{Short-range repulsion and contact}
+\label{sec:contact}
 For each pair, with contact distance $r_c=(D_i+D_j)/2$ ($D$ the diameter in
 units of $a$, $r_c=2$ for equal spheres) and gap $\delta=r-r_c$:
 \begin{align}
@@ -1182,9 +1183,10 @@ followed by its standard error.
 %======================================================================
 
 The simulations of this section can be repeated with the scripts of the folder
-\code{validation/}. Both cases test the Ewald sums of \S\ref{sec:ewald}: the
-first one the dipolar interactions, and the second one the hydrodynamic
-interactions.
+\code{validation/}. The first two cases test the Ewald sums of
+\S\ref{sec:ewald}: the first one the dipolar interactions, and the second one the
+hydrodynamic interactions. The third one tests the velocity statistics of
+\S\ref{sec:velocity}.
 
 \subsection{Equilibrium magnetization}
 The magnetization of particles that do not interact is given by the Langevin
@@ -1268,6 +1270,102 @@ random suspension, corrected for the size of the box with Eq.~\eqref{eq:size}.}
 \label{fig:sed}
 \end{figure}
 
+\subsection{Velocity fluctuations and dispersion}
+\label{sec:val_fluct}
+The velocity of each particle fluctuates around the mean, because its neighbours
+are never arranged in the same way, and these fluctuations make the particles
+spread like the molecules of a gas. Two cases, with known answers, test how the
+fluctuations and the dispersion of \S\ref{sec:velocity} are computed.
+
+\paragraph{Self-diffusion of Brownian hard spheres.} A Brownian particle alone
+diffuses with the coefficient $D_0$. In a suspension, the collisions with its
+neighbours slow it down, and for hard spheres without hydrodynamic interactions
+Hanna, Hess and Klein (1982) obtained, at small volume fractions,
+\begin{equation}
+  D_s=D_0\,(1-2\phi).
+  \label{eq:hanna}
+\end{equation}
+The dispersion of Eq.~\eqref{eq:einstein} is measured relative to the mean
+displacement of the realization, which diffuses with $D_0/N$, so it must be
+compared with $D_s-D_0/N$. The simulations use $N=100$, $16$ realizations,
+$\Pes=1$, the automatic time step ($\Delta t=4\times10^{-4}$) and records every
+$100$ steps, and follow the particles for $60$ time units.
+
+The dispersion decreases linearly with $\phi$ (Fig.~\ref{fig:selfdiff}, left):
+$D/D_0=0.916$, $0.844$ and $0.759$ ($\pm0.02$) for $\phi=0.05$, $0.10$ and $0.15$,
+against $0.890$, $0.790$ and $0.690$. The slope is about $1.5$ instead of $2$
+because the contact of \S\ref{sec:contact} is a stiff elastic force, not a hard
+wall: with $\Pes=1$ the Brownian steps push the particles into each other, and the
+pair distribution function has pairs at distances down to $1.8a$. The distance
+at which the particles effectively collide, estimated from the pair distribution
+function, is $1.91a$, so the suspension behaves as one of hard spheres with a
+volume fraction $0.87\phi$. With it, the differences are $0.6$, $1.3$ and $2$
+standard errors, and the part that remains grows with $\phi$, as expected from
+the terms in $\phi^2$ that Eq.~\eqref{eq:hanna} does not include.
+
+The dispersion does not depend on the numerical parameters. At $\phi=0.10$, with
+half the time step it is $0.849\pm0.022$, and with records four times closer it is
+$0.844\pm0.022$; the variance $V_{\alpha\alpha}$ does not change either. The
+correlation time decreases from $0.031$ to $0.018$ with the closer records, as
+discussed in \S\ref{sec:velocity}: the velocity produced by the contacts loses
+its memory in less than the interval between records.
+
+\paragraph{Velocity fluctuations of random arrangements.} Consider particles that
+settle, distributed at random in a periodic box of side $l$. A region of the box
+that happens to have more particles than the average is heavier and falls faster,
+and the liquid and the other particles rise to compensate. The excess of
+particles in a region of size $l$ grows as the square root of their number, and
+the variance of the velocities grows with the size of the box (Caflisch and Luke
+1985). To obtain it, each particle is replaced by a point force
+$6\pi\mu aU_s$. The velocity it produces in the periodic box is a sum over the
+wave vectors $\bk\neq0$ of the box of the Fourier modes
+$(\mathbf I-\hat\bk\hat\bk)/(\mu k^2V)$, and the positions of the particles enter
+only through the structure factor, which for the long waves that dominate the
+sum is that of hard spheres at zero wave number,
+$S_0=(1-\phi)^4/(1+2\phi)^2$. Then
+\begin{equation}
+  \frac{\langle U_z'^2\rangle}{U_s^2}=\frac{27\pi\phi S_0}{V/a^3}
+  \sum_{\bk\neq0}\frac{(1-\hat k_z^2)^2}{(ka)^4}=0.5165\,\phi S_0\frac{l}{a},
+  \qquad
+  \frac{\langle U_x'^2\rangle}{U_s^2}=\frac{27\pi\phi S_0}{V/a^3}
+  \sum_{\bk\neq0}\frac{\hat k_x^2\hat k_z^2}{(ka)^4}=0.04167\,\phi S_0\frac{l}{a},
+  \label{eq:caflisch}
+\end{equation}
+where $z$ is the direction of gravity and the numbers are the lattice sums of a
+cubic box. The vertical fluctuations are $\sqrt{0.5165/0.04167}=3.52$ times larger
+than the horizontal ones.
+
+The simulations evaluate the velocities of random arrangements (static
+simulations) of $64$ to $1728$ particles, $l=17.5a$ to $52.5a$, at $\phi=0.05$,
+averaging over $80$ to $400$ arrangements; the variances are those of
+Eq.~\eqref{eq:ucov}. The finite size of the particles and their distribution at
+short distances add terms that do not grow with $l$, so the variances divided by
+Eq.~\eqref{eq:caflisch} tend to $1$ only as $a/l\to0$ (Fig.~\ref{fig:selfdiff},
+right). Fits $c_0+c_1\,a/l+c_2\,(a/l)^2$ give $c_0=0.991\pm0.040$ for the
+vertical fluctuations and $0.979\pm0.073$ for the horizontal ones. The ratio of
+the standard deviations goes from $3.1$ with $64$ particles to $3.4$ with $1728$.
+
+Cunha, Abade, Sousa and Hinch (2002) found the same growth,
+$\sqrt{\langle U'^2\rangle}\propto U_s(\phi l/a)^{1/2}$, in boxes three times
+taller than wide, with an impenetrable bottom, with coefficients $0.79$ and $0.20$
+and a ratio of about $4$. The ratio $3.5$ of the periodic box agrees with the
+theory of Koch (1994) and the simulations of Ladd (1997). In experiments the
+fluctuations do not depend on the size of the container (Nicolai and Guazzelli
+1995), and the ratio is about $2.5$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\textwidth]{../../validation/velocity_fluctuations/self_diffusion.png}\hfill
+\includegraphics[width=0.49\textwidth]{../../validation/velocity_fluctuations/box_size_variance.png}
+\caption{Left: long-time self-diffusion of Brownian hard spheres without
+hydrodynamic interactions, compared with Eq.~\eqref{eq:hanna} minus $D_0/N$, for
+the nominal contact diameter $2a$ and for the effective one, $1.91a$. Right:
+variance of the velocities of random arrangements that settle, divided by
+Eq.~\eqref{eq:caflisch}, against the inverse size of the box; the dashed lines are
+quadratic fits.}
+\label{fig:selfdiff}
+\end{figure}
+
 
 %======================================================================
 \section{Limits of the model}
@@ -1347,6 +1445,12 @@ $R_\alpha$, $T_\alpha$, $T_\alpha^{\infty}$, $\Delta_\alpha$ & \code{cnum/cden},
 \item[] A.~O. Ivanov and O.~B. Kuznetsova, Magnetic properties of dense ferrofluids, \emph{Phys. Rev. E} \textbf{64}, 041405 (2001).
 \item[] R.~G. Gontijo and F.~R. Cunha, Dynamic numerical simulations of magnetically interacting suspensions in creeping flow, \emph{Powder Technol.} \textbf{279}, 146 (2015).
 \item[] S.~W. de Leeuw, J.~W. Perram and E.~R. Smith, Simulation of electrostatic systems in periodic boundary conditions, \emph{Proc. R. Soc. Lond. A} \textbf{373}, 27 (1980).
+\item[] S.~Hanna, W.~Hess and R.~Klein, Self-diffusion of spherical Brownian particles with hard-core interaction, \emph{Physica A} \textbf{111}, 181 (1982).
+\item[] R.~E. Caflisch and J.~H.~C. Luke, Variance in the sedimentation speed of a suspension, \emph{Phys. Fluids} \textbf{28}, 759 (1985).
+\item[] F.~R. Cunha, G.~C. Abade, A.~J. Sousa and E.~J. Hinch, Modeling and direct simulation of velocity fluctuations and particle-velocity correlations in sedimentation, \emph{J. Fluids Eng.} \textbf{124}, 957 (2002).
+\item[] D.~L. Koch, Hydrodynamic diffusion in a suspension of sedimenting point particles with periodic boundary conditions, \emph{Phys. Fluids} \textbf{6}, 2894 (1994).
+\item[] A.~J.~C. Ladd, Sedimentation of homogeneous suspensions of non-Brownian spheres, \emph{Phys. Fluids} \textbf{9}, 491 (1997).
+\item[] H.~Nicolai and E.~Guazzelli, Effect of the vessel size on the hydrodynamic diffusion of sedimenting spheres, \emph{Phys. Fluids} \textbf{7}, 3 (1995).
 \item[] G.~I. Taylor, Diffusion by continuous movements, \emph{Proc. London Math. Soc.} \textbf{s2-20}, 196 (1922).
 \end{itemize}
 

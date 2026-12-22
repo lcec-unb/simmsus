@@ -1,0 +1,3 @@
+# Fit c0 + c1 a/l + c2 (a/l)^2 to the variances divided by the values for point forces, phi = 0.05
+vertical   c0 = 0.991 +- 0.040
+horizontal c0 = 0.979 +- 0.073

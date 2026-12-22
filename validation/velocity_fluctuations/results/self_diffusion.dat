@@ -1,0 +1,7 @@
+# Brownian hard spheres without hydrodynamic interactions, D in units of D0
+# case   phi   D (mean of x, y, z)   error   V (mean)   T (mean)   records apart   dt
+closer_records   0.1 0.8440 0.0215 9.860 0.0184 25 4.00E-04
+half_time_step   0.1 0.8492 0.0216 9.588 0.0306 200 0.0002
+phi_0.05         0.05 0.9158 0.0205 4.467 0.0326 100 4.00E-04
+phi_0.10         0.1 0.8440 0.0215 9.908 0.0312 100 4.00E-04
+phi_0.15         0.15 0.7588 0.0147 16.971 0.0292 100 4.00E-04
