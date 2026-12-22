@@ -988,7 +988,10 @@ would appear as a fluctuation that grows with the distance to the plane $z=0$.
 \paragraph{Stationary window.} The averages over time use the same window as
 $C_Q$, the last 30\% of the records. The first part of the run, in which the
 structure is still forming, is discarded, so that all the records left are
-statistically equivalent.
+statistically equivalent. A static simulation, which evaluates the velocities of
+given arrangements, has fewer than four records; then all of them are used, and
+only the mean velocity and the covariance below are computed: they are averages
+over the realizations, each one an independent arrangement.
 
 \paragraph{Mean velocity.} The mean velocity of realization $j$ at the instant
 $t_m$, and its ensemble average, are
