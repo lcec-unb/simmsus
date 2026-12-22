@@ -150,6 +150,13 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
   - autocorrelação como razão de médias;
   - misturas pela média do próprio grupo;
   - valores finais em `velocity_statistics.dat`.
+- **estatísticas de simulações estáticas** (`5b84038`): com menos de 4 registros,
+  só média e variância (sem autocorrelação nem dispersão); a simulação estática
+  grava sempre o primeiro passo, qualquer que seja n₂.
+- **diagnóstico de densidade** (`b2ed8fe`): com gravidade, `density_fluctuation.plt`
+  grava ⟨n⊥²⟩/N do modo de Fourier mais baixo em x, y e z (com h em z), média e
+  erro padrão sobre as realizações, a cada n₂ passos (Cunha et al. 2002, eq. 31,
+  dividido por N). Função `density_mode` em `diagnostics.f90`.
 
 ### Fatos técnicos estabelecidos
 
@@ -229,20 +236,33 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
   modo OPENACC, e dominam o tempo quando `PERIODIC MAGNETIC FORCES = F`.
 - **Soma direta:** por imagem mínima, não reproduz a magnetização de volume,
   porque falta o campo de reação. Use torques de Ewald.
-- **Estatísticas de velocidade, validação** (esferas duras brownianas sem HI,
-  N = 100, 16 realizações, T = 60, Δt = 4×10⁻⁴; resultados em
-  `/tmp/claude-1000/s/648175205140/scratchpad/val_disp`, que pode ter sido
-  apagado):
-  - D/D₀ = 0,916, 0,844 e 0,759 (±0,02) para φ = 0,05, 0,10 e 0,15, com
-    coeficiente de cerca de 1,5 em φ. Hanna, Hess e Klein (1982) dão D_s = 1 − 2φ.
-    Pelo g(r), o diâmetro efetivo é cerca de 1,91, porque Pe* = 1 e o Hertz admite
-    sobreposição de 0,1 raio; com φ_ef = 0,87 φ, os desvios ficam em 0,6, 1,3 e
-    2σ;
-  - Δt/2 e n₂ = 25 não mudam D nem V. T∞ muda (0,031 para 0,018): a
-    velocidade de contato perde a memória em menos que o intervalo entre
-    registros;
-  - com browniano, V·T não se soma a 1/Pe*, por causa da correlação negativa
-    entre o passo browniano e a força de contato.
+- **Flutuações de velocidade, validação** (`validation/velocity_fluctuations`,
+  seção 9.3 da formulação; tabelas e figuras na pasta):
+  - autodifusão de esferas duras brownianas sem HI: D/D₀ = 0,916, 0,844 e 0,759
+    (±0,02) para φ = 0,05, 0,10 e 0,15, contra 1 − 2φ − 1/N. O contato de Hertz
+    dá diâmetro efetivo de 1,91; com φ_ef = 0,87 φ, desvios de 0,6, 1,3 e 2σ.
+    Δt/2 e n₂ = 25 não mudam D nem V; T∞ muda (0,031 para 0,018). Com browniano,
+    V·T não se soma a 1/Pe*;
+  - arranjos aleatórios estáticos com HI (N = 64 a 1728, φ = 0,05): a variância
+    dividida pela teoria de Caflisch–Luke periódica (0,5165 e 0,04167 φ S₀ l/a)
+    tende a 0,991 ± 0,040 e 0,979 ± 0,073 quando a/l → 0. A soma de Fourier
+    direta em Python sobre as mesmas posições confirma a HI do SIMMSUS;
+  - partículas livres (N = 64, 128, 256, φ = 0,05, T = 300): a variância cai um
+    terço em 50 a/U_s; ⟨n⊥²⟩/N cai de 0,67 (S₀) para 0,35, igual nas três caixas,
+    e fica; anisotropia 2,7–2,8 (aleatório: 3,1–3,2); T_x = 7,3 a/U_s; R_z ainda
+    é 0,16 em τ = 45 (T_z > 21, limite inferior); D_zz = 1,77, 2,72 e 3,89 a U_s,
+    D_zz/D_xx ≈ 20, D_zz/(φ^½ (l/a)^{3/2}) = 0,108 a 0,119 (Cunha 2002: 0,19 com
+    fundo e h/l = 3). Duração: 3 h a 9 h com 8 threads.
+- **Divisor da variância:** o SIMMSUS divide por N; Cunha et al. (2002, eq. 32)
+  usam N − 1. Diferença de 1/N; não alterado, decisão do autor.
+- **τ(λ) nos três cenários** (`campaigns/tau_M_lambda_rotating/results/`,
+  referencial girante, φ = 0,15): a HI torna a relaxação 6 a 13 % mais lenta com
+  a B17, contra 15 a 27 % com a B16; metade do efeito da B16 era o ruído. Em
+  λ ≥ 4,1 C_Q não chega a zero sem HI nem com a B17 (limites inferiores). Por
+  modo: diretor fora do plano 1,05 a 1,38 vezes mais lento com HI (λ ≥ 3,2);
+  diretor no plano igual; diretor biaxial +10 %; ordem e biaxialidade dentro de
+  2σ. Ângulo de atraso em λ = 5: 46° sem HI, 50° com B17, 58° com B16. A HI do
+  SIMMSUS é só translacional (sem HI rotacional).
 - **Precisão do B17:** a força determinística sai de `FT − F_browniana` em
   precisão simples, com erro de cerca de 10⁻⁵. Não foi alterado, porque mudaria
   a dinâmica; a decisão é do autor.
@@ -278,7 +298,7 @@ rigidez do contato), `test_initial_arrangement` (arranjos iniciais) e
 `test_brownian_hydrodynamics` (matriz de mobilidade, M^½ e variância do ruído
 pelos deslocamentos), `test_velocity_statistics` (registros, janela, erros,
 Ornstein–Uhlenbeck, Einstein contra Taylor, browniano livre, misturas, casos
-sem flutuação). A regressão tem quatro casos;
+sem flutuação, simulações estáticas e o modo de densidade `density_mode`). A regressão tem quatro casos;
 `shear_ewald` cobre cisalhamento, HI e forças de Ewald juntos.
 
 A comparação com tolerância da regressão é frouxa: não detecta um erro de 1 %
@@ -296,8 +316,8 @@ executáveis B0–B17 são compilados a partir das tags.
 - [x] regressão com `--tol` no build nvfortran, em SERIAL e OPENACC (F0)
 - [ ] campanha de ablação B0–B16 (e as próximas tags)
 - [x] validação dipolar completa com o código corrigido (B16, ver Fase C)
-- [ ] varredura τ_M(λ) em `campaigns/tau_M_lambda_rotating/`, a refazer:
-      usar a B16 e o Δt automático
+- [x] varredura τ_M(λ) em `campaigns/tau_M_lambda_rotating/`, refeita na CPU
+      com a B16 e a B17 e o Δt automático (resultados em `results/`)
 
 ---
 
@@ -366,14 +386,13 @@ autor escolha o modelo antes da implementação.
 - [x] **Sedimentação** (`validation/sedimentation_velocity`): rede cúbica
       (Hasimoto), arranjos aleatórios (Batchelor, Brady–Durlofsky,
       Richardson–Zaki), efeito de N e partículas livres.
+- [x] **Flutuações de velocidade e dispersão**
+      (`validation/velocity_fluctuations`, seção 9.3): autodifusão de esferas
+      duras, arranjos aleatórios contra Caflisch–Luke e partículas livres contra
+      Cunha et al. (2002) e Ladd (1997). Resultados na seção 4.
 - [ ] **Casos novos sugeridos:**
   - difusão translacional e rotacional livre (D* = 1/Pe*, D_r* = 3/(4Pe*)).
     A translacional livre já está em `test_velocity_statistics`;
-  - autodifusão de esferas duras brownianas contra 1 − 2φ: feita, falta a pasta
-    em `validation/` e a seção 9 da formulação (aguardando o autor);
-  - flutuações de velocidade e dispersão na sedimentação com HI (V3): aguardando
-    os valores de referência (Nicolai e Guazzelli 1995, Ladd 1996, Cunha et al.
-    2002);
   - campo rotativo de partícula isolada (frequência crítica);
   - cisalhamento: rotação de Jeffery de esfera, ω = −γ̇/2.
 - [x] README principal, de `validation/` e de `benchmarks_HPC/` reescritos para

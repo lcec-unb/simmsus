@@ -23,7 +23,7 @@ handoff e substitua o conteúdo deste arquivo pelo plano da sessão seguinte.
 
 ## Prioridade do autor (16/12/2026)
 
-1. Varredura em λ em `campaigns/tau_M_lambda_rotating/`, com HI
+1. [feito] Varredura em λ em `campaigns/tau_M_lambda_rotating/`, com HI
    (`sweep_lambda_B16_hi`) e sem HI (`sweep_lambda_B16_nohi`). Extrair com `analyze_relaxation.py` o tempo de
    estrutura e o espectro (1, 2, 3 exponenciais) e comparar com e sem HI.
    - C_Q no referencial fixo cruza zero por causa da rotação do campo; o
@@ -31,8 +31,10 @@ handoff e substitua o conteúdo deste arquivo pelo plano da sessão seguinte.
    - Referência exata para λ → 0: `isolated_dipole` (Fokker–Planck).
 2. Ruído Browniano com B·Bᵀ = M na presença de HI: feito na B17, com Lanczos,
    e confirmado pela magnetização de equilíbrio com e sem HI.
-3. Repetir a varredura com HI e o ruído corrigido, e comparar os três cenários,
-   também por tipo de flutuação.
+3. [feito, `43db3ba`] Repetir a varredura com HI e o ruído corrigido, e comparar
+   os três cenários, também por tipo de flutuação: `compare_scenarios.sh`,
+   `plot_scenarios.gnu` e `results/` (README com as conclusões; resumo no
+   handoff, seção 4, "τ(λ) nos três cenários").
 4. Varredura em φ com o modelo completo em λ = 3 (escolha do autor, para o
    acoplamento entre HI e dipolos ficar claro), com e sem HI, nas mesmas
    sementes. Depois, conferir o tamanho da caixa em λ = 5 com N = 500.
@@ -43,19 +45,28 @@ Convenções reforçadas pelo autor: manter a arquitetura original do código e
 atualizar `docs/formulation/` a cada mudança. O espectro de relaxação de Q é a
 linha científica e, ao mesmo tempo, o guia das correções do código.
 
-Estado da fila em 21/12, às 19h40: λ com B17 em 6 de 10. Previsões: λ B17 em
-22/12, por volta de 0h; φ com HI por volta de 9h; φ sem HI por volta de 16h;
-N = 500 por volta de 23h.
+Estado da fila em 22/12, às 7h30: λ (B16 com e sem HI, B17 com HI) completos;
+φ com HI em 3 de 6; depois φ sem HI e N = 500.
 
-## Estatísticas de velocidade (21/12/2026)
+Ao terminar cada etapa:
+- `python3 analyze_relaxation.py sweep_phi_B17_hi` (e `sweep_phi_B17_nohi`);
+- estender `compare_scenarios.sh`, `plot_scenarios.gnu` e `results/README.md`
+  para τ(φ) com e sem HI em λ = 3, por modo;
+- com N = 500: comparar τ e os modos em λ = 5 com N = 128.
 
-- Os bugs C1 a C8 estão corrigidos e com push (ver o handoff, seção 4). A seção
-  8.2 da formulação descreve o tratamento final.
-- Pendências do autor:
-  1. criar `validation/self_diffusion` e a subseção na seção 9 da formulação
-     com a validação de esferas duras (resultados no handoff);
-  2. valores de referência para a V3 (sedimentação com HI);
-  3. decidir sobre a precisão de `FT − F_browniana` no B17.
+## Flutuações de velocidade (22/12/2026)
+
+- Bugs C1 a C8 corrigidos; estatísticas de simulações estáticas (`5b84038`);
+  diagnóstico `density_fluctuation.plt` (`b2ed8fe`).
+- Validação completa em `validation/velocity_fluctuations` e na seção 9.3 da
+  formulação (`068d79f`, `627ccdf`): autodifusão, arranjos aleatórios contra
+  Caflisch–Luke, partículas livres contra Cunha et al. (2002).
+- Decisões do autor:
+  1. precisão de `FT − F_browniana` no B17 (precisão simples, erro ~10⁻⁵);
+  2. divisor N − 1 na variância instantânea (Cunha 2002, eq. 32); hoje é N;
+  3. se vale rodar a sedimentação livre mais longa (T = 600) para medir T_z,
+     que hoje é só limite inferior (R_z = 0,16 no maior atraso), ou com caixa
+     alta (h/l = 3) para comparar diretamente com Cunha et al. (2002).
 
 ## Outras tarefas, em ordem
 
@@ -78,7 +89,6 @@ N = 500 por volta de 23h.
 
 - Campanha de ablação B0–B17 (`tests/ablation/`). Já se sabe que o contato
   muda a magnetização com λ = 4 e não muda com λ = 1 (ver handoff).
-- Varredura τ_M(λ) em `campaigns/tau_M_lambda_rotating/` com a B16.
 - Casos novos da Fase C: difusão livre, campo rotativo de partícula isolada e
   rotação em cisalhamento.
 
