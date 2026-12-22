@@ -36,6 +36,7 @@ program test_velocity_statistics
   use io_output_module
   use statistics_module
   use main_module
+  use diagnostics, only: density_mode
   implicit none
   logical :: ok
   real    :: values(3,2), back(3)
@@ -212,6 +213,23 @@ program test_velocity_statistics
   deallocate(vel)
   call remove_outputs
 
+  ! 10. Lowest Fourier mode of the number density: 0 for a lattice, mean 1
+  ! for independent positions
+  allocate(vel(1,64,1,1))
+  vel(1,:,1,1) = [((dble(i) + 0.3d0)*2.5d0, i = 0, 63)]
+  call check('density mode of a lattice', density_mode(real(vel(1,:,1,1)), 160.0) < 1.0d-6)
+  state = 12345_8
+  d = 0.0d0
+  do m = 1, 2000
+    do i = 1, 64
+      vel(1,i,1,1) = 160.0d0*uniform()
+    end do
+    d = d + density_mode(real(vel(1,:,1,1)), 160.0)/2000.0d0
+  end do
+  write(*,'(3X,A,F8.4)') 'density mode of random positions', d
+  call check('density mode of random positions', abs(d - 1.0d0) < 0.07d0)
+  deallocate(vel)
+
   ! 8. Fewer than 4 records (a static simulation): mean and variances only
   N = 4; rea = 3; n2 = 1; dt = 0.1; nrec = 2
   allocate(vel(3,N,nrec,rea))
@@ -246,6 +264,15 @@ program test_velocity_statistics
   call check('Brownian dispersion (1 - 1/N)/Pe*', &
              all(abs(row([1,3,5]) - (1.0d0 - 1.0d0/N)/Pe) < 4.0d0*row([2,4,6])))
   call check('errors of the Brownian dispersion', all(row([2,4,6]) < 0.15d0/Pe))
+  ! Density fluctuations: one line per record. Their mean is checked above,
+  ! with independent positions; here a mode keeps its memory for about
+  ! l^2/(4 pi^2 D) = 66, longer than the run
+  call read_table('density_fluctuation.plt', table)
+  write(*,'(3X,A,3F8.4)') 'density fluctuations', (sum(table(:,c))/size(table,1), c = 2, 4)
+  call check('density fluctuation file: one line per record', size(table,1) == npast/n2 .and. &
+             size(table,2) == 7)
+  call check('density fluctuations finite and positive', no_nan('density_fluctuation.plt') .and. &
+             all(table(:,2:4) >= 0.0d0) .and. all(table(:,2:4) <= N))
   call remove_outputs
 
   ! 9. The same particles in a static simulation: the first step is recorded

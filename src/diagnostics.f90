@@ -1,7 +1,7 @@
 !*************************************************!
 !                      SIMMSUS                    !
 ! MODULE: diagnostics                             !
-! Last update: 14/12/2026                         !
+! Last update: 21/12/2026                         !
 !*************************************************!
 ! Additional diagnostic outputs, written without  !
 ! changing the dynamics of the simulation:        !
@@ -14,6 +14,11 @@
 !   and mean overlap depth every n2 steps         !
 ! pair_distribution.plt                           !
 !   g(r) accumulated over the last 30% of the run !
+! density_fluctuation.plt (with gravity)          !
+!   lowest Fourier mode of the number density     !
+!   along x, y and z, |sum exp(2 pi i x/L)|^2/N,  !
+!   mean and standard error over realizations,    !
+!   every n2 steps (1 for independent positions)  !
 !                                                 !
 ! Distances use the minimum image convention.     !
 !*************************************************!
@@ -23,7 +28,7 @@ module diagnostics
   implicit none
 
   private
-  public :: diagnostics_step, diagnostics_finalize
+  public :: diagnostics_step, diagnostics_finalize, density_mode
 
   ! Fraction of the run used to accumulate g(r)
   real, parameter :: frac_gr = 0.30
@@ -32,7 +37,7 @@ module diagnostics
   integer, parameter :: gr_nbins = nint(gr_rmax/gr_dr)
 
   logical :: opened = .false.
-  integer :: u_magrea, u_contacts
+  integer :: u_magrea, u_contacts, u_density
   integer :: gr_nsamples = 0
   real(8) :: gr_hist(gr_nbins) = 0.0d0
 
@@ -44,6 +49,10 @@ contains
     if (magpart) then
       open(newunit=u_magrea, file='magnetization_realizations.plt')
       write(u_magrea,'(1X,A)') 'Variables="t","rea","Mx","My","Mz"'
+    end if
+    if (gravidade) then
+      open(newunit=u_density, file='density_fluctuation.plt')
+      write(u_density,'(1X,A)') 'Variables="t","nx2","ny2","nz2","dnx2","dny2","dnz2"'
     end if
     opened = .true.
   end subroutine diagnostics_open
@@ -67,6 +76,9 @@ contains
         write(u_magrea,1000) k*dt, j, sum(Di(j,:,1))/N, sum(Di(j,:,2))/N, sum(Di(j,:,3))/N
       end do
     end if
+
+    ! Density fluctuations of the lowest modes (sedimentation)
+    if (gravidade) call write_density(k)
 
     ! Contacts and pair distribution
     accumulate_gr = (k > nint((1.0 - frac_gr)*auxiliar_continua))
@@ -114,6 +126,35 @@ contains
     end if
   end subroutine diagnostics_step
 
+  ! Mean and standard error over the realizations of the lowest Fourier mode
+  ! of the number density along x, y (period l) and z (period h)
+  subroutine write_density(k)
+    integer, intent(in) :: k
+    integer :: j, c
+    real(8) :: v(rea), m(3), e(3)
+    real :: per(3)
+    per = [l, l, h]
+    do c = 1, 3
+      do j = 1, rea
+        v(j) = density_mode(X(j,:,c), per(c))
+      end do
+      m(c) = sum(v)/rea
+      e(c) = 0.0d0
+      if (rea > 1) e(c) = sqrt(sum((v - m(c))**2)/dble(rea - 1)/dble(rea))
+    end do
+    write(u_density,'(7(1X,ES15.8E2))') k*dt, m, e
+  end subroutine write_density
+
+  ! Lowest Fourier mode of the number density along one direction of period
+  ! length, |sum_i exp(2 pi i x_i/length)|^2/N: its mean is 1 when the
+  ! positions are independent and 0 for a lattice
+  pure real(8) function density_mode(x, length)
+    real, intent(in) :: x(:), length
+    real(8) :: a
+    a = 2.0d0*acos(-1.0d0)/dble(length)
+    density_mode = (sum(cos(a*dble(x)))**2 + sum(sin(a*dble(x)))**2)/dble(size(x))
+  end function density_mode
+
   subroutine diagnostics_finalize
     integer :: u, ib
     real(8) :: rho, rin, rout, shell, norm
@@ -124,6 +165,7 @@ contains
 
     close(u_contacts)
     if (magpart) close(u_magrea)
+    if (gravidade) close(u_density)
 
     if (gr_nsamples > 0) then
       rho = dble(N) / (dble(l)*dble(l)*dble(h))
