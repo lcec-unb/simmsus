@@ -23,12 +23,14 @@ set ylabel "Variance of the vertical velocity, {/:Italic ⟨U'_z^2⟩/U_s^2}"
 set xrange [0:300]
 set autoscale y
 set yrange [0:*]
+set format y "%.2f"
 set key top right
 plot for [i=1:3] file("variance", i) using 13:6 with lines lw 2 lc rgb word(colors, i) title sprintf("N = %s", word(sizes, i))
 
 set output "settling_density.png"
 set ylabel "Density fluctuation, {/:Italic ⟨n_⊥^2⟩/N}"
 set yrange [0:2]
+set format y "%.1f"
 set key top right
 plot \
   1 with lines lw 2 dt 2 lc rgb GRAY title "independent positions", \

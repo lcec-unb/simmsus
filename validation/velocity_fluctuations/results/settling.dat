@@ -1,0 +1,5 @@
+# Particles free to settle, phi = 0.05, averages over the last 30% of the run
+# N   l/a   Vzz   Vxx   Tz   Tx   Dzz   error   Dxx   error   (D from the displacements; x = mean of x and y)
+64 17.50 0.0933 0.0127 21.35 7.35 1.766 0.101 0.0903 0.0027
+128 22.05 0.1430 0.0186 22.10 7.33 2.720 0.251 0.1364 0.0063
+256 27.78 0.2035 0.0267 22.53 7.31 3.889 0.459 0.1926 0.0101

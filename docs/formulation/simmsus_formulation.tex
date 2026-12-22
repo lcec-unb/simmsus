@@ -1168,6 +1168,7 @@ File & Content \\
 \code{correlation\_time.plt} & $T_\alpha(\tau)$, Eq.~\eqref{eq:tcorr} \\
 \code{dispersion.plt} & $\Delta_\alpha(\tau)$ and $\Delta_\alpha/(2\tau)$, Eq.~\eqref{eq:msd} \\
 \code{velocity\_statistics.dat} & final values over the window, with standard errors \\
+\code{density\_fluctuation.plt} & lowest Fourier mode of the density along $x$, $y$, $z$, Eq.~\eqref{eq:densitymode} \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -1275,7 +1276,8 @@ random suspension, corrected for the size of the box with Eq.~\eqref{eq:size}.}
 The velocity of each particle fluctuates around the mean, because its neighbours
 are never arranged in the same way, and these fluctuations make the particles
 spread like the molecules of a gas. Two cases, with known answers, test how the
-fluctuations and the dispersion of \S\ref{sec:velocity} are computed.
+fluctuations and the dispersion of \S\ref{sec:velocity} are computed, and a third
+one, with particles free to settle, is compared with earlier simulations.
 
 \paragraph{Self-diffusion of Brownian hard spheres.} A Brownian particle alone
 diffuses with the coefficient $D_0$. In a suspension, the collisions with its
@@ -1366,6 +1368,66 @@ quadratic fits.}
 \label{fig:selfdiff}
 \end{figure}
 
+\paragraph{Particles free to settle.} When the particles move, their arrangement
+changes as they fall, and the fluctuations are no longer those of a random
+arrangement. In this case $64$, $128$ and $256$ particles with $\phi=0.05$
+($l=17.5a$, $22.0a$ and $27.8a$) start from random positions and settle for
+$300\,a/U_s$, with $40$, $20$ and $10$ realizations; the averages are taken over
+the last $30\%$ of the run. To see how the arrangement changes, SIMMSUS also
+records, for each direction, the density fluctuation of the lowest Fourier mode
+of the box (Cunha et al.\ 2002),
+\begin{equation}
+  \frac{\langle n_\perp^2\rangle}{N}=\frac{1}{N}\left|\sum_{j=1}^{N}
+  \exp\!\left(\frac{2\pi\mathrm i\,x_j}{l}\right)\right|^2,
+  \label{eq:densitymode}
+\end{equation}
+averaged over the realizations (file \code{density\_fluctuation.plt}, written in
+every simulation with gravity, with the height $h$ in place of $l$ for $z$). It
+measures the excess of particles in one half of the box over the other: it is $1$
+for independent positions, $S_0$ for random hard spheres and $0$ for a lattice.
+For the horizontal directions this is the mode that drives the largest
+velocity fluctuations in Eq.~\eqref{eq:caflisch}.
+
+The variance of the vertical velocity starts at the value of the random
+arrangements and decreases during the first $50\,a/U_s$ to a level about a third
+lower, which still grows with the size of the box (Fig.~\ref{fig:settling}). The
+density fluctuation of the horizontal modes shows why: it starts at $S_0=0.67$
+and falls to about $0.35$ in $50$ to $100\,a/U_s$, and then fluctuates around this
+value, which is the same for the three boxes. The settling removes part of the
+large-scale density fluctuations, but what remains does not depend on $l$, so the
+velocity fluctuations are not screened. Cunha et al.\ (2002) followed their
+simulations up to $20\,a/U_s$ and saw no decrease of $\langle n_\perp^2\rangle/N$;
+here, at that time, it has decreased by $15\%$ to $30\%$.
+
+The horizontal velocity loses its memory in about $18\,a/U_s$, with a correlation
+time of $7.3\,a/U_s$ for the three boxes. The vertical one keeps it much longer:
+its autocorrelation is still $0.16$ at the longest delay that the run allows,
+$45\,a/U_s$, so its correlation time is only known to be larger than $21\,a/U_s$.
+The dispersion coefficients are therefore obtained from the displacements,
+Eq.~\eqref{eq:einstein}: $D_{zz}=1.77\pm0.10$, $2.72\pm0.25$ and
+$3.89\pm0.46$ (in units of $aU_s$) for the three boxes, about $20$ times the
+horizontal ones. This ratio lies between the $10$ of Cunha et al.\ (2002) and the
+$24$ of Ladd (1997). The vertical dispersion grows as $(l/a)^{3/2}$, as expected
+when the velocity fluctuations grow as $(l/a)^{1/2}$ and the correlation time does
+not depend on $l$: $D_{zz}/[aU_s\phi^{1/2}(l/a)^{3/2}]=0.108$, $0.117$ and $0.119$,
+against $0.19$ in the boxes with a bottom of Cunha et al.\ (2002). Finally, the
+ratio of the standard deviations of the velocities falls from $3.1$--$3.2$ in the
+random arrangements to $2.7$--$2.8$, closer to the $2.5$ of the experiments of
+Nicolai and Guazzelli (1995).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\textwidth]{../../validation/velocity_fluctuations/settling_variance.png}\hfill
+\includegraphics[width=0.49\textwidth]{../../validation/velocity_fluctuations/settling_density.png}\\[1ex]
+\includegraphics[width=0.49\textwidth]{../../validation/velocity_fluctuations/settling_autocorrelation.png}
+\caption{Particles free to settle, $\phi=0.05$. Top left: variance of the vertical
+velocity. Top right: density fluctuation of the lowest horizontal Fourier mode,
+Eq.~\eqref{eq:densitymode}, mean of the $x$ and $y$ directions. Bottom:
+autocorrelation of the vertical and horizontal velocities over the last $30\%$ of
+the run.}
+\label{fig:settling}
+\end{figure}
+
 
 %======================================================================
 \section{Limits of the model}
@@ -1427,6 +1489,7 @@ $a_k$, $w_k$, $C_k$, $\tau_k$, $C_{Q'}$ & \code{components}, \code{autocovarianc
 $\bu_i^{\mathrm D}$, $\bm s_i$ & \code{UR}, \code{SD (rea,N,3)} & \code{main}, \code{io\_output} \\
 $\bar\bu^{(j)}$, $\bu_i'$, $V^{(j)}_{\alpha\beta}$ & \code{ubar}, \code{up}, \code{vv} & \code{statistics} \\
 $R_\alpha$, $T_\alpha$, $T_\alpha^{\infty}$, $\Delta_\alpha$ & \code{cnum/cden}, \code{tint}, \code{time\_to\_zero}, \code{msd} & \code{statistics} \\
+$\langle n_\perp^2\rangle/N$ & \code{density\_mode} & \code{diagnostics} \\
 \bottomrule
 \end{tabular}
 \end{center}

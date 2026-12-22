@@ -14,7 +14,7 @@ JOBS=3 ./run.sh                 # three simulations at a time
 | `box_size` | random arrangements of hard spheres that settle, with hydrodynamic interactions; 64 to 1728 particles, 80 to 400 arrangements |
 | `settling` | 64, 128 and 256 of those particles free to move, φ = 0.05, followed for 300 *a*/*U*ₛ |
 
-The first two take a few minutes each. The last one takes from a few hours (64 particles) to a day (256 particles) on the processor.
+The first two take a few minutes each. The last one takes from three hours (64 particles) to nine hours (256 particles), with 8 threads for each simulation.
 
 ## Self-diffusion of Brownian hard spheres
 
@@ -51,6 +51,36 @@ The finite size of the particles and the way they are distributed at short dista
 The dashed lines are fits *c*₀ + *c*₁ *a*/*l* + *c*₂ (*a*/*l*)² to the points with φ = 0.05. They give *c*₀ = 0.991 ± 0.040 for the vertical fluctuations and 0.979 ± 0.073 for the horizontal ones (`results/box_size_fit.dat`). The ratio between the vertical and horizontal fluctuations goes from 3.1 with 64 particles to 3.4 with 1728. The values for φ = 0.02 and 0.10 are in `results/box_size.dat`.
 
 Cunha, Abade, Sousa and Hinch (2002) found the same growth, √⟨*U*′²⟩ ∝ (φ *l*/*a*)^½, in boxes three times taller than wide with an impenetrable bottom. They obtained 0.79 and 0.20 for the coefficients of the vertical and horizontal fluctuations, and a ratio of about 4. The ratio of 3.5 of the periodic box agrees with the theory of Koch (1994) and with the simulations of Ladd (1997). In experiments, the fluctuations do not depend on the size of the container (Nicolai and Guazzelli, 1995), and the ratio is about 2.5. This difference between periodic models and experiments is still an open question.
+
+## Particles free to settle
+
+When the particles are free to move, the arrangement changes as they fall, and the fluctuations are no longer those of a random arrangement. In the `settling` case, 64, 128 and 256 particles with φ = 0.05 start from random positions and settle for 300 *a*/*U*ₛ, with 40, 20 and 10 realizations. The averages are taken over the last 30% of the run.
+
+<center><img src="settling_variance.png" width="600"></center>
+
+The variance of the vertical velocity starts at the value of the random arrangements and decreases during the first 50 *a*/*U*ₛ. It then fluctuates around a level about a third lower, which still grows with the size of the box. The reason is seen in the density fluctuation of the lowest horizontal Fourier mode, ⟨*n*⊥²⟩/*N* (Cunha et al., 2002), which measures the excess of particles in one half of the box over the other:
+
+<center><img src="settling_density.png" width="600"></center>
+
+It starts at 0.67, the value *S*₀ of hard spheres, and falls to about 0.35 in 50 to 100 *a*/*U*ₛ. Afterwards it fluctuates around this value, which is the same for the three boxes. The settling removes part of the large-scale density fluctuations that drive the velocity fluctuations, but not all of them, and what remains does not depend on the size of the box. The fluctuations are therefore not screened, and they keep growing with the size of the box. Cunha et al. (2002) followed their simulations up to 20 *a*/*U*ₛ and saw no decrease of ⟨*n*⊥²⟩/*N*. Here, at that time, it has already decreased by 15% to 30%, and it goes on decreasing until 50 to 100 *a*/*U*ₛ.
+
+<center><img src="settling_autocorrelation.png" width="600"></center>
+
+| *N* | *l*/*a* | ⟨*U*′*z*²⟩/*U*ₛ² | ⟨*U*′*x*²⟩/*U*ₛ² | Ratio of the standard deviations | *T*ₓ *U*ₛ/*a* | *D*zz/(*a U*ₛ) | *D*xx/(*a U*ₛ) |
+|---|---|---|---|---|---|---|---|
+| 64 | 17.5 | 0.093 | 0.0127 | 2.71 | 7.35 | 1.77 ± 0.10 | 0.090 ± 0.003 |
+| 128 | 22.0 | 0.143 | 0.0186 | 2.77 | 7.33 | 2.72 ± 0.25 | 0.136 ± 0.006 |
+| 256 | 27.8 | 0.204 | 0.0267 | 2.76 | 7.31 | 3.89 ± 0.46 | 0.193 ± 0.010 |
+
+The horizontal velocity loses its memory in about 18 *a*/*U*ₛ, and its correlation time, 7.3 *a*/*U*ₛ, does not depend on the size of the box. The vertical velocity keeps its memory much longer: its autocorrelation is still 0.16 at the longest delay that the run allows, 45 *a*/*U*ₛ, so its correlation time is only known to be larger than 21 *a*/*U*ₛ. Cunha et al. (2002) found correlation times of the order of 10 *a*/*U*ₛ. The dispersion coefficients in the table are obtained from the displacements, and do not need the correlation time.
+
+These results agree with earlier simulations and with experiments:
+
+- The vertical dispersion is about 20 times the horizontal one, between the ratio of 10 of Cunha et al. (2002) and of 24 of Ladd (1997).
+- It grows as *l*/*a* to the power 3/2, the growth expected when the velocity fluctuations grow as (*l*/*a*)^½ and the correlation time does not depend on *l*. *D*zz/(*a U*ₛ φ^½ (*l*/*a*)^(3/2)) is 0.108, 0.117 and 0.119 for the three boxes. Cunha et al. (2002) obtained 0.19 in their boxes with a bottom.
+- The ratio between the vertical and horizontal fluctuations falls from 3.1–3.2 in the random arrangements to 2.7–2.8, closer to the 2.5 of the experiments of Nicolai and Guazzelli (1995).
+
+The free particles fluctuate less than the random arrangements of the same box: √⟨*U*′*z*²⟩ is 0.33 to 0.38 (φ *l*/*a*)^½ *U*ₛ, against 0.41 to 0.47 (φ *l*/*a*)^½ *U*ₛ in the `box_size` case. The coefficient 0.79 of Cunha et al. (2002), quoted in the previous section, also refers to random arrangements, in boxes three times taller than wide.
 
 ## Files
 
