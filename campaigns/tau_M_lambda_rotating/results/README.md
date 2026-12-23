@@ -94,7 +94,7 @@ The run `sweep_lambda_B17_hi_N500` repeats λ = 5, with HI and the consistent no
 | angle behind the field | 49.8° | 51.4° |
 | drift of the structure | 0.033 | 0.014 |
 
-The mean structure (order and angle behind the field) does not depend on the size of the box, but the relaxation does. The director in the plane of the field relaxes more than twice as fast in the larger box, and the structure drifts less. In the smaller box the chains formed at λ = 5 are long compared with the side of the box, and their periodic images make the rotation of the structure in the plane of the field slower. The other types of fluctuation agree within about 1.5 standard errors. At λ = 5 the times of N = 128 are therefore affected by the size of the box, above all those of the director in the plane; the effect of the hydrodynamic interactions on the director out of the plane needs the run without HI with 500 particles to be confirmed.
+The mean structure (order and angle behind the field) does not depend on the size of the box, but the relaxation does. The director in the plane of the field relaxes more than twice as fast in the larger box, and the structure drifts less. A likely reason, still to be checked on the structure, is that in the smaller box the chains formed at λ = 5 are long compared with the side of the box, and their periodic images make the rotation of the structure in the plane of the field slower. The other types of fluctuation agree within about 1.5 standard errors. At λ = 5 the times of N = 128 are therefore affected by the size of the box, above all those of the director in the plane; the effect of the hydrodynamic interactions on the director out of the plane needs the run without HI with 500 particles to be confirmed.
 
 ## Limits
 

@@ -271,6 +271,10 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
   HI: grau de ordem 1,23 (sistemático, nas seis φ), diretor fora do plano 1,18
   (cresce com φ), biaxialidade 1,15, diretor biaxial 1,12, diretor no plano 1,04.
   A HI reduz |⟨Q⟩| em ~0,02 e aumenta o ângulo de atraso em 1° a 2°.
+- **Tamanho da caixa em λ = 5** (com HI, B17): N = 500 (10 realizações) contra
+  N = 128 (50): τ = 1,05 ± 0,12 contra 1,59 ± 0,10 (limites inferiores); diretor no
+  plano 0,73 contra 1,71; demais modos a ~1,5σ; |⟨Q⟩| e ângulo iguais; deriva
+  0,014 contra 0,033. Em λ ≥ 4, os tempos de N = 128 dependem da caixa.
 - **Precisão do B17:** a força determinística sai de `FT − F_browniana` em
   precisão simples, com erro de cerca de 10⁻⁵. Não foi alterado, porque mudaria
   a dinâmica; a decisão é do autor.

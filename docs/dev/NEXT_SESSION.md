@@ -45,10 +45,11 @@ Convenções reforçadas pelo autor: manter a arquitetura original do código e
 atualizar `docs/formulation/` a cada mudança. O espectro de relaxação de Q é a
 linha científica e, ao mesmo tempo, o guia das correções do código.
 
-Estado da fila em 22/12, às 15h: λ e φ completos e analisados (`43db3ba`,
-`c901727`); falta N = 500 em λ = 5 (B17 com HI). Ao terminar:
-`python3 analyze_relaxation.py sweep_lambda_B17_hi_N500` e comparar τ e os modos
-com N = 128 em λ = 5 (`sweep_lambda_B17_hi/lambda_5.0000`).
+Fila da campanha concluída em 22/12 às 22h (λ, φ e N = 500 analisados:
+`43db3ba`, `c901727`, `267987f`). Em λ = 5 com HI, N = 500 dá τ = 1,05 ± 0,12
+contra 1,59 ± 0,10 com N = 128; o diretor no plano cai de 1,71 para 0,73, os
+outros modos concordam a ~1,5σ. Proposta ao autor (não iniciada): N = 500 sem HI
+em λ = 5, para confirmar o efeito da HI no diretor fora do plano.
 
 Sedimentação livre longa (T = 600, pedido do autor em 22/12) rodando em
 `validation/velocity_fluctuations/cases/settling` (a de T = 300 está em
