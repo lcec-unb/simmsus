@@ -78,8 +78,24 @@ The hydrodynamic interactions slow every type of fluctuation except the director
 
 The effect on the degree of order, which in the λ sweep was within about two standard errors at each λ, is systematic here: it appears at all six volume fractions. The effect on the director out of the plane grows with φ. The hydrodynamic interactions also reduce the order slightly (norm of the mean nematic tensor 0.62 against 0.65 at φ = 0.05, 0.80 against 0.82 at φ = 0.30) and increase the angle of the director behind the field by 1° to 2° at all the volume fractions.
 
+## Size of the box at λ = 5
+
+The run `sweep_lambda_B17_hi_N500` repeats λ = 5, with HI and the consistent noise, with 500 particles (10 realizations) instead of 128 (50 realizations). The side of the box goes from 7.6 to 12 particle diameters.
+
+| | N = 128 | N = 500 |
+|---|---|---|
+| total time (lower bound) | 1.59 ± 0.10 | 1.05 ± 0.12 |
+| degree of order | 1.86 ± 0.15 | 1.26 ± 0.34 |
+| degree of biaxiality | 0.56 ± 0.06 | 0.45 ± 0.09 |
+| biaxial director | 0.36 ± 0.01 | 0.37 ± 0.04 |
+| director in the plane | 1.71 ± 0.16 | 0.73 ± 0.05 |
+| director out of the plane | 1.68 ± 0.13 | 1.47 ± 0.20 |
+| norm of the mean nematic tensor | 0.552 | 0.542 |
+| angle behind the field | 49.8° | 51.4° |
+| drift of the structure | 0.033 | 0.014 |
+
+The mean structure (order and angle behind the field) does not depend on the size of the box, but the relaxation does. The director in the plane of the field relaxes more than twice as fast in the larger box, and the structure drifts less. In the smaller box the chains formed at λ = 5 are long compared with the side of the box, and their periodic images make the rotation of the structure in the plane of the field slower. The other types of fluctuation agree within about 1.5 standard errors. At λ = 5 the times of N = 128 are therefore affected by the size of the box, above all those of the director in the plane; the effect of the hydrodynamic interactions on the director out of the plane needs the run without HI with 500 particles to be confirmed.
+
 ## Limits
 
 The hydrodynamic interactions of SIMMSUS act on the translation of the particles (Rotne–Prager mobility). The rotation of the particles, and therefore of the dipoles, is not coupled to the liquid. The effect measured here is that of the hydrodynamic interactions on the way the particles rearrange, which then changes the dipolar torques.
-
-A box of 500 particles at λ = 5, with HI and the consistent noise, checks the effect of the size of the box.
