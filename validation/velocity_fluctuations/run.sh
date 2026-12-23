@@ -69,7 +69,7 @@ for group in ${@:-self_diffusion box_size settling}; do
         read -r particles realizations <<< "$spec"
         dir="cases/settling/N_${particles}"
         prepare "$dir" simconfig_settling.dat "NUMBER OF PARTICLES=$particles" \
-          "NUMBER OF REALIZATIONS=$realizations" "SIMULATION TIME=300"
+          "NUMBER OF REALIZATIONS=$realizations" "SIMULATION TIME=600"
         run_case "$dir"
       done ;;
     *) die "unknown group: $group" ;;
