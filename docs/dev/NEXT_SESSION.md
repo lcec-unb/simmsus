@@ -51,13 +51,10 @@ contra 1,59 ± 0,10 com N = 128; o diretor no plano cai de 1,71 para 0,73, os
 outros modos concordam a ~1,5σ. Proposta ao autor (não iniciada): N = 500 sem HI
 em λ = 5, para confirmar o efeito da HI no diretor fora do plano.
 
-Sedimentação livre longa (T = 600, pedido do autor em 22/12) rodando em
-`validation/velocity_fluctuations/cases/settling` (a de T = 300 está em
-`cases/settling_T300`). Ao terminar: `postprocess.sh` já gera
-`settling_dispersion.png` (D_zz contra l/a, com o ajuste de Cunha et al. 2002);
-a figura 5 da formulação (`fig:settling`) passa a 2×2 com esse painel, e os
-números da §9.3 e do README da validação devem ser atualizados. `run.sh`,
-`plot_settling.gnu` e o README já foram alterados para T = 600, sem commit.
+Sedimentação livre longa (T = 600) concluída e incorporada (`51c9ab4`): painel
+(d) da figura 5 com D_zz normalizado contra a/l e extrapolação 0,23 ± 0,05 contra
+0,19 de Cunha et al. (2002). A rodada T = 300 está em
+`validation/velocity_fluctuations/cases/settling_T300` (pode ser apagada).
 
 ## Flutuações de velocidade (22/12/2026)
 
@@ -69,9 +66,9 @@ números da §9.3 e do README da validação devem ser atualizados. `run.sh`,
 - Decisões do autor:
   1. precisão de `FT − F_browniana` no B17 (precisão simples, erro ~10⁻⁵);
   2. divisor N − 1 na variância instantânea (Cunha 2002, eq. 32); hoje é N;
-  3. se vale rodar a sedimentação livre mais longa (T = 600) para medir T_z,
-     que hoje é só limite inferior (R_z = 0,16 no maior atraso), ou com caixa
-     alta (h/l = 3) para comparar diretamente com Cunha et al. (2002).
+  3. caixa alta (h/l = 3) para comparar diretamente com Cunha et al. (2002)
+     (T = 600 já feito);
+  4. N = 500 sem HI em λ = 5 (proposto em 22/12).
 
 ## Outras tarefas, em ordem
 

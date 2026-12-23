@@ -247,12 +247,17 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
     dividida pela teoria de Caflisch–Luke periódica (0,5165 e 0,04167 φ S₀ l/a)
     tende a 0,991 ± 0,040 e 0,979 ± 0,073 quando a/l → 0. A soma de Fourier
     direta em Python sobre as mesmas posições confirma a HI do SIMMSUS;
-  - partículas livres (N = 64, 128, 256, φ = 0,05, T = 300): a variância cai um
-    terço em 50 a/U_s; ⟨n⊥²⟩/N cai de 0,67 (S₀) para 0,35, igual nas três caixas,
-    e fica; anisotropia 2,7–2,8 (aleatório: 3,1–3,2); T_x = 7,3 a/U_s; R_z ainda
-    é 0,16 em τ = 45 (T_z > 21, limite inferior); D_zz = 1,77, 2,72 e 3,89 a U_s,
-    D_zz/D_xx ≈ 20, D_zz/(φ^½ (l/a)^{3/2}) = 0,108 a 0,119 (Cunha 2002: 0,19 com
-    fundo e h/l = 3). Duração: 3 h a 9 h com 8 threads.
+  - partículas livres (N = 64, 128, 256, φ = 0,05, T = 600, `51c9ab4`): a
+    variância cai um terço em 50 a 100 a/U_s; ⟨n⊥²⟩/N cai de 0,67 (S₀) para
+    0,30–0,36, igual nas três caixas, e fica; anisotropia 2,7–2,8 (aleatório:
+    3,1–3,2); T_x = 7,3–7,6; T_z = 25–29 a/U_s (R_z(90) = 0,01–0,07), com
+    T_z U′/l = 0,42–0,45; D_zz = 2,05, 3,45 e 5,32 a U_s, D_zz/D_xx = 24–27
+    (Ladd: 24). D_zz/(φ^½ (l/a)^{3/2}) = 0,125, 0,149, 0,162, extrapolado em a/l
+    para 0,23 ± 0,05 (Cunha 2002: 0,19). Com T = 300 (janela de 90) D e T_z
+    ficavam 15–30 % baixos. Duração: 6,6 h, 11 h e 17 h com 8 threads.
+  - erros de ajuste: `plot_settling.gnu` usa `noerrorscaling`; `plot_box_size.gnu`
+    usa o padrão do gnuplot (erro reescalado por χ²/gl): sem reescala, c₀ =
+    0,991 ± 0,069 e 0,979 ± 0,047.
 - **Divisor da variância:** o SIMMSUS divide por N; Cunha et al. (2002, eq. 32)
   usam N − 1. Diferença de 1/N; não alterado, decisão do autor.
 - **τ(λ) nos três cenários** (`campaigns/tau_M_lambda_rotating/results/`,
