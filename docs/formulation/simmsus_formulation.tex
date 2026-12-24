@@ -830,7 +830,6 @@ the plane of the field, behind it by the lag angle
 $\delta=\operatorname{atan2}(-n_y,n_z)$. Since the field turns in the $yz$ plane,
 the problem is symmetric under the reflection $x\to-x$, so the normal $\hat{\bm x}$
 to that plane is also a principal axis. The three axes are then
-(Fig.~\ref{fig:modes}a)
 \begin{equation}
   \bm e_1=\hat{\bm x},\qquad \bm e_2=\bm n\times\hat{\bm x},\qquad \bm n ,
 \end{equation}
@@ -877,7 +876,7 @@ director, out-of-plane & $\mathbf T_5=(\bm e_1\bm n+\bm n\bm e_1)/\sqrt2$ & $a_5
 \noindent
 Here $\delta Q_{nn}=\bm n\cdot\delta\mathbf Q\cdot\bm n$,
 $\delta Q_{12}=\bm e_1\cdot\delta\mathbf Q\cdot\bm e_2$, and so on. Each amplitude
-corresponds to one way of deforming the mean structure (Fig.~\ref{fig:modes}b).
+corresponds to one way of deforming the mean structure.
 To first order, $a_1$ changes the scalar order parameter $S$, how strongly the
 dipoles are aligned, without turning the axes; $a_2$ changes how differently the
 dipoles spread along $\bm e_1$ and $\bm e_2$; $a_3$ turns $\bm e_1$ and $\bm e_2$
@@ -888,18 +887,6 @@ at long wavelengths, while the other three have a finite correlation length
 (Ziherl et al.\ 1998). Here the field fixes the orientation, and all five modes
 relax in a finite time.
 
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.88\textwidth]{figures/fluctuation_modes.pdf}
-\caption{(a) Axes that turn with the field: field $\hh$, director $\bm n$ behind
-it by the angle $\delta$, second axis $\bm e_2$ in the plane of the field and
-normal $\bm e_1=\hat{\bm x}$ (towards the reader). The arrows show the
-fluctuations of the director, within the plane and out of it, and the rotation of
-the biaxial director $\bm e_1,\bm e_2$ around $\bm n$. (b) The five modes as
-changes of the ellipsoid of the orientations (solid: mean; dashed: after the
-fluctuation). The biaxial modes are seen along $\bm n$.}
-\label{fig:modes}
-\end{figure}
 
 \paragraph{Weights and relaxation times.} Once the fluctuations are split, two
 questions remain for each mode: how much of the fluctuation it carries, and how
@@ -1388,11 +1375,11 @@ for independent positions, $S_0$ for random hard spheres and $0$ for a lattice.
 For the horizontal directions this is the mode that drives the largest
 velocity fluctuations in Eq.~\eqref{eq:caflisch}.
 
-The variance of the vertical velocity starts at the value of the random
-arrangements and decreases during the first $50$ to $100\,a/U_s$ to a level about
-a third lower, which still grows with the size of the box
-(Fig.~\ref{fig:settling}a). The density fluctuation of the horizontal modes shows
-why (Fig.~\ref{fig:settling}b): it starts at $S_0=0.67$, falls to between $0.30$
+The folder \code{validation/velocity\_fluctuations/} has the plots of the variance
+and of $\langle n_\perp^2\rangle/N$ against time. The variance of the vertical
+velocity starts at the value of the random arrangements and decreases during the first $50$ to $100\,a/U_s$ to a level about
+a third lower, which still grows with the size of the box. The density
+fluctuation of the horizontal modes shows why: it starts at $S_0=0.67$, falls to between $0.30$
 and $0.36$, and then fluctuates around this value, which is about the same for
 the three boxes. The settling removes part of the large-scale density
 fluctuations, but what remains does not depend on $l$, so the velocity
@@ -1401,7 +1388,7 @@ to $20\,a/U_s$ and saw no decrease of $\langle n_\perp^2\rangle/N$; here, at tha
 time, it has decreased by $15\%$ to $30\%$.
 
 The horizontal velocity loses its memory in about $20\,a/U_s$, with a correlation
-time of $7.3$ to $7.6\,a/U_s$ (Fig.~\ref{fig:settling}c). The vertical one keeps it
+time of $7.3$ to $7.6\,a/U_s$ (Fig.~\ref{fig:settling}a). The vertical one keeps it
 much longer: its autocorrelation is still between $0.01$ and $0.07$ at the longest
 delay, $90\,a/U_s$, and the correlation times, $T_z=25$, $25$ and $29\,a/U_s$, are
 slightly too small. Cunha et al.\ (2002) argued that the correlation time is of
@@ -1419,24 +1406,20 @@ dispersion grows as $U'l$, that is, as $aU_s\phi^{1/2}(l/a)^{3/2}$. Cunha et al.
 $aU_s\phi^{1/2}(l/a)^{3/2}$, the dispersions of SIMMSUS are $0.125$, $0.149$ and
 $0.162$, and they grow with $l$, as the variances of the random arrangements do. A
 straight line in $a/l$ extrapolates them to $0.23\pm0.05$ for an infinite box
-(Fig.~\ref{fig:settling}d), in agreement with Cunha et al.\ (2002). Finally, the
+(Fig.~\ref{fig:settling}b), in agreement with Cunha et al.\ (2002). Finally, the
 ratio of the standard deviations of the velocities falls from $3.1$--$3.2$ in the
 random arrangements to $2.7$--$2.8$, closer to the $2.5$ of the experiments of
 Nicolai and Guazzelli (1995).
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.49\textwidth]{../../validation/velocity_fluctuations/settling_variance.png}\hfill
-\includegraphics[width=0.49\textwidth]{../../validation/velocity_fluctuations/settling_density.png}\\[1ex]
 \includegraphics[width=0.49\textwidth]{../../validation/velocity_fluctuations/settling_autocorrelation.png}\hfill
 \includegraphics[width=0.49\textwidth]{../../validation/velocity_fluctuations/settling_dispersion.png}
-\caption{Particles free to settle, $\phi=0.05$. (a) Variance of the vertical
-velocity. (b) Density fluctuation of the lowest horizontal Fourier mode,
-Eq.~\eqref{eq:densitymode}, mean of the $x$ and $y$ directions. (c)
-Autocorrelation of the vertical and horizontal velocities over the last $30\%$ of
-the run. (d) Vertical dispersion divided by $aU_s\phi^{1/2}(l/a)^{3/2}$ against
-the inverse size of the box, with a linear extrapolation to an infinite box and
-the coefficient of Cunha et al.\ (2002).}
+\caption{Particles free to settle, $\phi=0.05$. (a) Autocorrelation of the
+vertical and horizontal velocities over the last $30\%$ of the run. (b) Vertical
+dispersion divided by $aU_s\phi^{1/2}(l/a)^{3/2}$ against the inverse size of the
+box, with a linear extrapolation to an infinite box and the coefficient of Cunha
+et al.\ (2002).}
 \label{fig:settling}
 \end{figure}
 
