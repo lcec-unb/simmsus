@@ -53,6 +53,12 @@ efeito da HI no diretor fora do plano não se confirma na caixa maior (razão
 1,07 ± 0,19 contra 1,38 ± 0,15 com N = 128); a HI acelera o diretor no plano
 (0,55 ± 0,09). Detalhes em `campaigns/tau_M_lambda_rotating/results/README.md`.
 
+Susceptibilidade complexa em campo oscilante concluída em 24/12
+(`validation/complex_susceptibility`, formulação §8.3 e §9.4): λ = 0 bate com
+Brown; λ = 1, φ = 0,05 bate com Berkov et al. (2009) até ωτ_B = 0,8 e fica
+1 % a 5,5 % abaixo acima disso; HI sem efeito. Questão aberta: χ′ de λ = 0
+~1 % acima de Brown em baixa frequência (causa não identificada).
+
 Sedimentação livre longa (T = 600) concluída e incorporada (`51c9ab4`): painel
 (d) da figura 5 com D_zz normalizado contra a/l e extrapolação 0,23 ± 0,05 contra
 0,19 de Cunha et al. (2002). A rodada T = 300 está em

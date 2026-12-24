@@ -413,6 +413,15 @@ autor escolha o modelo antes da implementação.
       (`validation/velocity_fluctuations`, seção 9.3): autodifusão de esferas
       duras, arranjos aleatórios contra Caflisch–Luke e partículas livres contra
       Cunha et al. (2002) e Ladd (1997). Resultados na seção 4.
+- [x] **Susceptibilidade complexa** (`validation/complex_susceptibility`,
+      formulação §8.3 e §9.4; 24/12): α = 1, N = 128, 50 realizações, ω de 0,5
+      a 25 (ωτ_B de 0,33 a 17, τ_B = 2/3). λ = 0 contra a hierarquia exata de
+      Brown: 20 valores a ≤ 2,5σ (χ′ ~1 % acima em baixa frequência). λ = 1,
+      φ = 0,05 contra Berkov et al. (2009), Eq. 30: aumento estático e
+      deslocamento do pico de χ″ corretos (0,182 em ωτ_B = 0,8 contra 0,181);
+      para ωτ_B ≥ 1,2, χ″ 1 % a 3,5 % abaixo da teoria e χ′ até 5,5 %: a
+      simulação aumenta χ″ menos que a teoria em alta frequência. HI não muda
+      χ (≤ 2,4σ). Teoria em `theory.awk` (RK4 em awk; Brown com 24 momentos).
 - [ ] **Casos novos sugeridos:**
   - difusão translacional e rotacional livre (D* = 1/Pe*, D_r* = 3/(4Pe*)).
     A translacional livre já está em `test_velocity_statistics`;

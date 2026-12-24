@@ -7,6 +7,7 @@ The cases of this folder compare SIMMSUS with well-known results for suspensions
 | [`equilibrium_magnetization/`](equilibrium_magnetization/) | magnetization of a ferrofluid in a steady field | magnetic | Langevin; Ivanov and Kuznetsova (2001) |
 | [`sedimentation_velocity/`](sedimentation_velocity/) | mean velocity of particles that settle | hydrodynamic | Hasimoto (1959); Batchelor (1972); Brady and Durlofsky (1988); Richardson and Zaki (1954) |
 | [`velocity_fluctuations/`](velocity_fluctuations/) | velocity fluctuations and dispersion of the particles | contact; hydrodynamic | Hanna, Hess and Klein (1982); Caflisch and Luke (1985); Cunha et al. (2002) |
+| [`complex_susceptibility/`](complex_susceptibility/) | complex susceptibility in an oscillating field | magnetic; Brownian rotation | Debye (1929); Brown (1963); Berkov et al. (2009) |
 
 ## How to run
 

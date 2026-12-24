@@ -1165,6 +1165,43 @@ $T_\alpha^{\infty}$ and the dispersion coefficients $D_{\alpha\alpha}^{\mathrm D
 (\code{dispersion\_taylor}) and $D_{\alpha\alpha}$ (\code{dispersion}), each
 followed by its standard error.
 
+\subsection{Complex susceptibility in an oscillating field}
+\label{sec:suscept}
+In the oscillating field $h(t)=\sin\omega_1t$ of Table~\ref{tab:field}, along
+$\hh=\hat{\bm z}$, the dipoles try to follow the field, but their rotation is
+resisted by the liquid and disturbed by Brownian motion. The magnetization then
+oscillates with the frequency of the field, with a smaller amplitude and behind
+it. When the field is weak the response is linear, and it is described by the
+complex susceptibility $\chi=\chi'-\mathrm i\chi''$:
+\begin{equation}
+  M_z(t)=\alpha\left[\chi'(\omega_1)\sin\omega_1t-\chi''(\omega_1)\cos\omega_1t\right].
+  \label{eq:chidef}
+\end{equation}
+The real part $\chi'$ is the part of the response in phase with the field, and
+the imaginary part $\chi''$ the part a quarter of a period behind it, which is
+the one that dissipates energy. Here $M_z$ is the mean of $d_z$, so $\chi$ is the
+susceptibility per particle, divided by $\alpha$; for particles that do not
+interact, in a static weak field, it is $L(\alpha)/\alpha\to1/3$. The usual
+susceptibility of the suspension, $M/H$ in SI units, is $24\lambda\phi\,\chi$.
+
+Multiplying Eq.~\eqref{eq:chidef} by $\sin\omega_1t$ or by $\cos\omega_1t$ and
+averaging over whole periods gives each part separately:
+\begin{equation}
+  \chi'=\frac{2}{\alpha}\left\langle M_z\sin\omega_1t\right\rangle,\qquad
+  \chi''=-\frac{2}{\alpha}\left\langle M_z\cos\omega_1t\right\rangle .
+  \label{eq:chiproj}
+\end{equation}
+These averages are computed for each realization from
+\code{magnetization\_realizations.plt}, over the largest whole number of periods
+that fits between the end of a transient and the end of the run. The values of
+the realizations are independent, and their mean and standard error give $\chi'$,
+$\chi''$ and their uncertainties. If the field is not weak, Eq.~\eqref{eq:chiproj}
+still gives the part of the response at the frequency of the field. In each time
+step the torque uses the field at the beginning of the step, so the magnetization
+lags the field by an extra half step, $\omega_1\Delta t/2$ radians, which is
+negligible. The calculation is done by the script
+\code{validation/complex\_susceptibility/susceptibility.awk}.
+
 %======================================================================
 \section{Validation}
 \label{sec:validation}
@@ -1174,7 +1211,8 @@ The simulations of this section can be repeated with the scripts of the folder
 \code{validation/}. The first two cases test the Ewald sums of
 \S\ref{sec:ewald}: the first one the dipolar interactions, and the second one the
 hydrodynamic interactions. The third one tests the velocity statistics of
-\S\ref{sec:velocity}.
+\S\ref{sec:velocity}, and the fourth one the rotational Brownian motion and the
+dipolar torques in a field that changes in time (\S\ref{sec:suscept}).
 
 \subsection{Equilibrium magnetization}
 The magnetization of particles that do not interact is given by the Langevin
@@ -1423,6 +1461,78 @@ et al.\ (2002).}
 \label{fig:settling}
 \end{figure}
 
+\subsection{Complex susceptibility}
+\label{sec:val_suscept}
+The particles are Brownian, with $\Pes=1$, so $D_r^{*}=3/4$ and the orientation
+of an isolated particle relaxes in the Brownian time $\tau_B=1/(2D_r^{*})=2/3$.
+The simulations have $N=128$, $50$ realizations and $\alpha=1$, at ten
+frequencies $\omega_1$ between $0.5$ and $25$ ($\omega_1\tau_B$ from $0.33$ to
+$17$). Each one waits $10$ time units for the transient to disappear, and then
+follows the field for at least $5$ periods and at least $20$ time units. There
+are three groups: particles without magnetic interactions ($\lambda=0$); $\lambda=1$
+and $\phi=0.05$ ($\chi_L=0.4$), with periodic dipolar forces and torques; and the
+same with hydrodynamic interactions.
+
+In a weak field, particles that do not interact follow the law of Debye,
+$\chi=(1/3)/(1+\mathrm i\,\omega_1\tau_B)$, whose $\chi''$ has its maximum, $1/6$,
+at $\omega_1\tau_B=1$. With $\alpha=1$ the field is not weak, and the exact
+response comes from the equations of Brown (1963) for the moments
+$a_n=\langle P_n(\cos\theta)\rangle$ of the distribution of orientations:
+\begin{equation}
+  \frac{2\tau_B}{n(n+1)}\frac{da_n}{dt}+a_n=\frac{\alpha\sin\omega_1t}{2n+1}
+  \left(a_{n-1}-a_{n+1}\right),\qquad a_0=1,
+  \label{eq:brown}
+\end{equation}
+solved with $24$ moments, with $M_z=a_1$. Berkov, Iskakova and Zubarev (2009)
+extended the effective-field method of Martsenyuk, Raikher and Shliomis (1974) to
+the dipolar interactions between pairs of particles. The orientations are those of
+equilibrium in an effective field $\kappa_e$, which follows the applied field with
+a delay:
+\begin{equation}
+  \frac{d\kappa_e}{dt}=-D_r^{*}\,\frac{2L(\kappa_e)/\kappa_e}{J(\kappa_e)}
+  \left(\kappa_e-\alpha\sin\omega_1t\right),\qquad
+  M_z=L(\kappa_e)+\chi_L L(\kappa_e)L'(\kappa_e),
+  \label{eq:berkov}
+\end{equation}
+with $J=L'+\chi_L\left(L'^2+LL''\right)$. In a weak field,
+Eq.~\eqref{eq:berkov} becomes the law of Debye with the static value and the
+relaxation time both multiplied by $1+\chi_L/3$, which is $1.133$ here: the
+interactions make the suspension respond more strongly and more slowly. The
+theory has no hydrodynamic interactions. Both equations are integrated from
+random orientations and projected with Eq.~\eqref{eq:chiproj} over the same
+periods as the simulations.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{../../validation/complex_susceptibility/susceptibility.png}
+\caption{Real and imaginary parts of the complex susceptibility for $\alpha=1$:
+simulations without magnetic interactions and with $\lambda=1$, $\phi=0.05$,
+without and with hydrodynamic interactions, against the equations of Brown
+(1963), of Berkov et al.\ (2009) and the weak-field limit of the latter.}
+\label{fig:suscept}
+\end{figure}
+
+Figure~\ref{fig:suscept} shows the results. Without magnetic interactions, the
+twenty values of $\chi'$ and $\chi''$ are within $2.5$ standard errors of
+Eq.~\eqref{eq:brown}, with standard errors of about $0.002$; $\chi'$ is about
+$1\%$ above the theory at low frequencies. The interactions raise $\chi'$ at the lowest frequency from $0.291$
+to $0.316$, against $0.289$ and $0.316$ in the theory, and move the maximum of
+$\chi''$ from $0.161$ at $\omega_1\tau_B=1.2$ to $0.182$ at $\omega_1\tau_B=0.8$,
+against $0.181$ in Eq.~\eqref{eq:berkov}. Up to $\omega_1\tau_B=0.8$ the increase
+of $\chi''$ caused by the interactions agrees with the theory within two standard
+errors. At higher frequencies the simulations increase $\chi''$ less than the
+theory: $0.004$ against $0.008$ at $\omega_1\tau_B=1.8$, and nothing against
+$0.003$ at $2.7$. There, the values of $\chi''$ with $\lambda=1$ are $1\%$ to $3.5\%$ below
+Eq.~\eqref{eq:berkov}, and those of $\chi'$ differ by up to $5.5\%$. Berkov
+et al.\ (2009) found agreement with their own simulations up to $\phi\approx5\%$
+at $\lambda=0.8$; this case is at that limit, with a larger $\lambda$. The
+hydrodynamic interactions do not change the susceptibility: the differences with
+and without them are within $2.4$ standard errors, and below $1.6$ above
+$\omega_1\tau_B=0.5$. This is expected, because in SIMMSUS they act on the
+translation of the particles only. They change the rotation only through the
+positions, which at $\lambda=1$ and $\phi=0.05$ probably have little effect on
+the dipolar torques.
+
 
 %======================================================================
 \section{Limits of the model}
@@ -1485,6 +1595,7 @@ $\bu_i^{\mathrm D}$, $\bm s_i$ & \code{UR}, \code{SD (rea,N,3)} & \code{main}, \
 $\bar\bu^{(j)}$, $\bu_i'$, $V^{(j)}_{\alpha\beta}$ & \code{ubar}, \code{up}, \code{vv} & \code{statistics} \\
 $R_\alpha$, $T_\alpha$, $T_\alpha^{\infty}$, $\Delta_\alpha$ & \code{cnum/cden}, \code{tint}, \code{time\_to\_zero}, \code{msd} & \code{statistics} \\
 $\langle n_\perp^2\rangle/N$ & \code{density\_mode} & \code{diagnostics} \\
+$\chi'$, $\chi''$ & \code{susceptibility.awk} & validation script \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -1509,6 +1620,10 @@ $\langle n_\perp^2\rangle/N$ & \code{density\_mode} & \code{diagnostics} \\
 \item[] D.~L. Koch, Hydrodynamic diffusion in a suspension of sedimenting point particles with periodic boundary conditions, \emph{Phys. Fluids} \textbf{6}, 2894 (1994).
 \item[] A.~J.~C. Ladd, Sedimentation of homogeneous suspensions of non-Brownian spheres, \emph{Phys. Fluids} \textbf{9}, 491 (1997).
 \item[] H.~Nicolai and E.~Guazzelli, Effect of the vessel size on the hydrodynamic diffusion of sedimenting spheres, \emph{Phys. Fluids} \textbf{7}, 3 (1995).
+\item[] D.~V. Berkov, L.~Yu. Iskakova and A.~Yu. Zubarev, Theoretical study of the magnetization dynamics of nondilute ferrofluids, \emph{Phys. Rev. E} \textbf{79}, 021407 (2009).
+\item[] W.~F. Brown, Thermal fluctuations of a single-domain particle, \emph{Phys. Rev.} \textbf{130}, 1677 (1963).
+\item[] P.~Debye, \emph{Polar Molecules} (Chemical Catalog Company, New York, 1929).
+\item[] M.~A. Martsenyuk, Yu.~L. Raikher and M.~I. Shliomis, On the kinetics of magnetization of suspensions of ferromagnetic particles, \emph{Sov. Phys. JETP} \textbf{38}, 413 (1974).
 \item[] G.~I. Taylor, Diffusion by continuous movements, \emph{Proc. London Math. Soc.} \textbf{s2-20}, 196 (1922).
 \end{itemize}
 
