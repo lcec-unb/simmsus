@@ -27,6 +27,7 @@ STAGES=(
   "sweep_phi_B17_hi|B17|TRUE|3|$FRACTIONS|128|50|3"
   "sweep_phi_B17_nohi|B17|FALSE|3|$FRACTIONS|128|50|3"
   "sweep_lambda_B17_hi_N500|B17|TRUE|5.0|0.15|500|10|1"
+  "sweep_lambda_B17_nohi_N500|B17|FALSE|5.0|0.15|500|10|1"
 )
 
 status () {

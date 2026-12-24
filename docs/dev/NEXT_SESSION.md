@@ -48,8 +48,10 @@ linha científica e, ao mesmo tempo, o guia das correções do código.
 Fila da campanha concluída em 22/12 às 22h (λ, φ e N = 500 analisados:
 `43db3ba`, `c901727`, `267987f`). Em λ = 5 com HI, N = 500 dá τ = 1,05 ± 0,12
 contra 1,59 ± 0,10 com N = 128; o diretor no plano cai de 1,71 para 0,73, os
-outros modos concordam a ~1,5σ. Proposta ao autor (não iniciada): N = 500 sem HI
-em λ = 5, para confirmar o efeito da HI no diretor fora do plano.
+outros modos concordam a ~1,5σ. N = 500 sem HI em λ = 5 concluído em 24/12: o
+efeito da HI no diretor fora do plano não se confirma na caixa maior (razão
+1,07 ± 0,19 contra 1,38 ± 0,15 com N = 128); a HI acelera o diretor no plano
+(0,55 ± 0,09). Detalhes em `campaigns/tau_M_lambda_rotating/results/README.md`.
 
 Sedimentação livre longa (T = 600) concluída e incorporada (`51c9ab4`): painel
 (d) da figura 5 com D_zz normalizado contra a/l e extrapolação 0,23 ± 0,05 contra
@@ -68,7 +70,7 @@ Sedimentação livre longa (T = 600) concluída e incorporada (`51c9ab4`): paine
   2. divisor N − 1 na variância instantânea (Cunha 2002, eq. 32); hoje é N;
   3. caixa alta (h/l = 3) para comparar diretamente com Cunha et al. (2002)
      (T = 600 já feito);
-  4. N = 500 sem HI em λ = 5 (proposto em 22/12).
+  4. [feito em 24/12] N = 500 sem HI em λ = 5.
 
 ## Outras tarefas, em ordem
 

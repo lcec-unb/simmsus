@@ -36,7 +36,7 @@ There are three scenarios, with the same seeds:
 
 <center><img src="modes_lambda_scenarios.png" width="900"></center>
 
-- **Director out of the plane of the field.** This is where the hydrodynamic interactions act most clearly. With the consistent noise, τ is 5% to 38% longer than without HI for λ ≥ 3.2, 20% on average (0.65 against 0.52 at λ = 3.22; 1.68 against 1.22 at λ = 5). The old noise exaggerated the effect (1.92 at λ = 5).
+- **Director out of the plane of the field.** This is where the hydrodynamic interactions act most clearly. With the consistent noise, τ is 5% to 38% longer than without HI for λ ≥ 3.2, 20% on average (0.65 against 0.52 at λ = 3.22; 1.68 against 1.22 at λ = 5). The old noise exaggerated the effect (1.92 at λ = 5). At λ = 5 the difference is not confirmed with 500 particles (see *Size of the box at λ = 5*).
 - **Director in the plane of the field.** With the consistent noise it relaxes as without HI up to λ = 4.6. The old noise made it saturate near 0.7 for λ ≥ 4, which explains most of the difference of the total time at λ = 5.
 - **Biaxial director.** Up to 20% slower with HI for λ ≥ 3, about 10% on average.
 - **Degree of order and degree of biaxiality.** The same as without HI within about two standard errors.
@@ -80,21 +80,37 @@ The effect on the degree of order, which in the λ sweep was within about two st
 
 ## Size of the box at λ = 5
 
-The run `sweep_lambda_B17_hi_N500` repeats λ = 5, with HI and the consistent noise, with 500 particles (10 realizations) instead of 128 (50 realizations). The side of the box goes from 7.6 to 12 particle diameters.
+The runs `sweep_lambda_B17_nohi_N500` and `sweep_lambda_B17_hi_N500` repeat λ = 5, without and with HI (consistent noise), with 500 particles (10 realizations) instead of 128 (50 realizations). The side of the box goes from 7.6 to 12 particle diameters. The N = 128 columns are those of `sweep_lambda_B16_nohi` and `sweep_lambda_B17_hi`.
 
-| | N = 128 | N = 500 |
+| | N = 128, without HI | N = 128, with HI | N = 500, without HI | N = 500, with HI |
+|---|---|---|---|---|
+| total time (lower bound) | 1.74 ± 0.15 | 1.59 ± 0.10 | 1.24 ± 0.09 | 1.05 ± 0.12 |
+| degree of order | 2.08 ± 0.21 | 1.86 ± 0.15 | 1.33 ± 0.24 | 1.26 ± 0.34 |
+| degree of biaxiality | 0.57 ± 0.11 | 0.56 ± 0.06 | 0.60 ± 0.09 | 0.45 ± 0.09 |
+| biaxial director | 0.31 ± 0.02 | 0.36 ± 0.01 | 0.31 ± 0.02 | 0.37 ± 0.04 |
+| director in the plane | 2.13 ± 0.22 | 1.71 ± 0.16 | 1.34 ± 0.20 | 0.73 ± 0.05 |
+| director out of the plane | 1.22 ± 0.09 | 1.68 ± 0.13 | 1.37 ± 0.15 | 1.47 ± 0.20 |
+| norm of the mean nematic tensor | 0.632 | 0.552 | 0.619 | 0.542 |
+| angle behind the field | 45.6° | 49.8° | 47.2° | 51.4° |
+| drift of the structure | 0.031 | 0.033 | 0.015 | 0.014 |
+
+The ratios of the times with and without HI are:
+
+| Type | N = 128 | N = 500 |
 |---|---|---|
-| total time (lower bound) | 1.59 ± 0.10 | 1.05 ± 0.12 |
-| degree of order | 1.86 ± 0.15 | 1.26 ± 0.34 |
-| degree of biaxiality | 0.56 ± 0.06 | 0.45 ± 0.09 |
-| biaxial director | 0.36 ± 0.01 | 0.37 ± 0.04 |
-| director in the plane | 1.71 ± 0.16 | 0.73 ± 0.05 |
-| director out of the plane | 1.68 ± 0.13 | 1.47 ± 0.20 |
-| norm of the mean nematic tensor | 0.552 | 0.542 |
-| angle behind the field | 49.8° | 51.4° |
-| drift of the structure | 0.033 | 0.014 |
+| total time | 0.92 ± 0.10 | 0.85 ± 0.11 |
+| degree of order | 0.89 ± 0.12 | 0.95 ± 0.31 |
+| degree of biaxiality | 0.98 ± 0.22 | 0.74 ± 0.19 |
+| biaxial director | 1.14 ± 0.08 | 1.19 ± 0.13 |
+| director in the plane | 0.80 ± 0.11 | 0.55 ± 0.09 |
+| director out of the plane | 1.38 ± 0.15 | 1.07 ± 0.19 |
 
-The mean structure (order and angle behind the field) does not depend on the size of the box, but the relaxation does. The director in the plane of the field relaxes more than twice as fast in the larger box, and the structure drifts less. A likely reason, still to be checked on the structure, is that in the smaller box the chains formed at λ = 5 are long compared with the side of the box, and their periodic images make the rotation of the structure in the plane of the field slower. The other types of fluctuation agree within about 1.5 standard errors. At λ = 5 the times of N = 128 are therefore affected by the size of the box, above all those of the director in the plane; the effect of the hydrodynamic interactions on the director out of the plane needs the run without HI with 500 particles to be confirmed.
+- **Mean structure.** It does not depend on the size of the box. The hydrodynamic interactions reduce the norm of the mean nematic tensor by 0.08 and increase the angle behind the field by 4° at both sizes.
+- **Effect of the box on the relaxation.** In the larger box the structure drifts half as much, and the degree of order and the director in the plane relax faster, with and without HI. A likely reason, still to be checked on the structure, is that in the smaller box the chains formed at λ = 5 are long compared with the side of the box, and their periodic images make the rotation of the structure slower.
+- **Director out of the plane.** The slower relaxation with HI seen with 128 particles (ratio 1.38, about 3 standard errors) is not confirmed with 500 particles (1.07 ± 0.19). At λ = 5 that effect came, at least in part, from the size of the box.
+- **Director in the plane.** With 500 particles the hydrodynamic interactions make it relax almost twice as fast (0.73 against 1.34, 3 standard errors). With 128 particles the same trend was within 1.5 standard errors.
+- **Biaxial director.** About 15% slower with HI at both sizes, within 1.5 to 2 standard errors.
+- With 10 realizations the errors at N = 500 are large for the degree of order and of biaxiality, and the times stay lower bounds, because the autocorrelation does not reach zero.
 
 ## Limits
 

@@ -280,6 +280,12 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
   N = 128 (50): τ = 1,05 ± 0,12 contra 1,59 ± 0,10 (limites inferiores); diretor no
   plano 0,73 contra 1,71; demais modos a ~1,5σ; |⟨Q⟩| e ângulo iguais; deriva
   0,014 contra 0,033. Em λ ≥ 4, os tempos de N = 128 dependem da caixa.
+  Sem HI com N = 500 (24/12): τ = 1,24 ± 0,09; razões com/sem HI em N = 500
+  (N = 128): diretor fora do plano 1,07 ± 0,19 (1,38 ± 0,15), diretor no plano
+  0,55 ± 0,09 (0,80 ± 0,11), diretor biaxial 1,19 (1,14), demais a ~1σ. O
+  efeito da HI no diretor fora do plano em λ = 5 não se confirma na caixa maior;
+  a HI acelera o diretor no plano. |⟨Q⟩| −0,08 e ângulo +4° com HI nos dois
+  tamanhos.
 - **Precisão do B17:** a força determinística sai de `FT − F_browniana` em
   precisão simples, com erro de cerca de 10⁻⁵. Não foi alterado, porque mudaria
   a dinâmica; a decisão é do autor.
