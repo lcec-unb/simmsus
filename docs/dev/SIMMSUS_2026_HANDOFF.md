@@ -237,7 +237,7 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
 - **Soma direta:** por imagem mínima, não reproduz a magnetização de volume,
   porque falta o campo de reação. Use torques de Ewald.
 - **Flutuações de velocidade, validação** (`validation/velocity_fluctuations`,
-  seção 9.3 da formulação; tabelas e figuras na pasta):
+  seção 9.4 da formulação; tabelas e figuras na pasta):
   - autodifusão de esferas duras brownianas sem HI: D/D₀ = 0,916, 0,844 e 0,759
     (±0,02) para φ = 0,05, 0,10 e 0,15, contra 1 − 2φ − 1/N. O contato de Hertz
     dá diâmetro efetivo de 1,91; com φ_ef = 0,87 φ, desvios de 0,6, 1,3 e 2σ.
@@ -410,11 +410,11 @@ autor escolha o modelo antes da implementação.
       (Hasimoto), arranjos aleatórios (Batchelor, Brady–Durlofsky,
       Richardson–Zaki), efeito de N e partículas livres.
 - [x] **Flutuações de velocidade e dispersão**
-      (`validation/velocity_fluctuations`, seção 9.3): autodifusão de esferas
+      (`validation/velocity_fluctuations`, seção 9.4): autodifusão de esferas
       duras, arranjos aleatórios contra Caflisch–Luke e partículas livres contra
       Cunha et al. (2002) e Ladd (1997). Resultados na seção 4.
 - [x] **Susceptibilidade complexa** (`validation/complex_susceptibility`,
-      formulação §8.3 e §9.4; 24/12): α = 1, N = 128, 50 realizações, ω de 0,5
+      formulação §8.3 e §9.2; 24/12): α = 1, N = 128, 50 realizações, ω de 0,5
       a 25 (ωτ_B de 0,33 a 17, τ_B = 2/3). λ = 0 contra a hierarquia exata de
       Brown: 20 valores a ≤ 2,5σ (χ′ ~1 % acima em baixa frequência). λ = 1,
       φ = 0,05 contra Berkov et al. (2009), Eq. 30: aumento estático e

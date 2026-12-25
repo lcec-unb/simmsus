@@ -54,6 +54,8 @@ The theoretical curves of the figure are obtained by integrating these equations
 
 <center><img src="susceptibility.png" width="600"></center>
 
+Real (a) and imaginary (b) parts. Symbols: SIMMSUS without magnetic interactions (gray circles), with λ = 1 and φ = 0.05 (blue triangles), and the same with hydrodynamic interactions (orange squares). Lines: equations of Brown (gray), theory of Berkov et al. for λ = 1 and φ = 0.05 (blue) and its weak-field limit (blue, dashed). The error bars are smaller than the symbols.
+
 | ωτ_B | χ′, λ = 0 | Brown | χ′, λ = 1 | Berkov | χ′, λ = 1 with HI |
 |---|---|---|---|---|---|
 | 0.33 | 0.2909 ± 0.0013 | 0.2885 | 0.3161 ± 0.0016 | 0.3156 | 0.3105 ± 0.0017 |

@@ -54,7 +54,7 @@ efeito da HI no diretor fora do plano não se confirma na caixa maior (razão
 (0,55 ± 0,09). Detalhes em `campaigns/tau_M_lambda_rotating/results/README.md`.
 
 Susceptibilidade complexa em campo oscilante concluída em 24/12
-(`validation/complex_susceptibility`, formulação §8.3 e §9.4): λ = 0 bate com
+(`validation/complex_susceptibility`, formulação §8.3 e §9.2): λ = 0 bate com
 Brown; λ = 1, φ = 0,05 bate com Berkov et al. (2009) até ωτ_B = 0,8 e fica
 1 % a 5,5 % abaixo acima disso; HI sem efeito. Questão aberta: χ′ de λ = 0
 ~1 % acima de Brown em baixa frequência (causa não identificada).
@@ -68,7 +68,7 @@ Sedimentação livre longa (T = 600) concluída e incorporada (`51c9ab4`): paine
 
 - Bugs C1 a C8 corrigidos; estatísticas de simulações estáticas (`5b84038`);
   diagnóstico `density_fluctuation.plt` (`b2ed8fe`).
-- Validação completa em `validation/velocity_fluctuations` e na seção 9.3 da
+- Validação completa em `validation/velocity_fluctuations` e na seção 9.4 da
   formulação (`068d79f`, `627ccdf`): autodifusão, arranjos aleatórios contra
   Caflisch–Luke, partículas livres contra Cunha et al. (2002).
 - Decisões do autor:
