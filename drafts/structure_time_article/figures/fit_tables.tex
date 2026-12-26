@@ -1,0 +1,67 @@
+% written by scripts/make_figures.py
+\begin{table}[ht]\centering\footnotesize
+\caption{Fits of the structure time against $\lambda$, $\tau_{Q'}=\tau_0+A\,(e^{b\lambda}-1)$ with $\tau_0=\tau_{\mathrm{iso}}=0.196$, and with $\tau_0$ free.}\label{tab:fit_tau}
+\begin{tabular}{@{}lccc|ccc@{}}\toprule
+ & $A$ & $b$ & $\chi^2/\nu$ & $\tau_0$ (free) & $A$ & $b$ \\\midrule
+without HI & $0.0149 \pm 0.0026$ & $0.885 \pm 0.046$ & 1.75 & $0.2134 \pm 0.0090$ & $(0.72 \pm 0.20)\times10^{-2}$ & $1.049 \pm 0.068$ \\
+with HI & $0.0204 \pm 0.0025$ & $0.834 \pm 0.031$ & 0.89 & $0.196 \pm 0.011$ & $(1.46 \pm 0.33)\times10^{-2}$ & $0.905 \pm 0.052$ \\
+\bottomrule\end{tabular}\end{table}
+\begin{table}[ht]\centering\small
+\caption{Fits of the time of each mode against $\lambda$, $\tau_k=y_0+A\,e^{b\lambda}$, and of the lag angle (degrees, unweighted).}\label{tab:fit_modes_lambda}
+\begin{tabular}{@{}lcccc@{}}\toprule
+ & $y_0$ & $A$ & $b$ & $\chi^2/\nu$ \\\midrule
+degree of order, without HI & $0.1550 \pm 0.0067$ & $0.00083 \pm 0.00033$ & $1.554 \pm 0.091$ & 0.62 \\
+degree of order, with HI & $0.1410 \pm 0.0084$ & $0.0033 \pm 0.0011$ & $1.247 \pm 0.076$ & 1.50 \\
+degree of biaxiality, without HI & $0.1074 \pm 0.0052$ & $0.0022 \pm 0.0010$ & $0.99 \pm 0.11$ & 0.72 \\
+degree of biaxiality, with HI & $0.1069 \pm 0.0049$ & $0.0037 \pm 0.0015$ & $0.941 \pm 0.095$ & 1.36 \\
+biaxial director, without HI & $0.1007 \pm 0.0069$ & $0.0053 \pm 0.0024$ & $0.751 \pm 0.094$ & 1.27 \\
+biaxial director, with HI & $0.0969 \pm 0.0069$ & $0.0079 \pm 0.0030$ & $0.696 \pm 0.075$ & 0.86 \\
+director in the plane, without HI & $0.263 \pm 0.015$ & $0.0035 \pm 0.0015$ & $1.25 \pm 0.10$ & 0.54 \\
+director in the plane, with HI & $0.275 \pm 0.015$ & $0.0042 \pm 0.0018$ & $1.177 \pm 0.097$ & 1.52 \\
+director out of the plane, without HI & $0.105 \pm 0.050$ & $0.092 \pm 0.033$ & $0.489 \pm 0.072$ & 0.64 \\
+director out of the plane, with HI & $0.096 \pm 0.056$ & $0.101 \pm 0.038$ & $0.508 \pm 0.075$ & 1.51 \\
+lag angle, without HI & $1.3 \pm 3.3$ & $10.3 \pm 2.6$ & $0.296 \pm 0.037$ & -- \\
+lag angle, with HI & $-3.1 \pm 4.1$ & $14.1 \pm 3.3$ & $0.267 \pm 0.033$ & -- \\
+\bottomrule\end{tabular}\end{table}
+\begin{table}[ht]\centering\small
+\caption{Fits of the time of each mode against $\phi$ at $\lambda=3$, $\tau_k=A\,e^{b\phi}$, and of the weight of the two director modes, $w_4+w_5=a+b\phi$ (unweighted).}\label{tab:fit_modes_phi}
+\begin{tabular}{@{}lccc@{}}\toprule
+ & $A$ (or $a$) & $b$ & $\chi^2/\nu$ \\\midrule
+degree of order, without HI & $0.348 \pm 0.026$ & $-2.63 \pm 0.36$ & 0.49 \\
+degree of order, with HI & $0.352 \pm 0.024$ & $-1.78 \pm 0.32$ & 2.29 \\
+degree of biaxiality, without HI & $0.1611 \pm 0.0052$ & $-0.88 \pm 0.19$ & 3.11 \\
+degree of biaxiality, with HI & $0.2061 \pm 0.0090$ & $-1.48 \pm 0.22$ & 3.83 \\
+biaxial director, without HI & $0.1851 \pm 0.0077$ & $-1.55 \pm 0.19$ & 1.57 \\
+biaxial director, with HI & $0.2042 \pm 0.0092$ & $-1.36 \pm 0.23$ & 0.19 \\
+director in the plane, without HI & $0.411 \pm 0.016$ & $-0.34 \pm 0.22$ & 2.58 \\
+director in the plane, with HI & $0.454 \pm 0.017$ & $-0.58 \pm 0.22$ & 1.07 \\
+director out of the plane, without HI & $0.564 \pm 0.024$ & $-1.23 \pm 0.27$ & 1.36 \\
+director out of the plane, with HI & $0.610 \pm 0.028$ & $-0.61 \pm 0.29$ & 0.87 \\
+$w_4+w_5$, without HI & $0.6674 \pm 0.0064$ & $0.478 \pm 0.033$ & -- \\
+$w_4+w_5$, with HI & $0.6415 \pm 0.0050$ & $0.542 \pm 0.026$ & -- \\
+\bottomrule\end{tabular}\end{table}
+\begin{table}[ht]\centering\small
+\caption{Fits of $C_{Q'}$ with two exponentials and a constant, $c_{\mathrm{slow}}e^{-t/\tau_{\mathrm{slow}}}+c_{\mathrm{fast}}e^{-t/\tau_{\mathrm{fast}}}+c_\infty$, and reduced $\chi^2$ of the fits with one, two and three exponentials ($\chi^2_p$) and with two exponentials and a constant ($\chi^2_c$). Isolated dipole (two exponentials): $\tau_{\mathrm{slow}}=0.255$, $\tau_{\mathrm{fast}}=0.111$, $c_{\mathrm{slow}}=0.59$.}\label{tab:spectrum}
+\begin{tabular}{@{}llcccccccc@{}}\toprule
+ & $\lambda$ & $\tau_{\mathrm{slow}}$ & $\tau_{\mathrm{fast}}$ & $c_{\mathrm{slow}}$ & $c_\infty$ & $\chi^2_1/\nu$ & $\chi^2_2/\nu$ & $\chi^2_3/\nu$ & $\chi^2_c/\nu$ \\\midrule
+without HI & 1.00 & $0.274$ & $0.103$ & $0.63$ & $0.01$ & 15.4 & 0.10 & 0.02 & 0.02 \\
+without HI & 1.44 & $0.321$ & $0.103$ & $0.62$ & $0.00$ & 24.3 & 0.11 & 0.04 & 0.09 \\
+without HI & 1.89 & $0.323$ & $0.078$ & $0.74$ & $0.00$ & 20.3 & 0.04 & 0.03 & 0.04 \\
+without HI & 2.33 & $0.391$ & $0.084$ & $0.69$ & $0.01$ & 36.2 & 0.09 & 0.03 & 0.04 \\
+without HI & 2.78 & $0.448$ & $0.072$ & $0.77$ & $0.00$ & 34.2 & 0.02 & 0.01 & 0.02 \\
+without HI & 3.22 & $0.511$ & $0.051$ & $0.83$ & $0.00$ & 29.6 & 0.39 & 0.39 & 0.39 \\
+without HI & 3.67 & $0.614$ & $0.049$ & $0.86$ & $0.00$ & 23.7 & 0.26 & 0.26 & 0.26 \\
+without HI & 4.11 & $0.761$ & $0.048$ & $0.88$ & $0.00$ & 16.6 & 0.03 & 0.03 & 0.03 \\
+without HI & 4.56 & $0.767$ & $0.031$ & $0.87$ & $0.06$ & 12.9 & 3.00 & 0.33 & 0.32 \\
+without HI & 5.00 & $0.843$ & $0.026$ & $0.77$ & $0.18$ & 21.2 & 1.18 & 0.23 & 0.23 \\
+with HI & 1.00 & $0.318$ & $0.113$ & $0.54$ & $0.01$ & 18.2 & 0.03 & 0.02 & 0.02 \\
+with HI & 1.44 & $0.326$ & $0.093$ & $0.66$ & $0.00$ & 26.8 & 0.19 & 0.19 & 0.19 \\
+with HI & 1.89 & $0.366$ & $0.085$ & $0.70$ & $0.00$ & 31.7 & 0.08 & 0.08 & 0.08 \\
+with HI & 2.33 & $0.473$ & $0.089$ & $0.67$ & $0.00$ & 44.6 & 0.09 & 0.10 & 0.09 \\
+with HI & 2.78 & $0.479$ & $0.066$ & $0.78$ & $0.00$ & 40.1 & 0.17 & 0.17 & 0.17 \\
+with HI & 3.22 & $0.569$ & $0.053$ & $0.83$ & $0.00$ & 32.2 & 0.61 & 0.62 & 0.61 \\
+with HI & 3.67 & $0.634$ & $0.039$ & $0.89$ & $0.00$ & 19.9 & 1.28 & 1.29 & 1.29 \\
+with HI & 4.11 & $0.756$ & $0.037$ & $0.88$ & $0.02$ & 11.8 & 1.18 & 0.69 & 0.68 \\
+with HI & 4.56 & $0.805$ & $0.019$ & $0.89$ & $0.06$ & 16.1 & 3.76 & 1.65 & 1.63 \\
+with HI & 5.00 & $0.908$ & $0.018$ & $0.82$ & $0.14$ & 27.4 & 1.68 & 0.56 & 0.55 \\
+\bottomrule\end{tabular}\end{table}

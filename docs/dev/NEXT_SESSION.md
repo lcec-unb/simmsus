@@ -53,6 +53,12 @@ efeito da HI no diretor fora do plano não se confirma na caixa maior (razão
 1,07 ± 0,19 contra 1,38 ± 0,15 com N = 128); a HI acelera o diretor no plano
 (0,55 ± 0,09). Detalhes em `campaigns/tau_M_lambda_rotating/results/README.md`.
 
+Esboço de artigo sobre o tempo de estrutura (25/12) em
+`drafts/structure_time_article/` (pasta temporária): modelo com a origem de M^½
+no ruído Browniano, métricas nemáticas e modos, figuras com ajustes exponenciais
+(`scripts/make_figures.py`) e espectro com 2 exponenciais (+ constante para
+λ ≥ 4,56). Próximo passo: o autor revisa e começamos a desenvolver o texto.
+
 Susceptibilidade complexa em campo oscilante concluída em 24/12
 (`validation/complex_susceptibility`, formulação §8.3 e §9.2): λ = 0 bate com
 Brown; λ = 1, φ = 0,05 bate com Berkov et al. (2009) até ωτ_B = 0,8 e fica
