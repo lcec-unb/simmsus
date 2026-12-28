@@ -18,8 +18,11 @@ SELF="$PWD/$(basename "${BASH_SOURCE[0]}")"
 LOG=sweep_bin/all.log
 ALL="1.0 5.0 3.2222 1.8889 4.1111 2.3333 4.5556 1.4444 3.6667 2.7778"
 FRACTIONS="0.15 0.30 0.05 0.20 0.10 0.25"
+# alpha = 5 at lambda = 3, phi = 0.15 is the case phi_0.1500 of the sweeps in phi
+ALPHAS="15 1 7 2 10 3"
 
 # name | executable | hydrodynamic interactions | lambdas | phis | N | realizations | at a time
+# [| alphas (sweep in the Langevin parameter; without it, alpha of simconfig.dat)]
 STAGES=(
   "sweep_lambda_B16_hi|B16|TRUE|$ALL|0.15|128|50|3"
   "sweep_lambda_B16_nohi|B16|FALSE|$ALL|0.15|128|50|3"
@@ -28,14 +31,16 @@ STAGES=(
   "sweep_phi_B17_nohi|B17|FALSE|3|$FRACTIONS|128|50|3"
   "sweep_lambda_B17_hi_N500|B17|TRUE|5.0|0.15|500|10|1"
   "sweep_lambda_B17_nohi_N500|B17|FALSE|5.0|0.15|500|10|1"
+  "sweep_alpha_B17_nohi|B17|FALSE|3|0.15|128|50|3|$ALPHAS"
+  "sweep_alpha_B17_hi|B17|TRUE|3|0.15|128|50|3|$ALPHAS"
 )
 
 status () {
-  local s name exe hi lambdas phis n r jobs total done
+  local s name exe hi lambdas phis n r jobs alphas total done
   date
   for s in "${STAGES[@]}"; do
-    IFS='|' read -r name exe hi lambdas phis n r jobs <<< "$s"
-    total=$(( $(wc -w <<< "$lambdas") * $(wc -w <<< "$phis") ))
+    IFS='|' read -r name exe hi lambdas phis n r jobs alphas <<< "$s"
+    total=$(( $(wc -w <<< "$lambdas") * $(wc -w <<< "$phis") * $(wc -w <<< "${alphas:-x}") ))
     done=$(ls "$name"/*/finished 2>/dev/null | wc -l)
     printf '%-28s %2d of %2d finished\n' "$name" "$done" "$total"
   done
@@ -65,13 +70,14 @@ run_all () {
 
   local s name exe hi lambdas phis n r jobs failed=0
   for s in "${STAGES[@]}"; do
-    IFS='|' read -r name exe hi lambdas phis n r jobs <<< "$s"
+    IFS='|' read -r name exe hi lambdas phis n r jobs alphas <<< "$s"
     if [[ ! -x sweep_bin/simmsus_$exe.ex ]]; then
       echo "$(date): ERROR: sweep_bin/simmsus_$exe.ex not found, stopped before $name"; exit 1
     fi
     echo "$(date): $name"
     SIMMSUS_EXE="$PWD/sweep_bin/simmsus_$exe.ex" MODE=OPENACC JOBS="$jobs" HI="$hi" \
-      LAMBDAS="$lambdas" PHIS="$phis" N="$n" REALIZATIONS="$r" ./run.sh "$name" 9>&- || failed=1
+      LAMBDAS="$lambdas" PHIS="$phis" ALPHAS="$alphas" N="$n" REALIZATIONS="$r" \
+      ./run.sh "$name" 9>&- || failed=1
     python3 -B analyze_relaxation.py "$name" 9>&- || failed=1
   done
   echo "$(date): end"

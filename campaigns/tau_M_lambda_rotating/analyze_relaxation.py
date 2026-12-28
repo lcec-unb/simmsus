@@ -4,7 +4,8 @@
 Usage: ./analyze_relaxation.py <sweep folder> [--start 20] [--tmax 6]
 
 Reads nematic_tensor.plt of every lambda_* folder (or phi_*, in a sweep in volume
-fraction) and writes to <sweep>/analysis, where <x> is the value of lambda or phi:
+fraction, or alpha_*, in a sweep in the Langevin parameter) and writes to
+<sweep>/analysis, where <x> is the value of lambda, phi or alpha:
 
   correlation_<x>.dat        autocorrelation function and its fits
   relaxation.dat             relaxation times against x
@@ -196,7 +197,7 @@ def main():
     summary, fits, comps, cfits = [], [], [], []
 
     paths = []
-    for var in ("lambda", "phi"):
+    for var in ("lambda", "phi", "alpha"):
         paths = paths or sorted(glob.glob(os.path.join(a.sweep, var + "_*", "nematic_tensor.plt")))
         if paths:
             break
@@ -206,7 +207,8 @@ def main():
             continue
         cfg = os.path.join(folder, "simconfig.dat")
         # value of the parameter of the sweep
-        lam = float(parameter(cfg, "LAMBDA" if var == "lambda" else "VOLUME FRACTION OF PARTICLES"))
+        lam = float(parameter(cfg, {"lambda": "LAMBDA", "phi": "VOLUME FRACTION OF PARTICLES",
+                                    "alpha": "ALPHA"}[var]))
         nrea = int(parameter(cfg, "NUMBER OF REALIZATIONS"))
         omega = float(parameter(cfg, "FREQUENCY 1 OF THE MAGNETIC FIELD"))
         t, q = read_tensor(path, nrea)
