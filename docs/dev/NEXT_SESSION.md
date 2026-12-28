@@ -79,7 +79,19 @@ da figura 5 e fica só na tabela), SIMMSUS citado pelo GitHub com as tags
 `ablation-B16`/`ablation-B17`, artigo companheiro "in publication". Questões
 abertas para o autor: o resumo cita o campo como parâmetro variado e a
 comparação com o tempo de relaxação da magnetização, que ainda não foram
-feitos (há `magnetization_realizations.plt` nas rodadas); DOI via Zenodo.
+feitos (há `magnetization_realizations.plt` nas rodadas); DOI via Zenodo
+(fica para o autor, tarefa futura).
+
+Para a v4 (28/12): varredura em α (1, 2, 3, 7, 10, 15) em λ = 3, φ = 0,15,
+N = 128, 50 realizações, com e sem HI, na fila do `run_all.sh` desde 17h18
+(executável B17; α = 5 é o caso phi_0.1500 das varreduras em φ); término
+previsto na manhã de 29/12. Tempo de relaxação da magnetização no referencial
+girante (`analyze_magnetization.py`) já calculado para todas as varreduras:
+τ_M = 1,1 a 1,3 τ_Q′ (dipolo isolado: 0,258 contra 0,196, razão 1,32), ou
+seja, magnetização e estrutura relaxam juntas; a separação de escalas que o
+resumo do autor afirma só existe contra o tempo de uma partícula isolada
+(τ_Q′/τ_M,iso até 6,7 em λ = 5) ou contra τ_B (até 2,6). Discutir com o autor
+antes de escrever a v4.
 
 Susceptibilidade complexa em campo oscilante concluída em 24/12
 (`validation/complex_susceptibility`, formulação §8.3 e §9.2): λ = 0 bate com
