@@ -1,0 +1,1559 @@
+\documentclass[a4paper,fleqn,amsmath,amssymb]{cas-dc}
+\usepackage[numbers]{natbib}
+\usepackage{graphicx}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{etoolbox}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{bm}
+% CMR text fonts look poor without cm-super; use Latin Modern when the
+% Charis font of the class is not installed
+\IfFileExists{charis.sty}{}{\usepackage{lmodern}}
+
+\graphicspath{{../figures/}}
+\providecommand{\bibinfo}[2]{#2}
+\providecommand{\newblock}{}
+
+\newcommand{\bx}{\bm x}
+\newcommand{\bu}{\bm u}
+\newcommand{\bd}{\bm d}
+\newcommand{\bF}{\bm F}
+\newcommand{\bT}{\bm T}
+\newcommand{\bom}{\bm\omega}
+\newcommand{\bM}{\mathbf M}
+\newcommand{\bR}{\mathbf R}
+\newcommand{\bI}{\mathbf I}
+\newcommand{\bQ}{\mathbf Q}
+\newcommand{\hh}{\hat{\bm h}}
+\newcommand{\hr}{\hat{\bm r}}
+\newcommand{\note}[1]{\textcolor{red!70!black}{[\textit{#1}]}}
+
+\begin{document}
+\let\WriteBookmarks\relax
+\def\floatpagepagefraction{1}
+\def\textpagefraction{.001}
+
+\shorttitle{Relaxation modes of the structure of a magnetic suspension in a rotating field}
+\shortauthors{Authors to be completed}
+
+\title [mode = title]{Relaxation modes of the structure of Brownian magnetic
+suspensions in rotating fields: roles of dipolar and hydrodynamic interactions}
+
+\author[1]{Authors to be completed}
+\affiliation[1]{organization={Affiliations to be completed}}
+
+\begin{abstract}
+\note{To be written by the authors.}
+\vspace*{2.6cm}
+\end{abstract}
+
+\begin{keywords}
+Magnetic suspension \sep Rotating field \sep Structural relaxation \sep Nematic
+order tensor \sep Hydrodynamic interactions \sep Brownian dynamics
+\end{keywords}
+
+\maketitle
+
+%======================================================================
+\section{Introduction}
+\label{sec:intro}
+%======================================================================
+\note{To be written by the authors.}
+
+%======================================================================
+\section{Problem formulation}
+\label{sec:formulation}
+%======================================================================
+
+The simulations of this work were performed with the open-source code SIMMSUS
+\cite{simmsus}, whose formulation has been described in previous articles
+\cite{Gontijo2015,Gontijo2017,Guimaraes2020,Gontijo2025}. In this section we
+summarize only what is needed to understand and reproduce the present results,
+and we state explicitly the physical hypotheses behind each ingredient of the
+model. Particular attention is given to the Brownian displacements of
+particles that interact through the liquid, because the way these displacements
+are generated determines whether the simulated suspension reaches the correct
+thermodynamic state, and therefore whether the effect of the hydrodynamic
+interactions on the structure can be trusted.
+
+\subsection{System and applied field}
+\label{sec:system}
+
+We consider a monodisperse suspension of $N$ rigid spheres of radius $a$ in a
+Newtonian liquid of viscosity $\eta$ at temperature $T$. The spheres occupy a
+cubic box of side $L$, which is replicated periodically in the three directions
+to represent an unbounded suspension. The volume fraction of the particles is
+\begin{equation}
+  \phi=\frac{4\pi a^{3}}{3}\,\frac{N}{L^{3}}.
+  \label{eq:phi}
+\end{equation}
+Each sphere carries a permanent magnetic dipole $\bm m_i=m\,\bd_i$, with
+$|\bd_i|=1$. We assume that the dipole is locked to the particle, so that it
+changes its direction only when the particle rotates. This rigid-dipole
+hypothesis corresponds to particles for which the N\'eel time of internal
+reversal of the magnetization is much longer than the Brownian time of
+rotation, $\tau_N\gg\tau_B$, which is the case of magnetite cores larger than
+about $16$--$18$~nm \cite{GontijoCunha2026}. The suspension is subjected to a
+uniform field of constant magnitude $H_0$ that rotates in the $yz$ plane with
+angular frequency $\omega$,
+\begin{equation}
+  \bm H(t)=H_0\,\hh(t),\qquad \hh(t)=(0,\ \sin\omega t,\ \cos\omega t).
+  \label{eq:field}
+\end{equation}
+
+Figure~\ref{fig:system}(a) illustrates the situation. The field exerts a torque
+on each dipole and drags it around. Because the rotation of a particle in the
+liquid is resisted by viscous friction, the dipoles follow the field with a
+delay, and their mean direction, the director $\bm n$ defined in
+Sec.~\ref{sec:Q}, stays behind the field by a lag angle $\delta$. When the
+dipoles interact, they also attract each other and form chains, whose axes tend
+to follow the director. The question addressed in this work is how fast this
+structure forgets a fluctuation: how long it takes for a chain that grew too
+long, or a director that moved out of the plane of the field, to return to the
+mean state, and how this time depends on the strength of the dipolar
+interactions, on the concentration, and on the hydrodynamic coupling between
+the particles.
+
+\begin{figure*}
+\centering
+\includegraphics[width=0.92\textwidth]{schematic_system.pdf}
+\caption{Schematic of the problem. (a) Suspension of magnetic spheres in a
+periodic box, seen in the plane of the field ($yz$). The arrows inside the
+spheres are their dipoles. The field $\hh(t)$ turns with angular frequency
+$\omega$, and the mean direction of the dipoles, the director $\bm n$, stays
+behind it by the lag angle $\delta$. Dipolar interactions form chains that tend to
+be aligned with $\bm n$. (b) Axes that turn with the field, in which the field is
+fixed along $\hat{\bm z}'$. The shaded ellipse represents the mean distribution of
+the orientations of the dipoles, elongated along $\bm n$. The principal axes used to
+analyse its fluctuations are $\bm n$, $\bm e_2=\bm n\times\hat{\bm x}$ in the plane
+of the field, and the normal to that plane, $\bm e_1=\hat{\bm x}$, which points
+towards the reader. The drawing is qualitative.}
+\label{fig:system}
+\end{figure*}
+
+\subsection{Dimensionless parameters}
+\label{sec:groups}
+
+Lengths are made dimensionless with the radius $a$, so that two equal spheres
+touch at a distance between centres $r=2$. Times are made dimensionless with the
+Brownian time $a^{2}/D$, where $D=k_BT/6\pi\eta a$ is the Stokes--Einstein
+diffusion coefficient of an isolated sphere. This choice is natural here, because
+neither sedimentation nor shear is imposed and thermal motion is the only source
+of motion besides the field. In the input of SIMMSUS it corresponds to a
+reference P\'eclet number $\mathrm{Pe}^{*}=1$. Forces are scaled with $k_BT/a$
+and torques with $k_BT$. With these scales, the rotational diffusion coefficient
+of an isolated sphere, $D_r=k_BT/8\pi\eta a^{3}$, becomes $D_r=3/4$, and its
+orientation relaxes in the Brownian rotational time
+\begin{equation}
+  \tau_B=\frac{1}{2D_r}=\frac{2}{3}\,\frac{a^{2}}{D}.
+  \label{eq:tauB}
+\end{equation}
+The same factor $3/4$ converts a torque, in units of $k_BT$, into an angular
+velocity in units of $D/a^{2}$.
+
+Four dimensionless groups define the physical state of the suspension. The
+dipolar coupling parameter
+\begin{equation}
+  \lambda=\frac{\mu_0m^{2}}{4\pi d^{3}k_BT},\qquad d=2a,
+  \label{eq:lambda}
+\end{equation}
+compares the dipolar energy of two touching particles with the thermal energy.
+Two dipoles in contact and aligned head to tail have energy $-2\lambda k_BT$; side
+by side and antiparallel, $-\lambda k_BT$. Chains appear when these energies
+exceed a few $k_BT$, that is, for $\lambda$ of order one and above. The Langevin
+parameter
+\begin{equation}
+  \alpha=\frac{\mu_0mH_0}{k_BT}
+  \label{eq:alpha}
+\end{equation}
+compares the energy of a dipole in the field with the thermal energy, and
+measures how strongly the field aligns an isolated dipole. The volume fraction
+$\phi$, Eq.~\eqref{eq:phi}, controls how many neighbours each particle has, and
+therefore both the number of dipolar contacts and the strength of the
+hydrodynamic coupling. Finally, the dimensionless frequency $\omega a^{2}/D$
+compares the period of the field with the Brownian time; equivalently, the
+single-particle magnetic Deborah number is
+$\mathrm{De}^{0}_{\mathrm{mag}}=\omega\tau_B$ \cite{GontijoCunha2026}.
+
+All the simulations of this work use $\alpha=5$ and $\omega=1$, that is,
+$\omega\tau_B=2/3$. The field is therefore strong enough to align an isolated
+dipole well (the mean projection of an isolated dipole on the field is $0.76$),
+and slow enough for an isolated dipole to follow it with a moderate lag. The
+dipolar coupling is varied from $\lambda=1$ to $5$ at $\phi=0.15$, and the
+volume fraction from $\phi=0.05$ to $0.30$ at $\lambda=3$. Each sweep is made
+with and without hydrodynamic interactions. Table~\ref{tab:params} lists all the
+parameters.
+
+\subsection{Equations of motion}
+\label{sec:motion}
+
+The particle Reynolds number is assumed to be very small, $Re_p\ll1$, so that the
+inertia of the particles and of the liquid is negligible and the flow is a
+creeping flow. Under this hypothesis, the forces and torques on each particle are
+balanced at every instant, and the velocities follow directly from the forces
+through the mobility of the suspension. For the $3N$ translational velocities
+$\bu$ of a configuration, in dimensionless form,
+\begin{equation}
+  \bu=\bM\cdot\bF+\bu^{\mathrm B},
+  \qquad
+  \bF_i=\bF_i^{\mathrm{dip}}+\bF_i^{\mathrm{rep}}+\bF_i^{\mathrm{cont}},
+  \label{eq:trans}
+\end{equation}
+where $\bF_i$ is the sum of the non-hydrodynamic, non-Brownian forces on particle
+$i$ (dipolar, short-range repulsion and contact, Sec.~\ref{sec:forces}),
+$\bM$ is the $3N\times3N$ mobility matrix of the suspension
+(Sec.~\ref{sec:mobility}), and $\bu^{\mathrm B}$ is the Brownian velocity
+(Sec.~\ref{sec:brownian}). Without hydrodynamic interactions each particle moves
+with the mobility of an isolated sphere, $\bM=\bI$, and
+$\bu_i=\bF_i+\bu_i^{\mathrm B}$. Gravity is neglected, as appropriate for
+colloidal particles whose settling is slow compared with their Brownian motion.
+
+The rotation is treated in the same overdamped way, but each particle rotates
+with the mobility of an isolated sphere:
+\begin{equation}
+  \bom_i=\tfrac34\big(\bT_i^{\mathrm{dip}}+\bT_i^{\mathrm{ext}}\big)+\bom_i^{\mathrm B},
+  \qquad
+  \frac{d\bd_i}{dt}=\bom_i\times\bd_i .
+  \label{eq:rot}
+\end{equation}
+In other words, the hydrodynamic interactions are retained in the translation
+and omitted in the rotation: the rotation of a particle does not set its
+neighbours in rotation or in translation, and the translation of a particle does
+not make its neighbours rotate. This leading-order approximation is motivated by
+the different decay of the disturbances: the flow caused by a force on a
+particle decays as $1/r$, while that caused by a torque decays as $1/r^{2}$
+\cite{GontijoCunha2026}. The faster decay does not by itself bound the error, and
+the rotational couplings may matter in dense suspensions and in chains; this
+limitation must be kept in mind when the effect of the hydrodynamic interactions
+is interpreted in Sec.~\ref{sec:res_hi}. An important consequence is that, in the
+present model, the hydrodynamic interactions can change the orientation of the
+dipoles only indirectly, by changing the positions of the particles, which in
+turn change the dipolar torques.
+
+\subsection{Forces and torques}
+\label{sec:forces}
+
+The field exerts on each dipole the torque
+\begin{equation}
+  \bT_i^{\mathrm{ext}}=\alpha\,\bd_i\times\hh(t),
+  \label{eq:text}
+\end{equation}
+and no force, because it is uniform. The dipoles are treated as point dipoles at
+the centres of the spheres. For a pair at distance $r$ along the unit vector
+$\hr$ from $j$ to $i$, the dipolar force and torque on $i$ are
+\begin{align}
+  \bF_{ij}^{\mathrm{dip}}&=\frac{24\lambda}{r^{4}}\Big[(\bd_i\cdot\bd_j)\hr+(\bd_i\cdot\hr)\bd_j
+  \nonumber\\
+  &\qquad+(\bd_j\cdot\hr)\bd_i-5(\bd_i\cdot\hr)(\bd_j\cdot\hr)\hr\Big],\nonumber\\
+  \bT_{ij}^{\mathrm{dip}}&=\frac{8\lambda}{r^{3}}\,\bd_i\times\big[3(\bd_j\cdot\hr)\hr-\bd_j\big].
+  \label{eq:dip}
+\end{align}
+The prefactors follow from $\mu_0m^{2}/4\pi k_BT=8\lambda a^{3}$. Dipolar forces
+decay as $1/r^{4}$ and torques as $1/r^{3}$; the sum of the torques over the
+periodic images converges only conditionally. Both are therefore summed over the
+periodic lattice by the Ewald method \cite{Ewald1921,Deleeuw1980}, which splits
+each sum into a rapidly converging part in real space and another in reciprocal
+space. The term of zero wave vector is omitted, which corresponds to conducting
+(``tin-foil'') boundary conditions at infinity: the periodic sample is not
+subjected to a demagnetizing field, as in a long sample magnetized along its axis.
+
+Two short-range forces act between particles that are close to each other. The
+first represents the resistance of the surfactant layer and of the thin liquid
+film between two particles, which keeps them from touching,
+\begin{equation}
+  \bF_{ij}^{\mathrm{rep}}=10\,e^{-(r-2)/0.01}\,\hr,\qquad 0\le r-2\le0.2 .
+  \label{eq:rep}
+\end{equation}
+The second is a Hertz contact force that separates particles that overlap,
+\begin{equation}
+  \bF_{ij}^{\mathrm{cont}}=k_n\,(2-r)^{3/2}\,\hr,\qquad r<2 .
+  \label{eq:hertz}
+\end{equation}
+The stiffness $k_n$ is chosen at the beginning of each simulation so that the
+forces that press two particles together (the dipolar attraction at contact,
+$3\lambda$, and the thermal force) produce an overlap of about one tenth of the
+radius. This gives $k_n=943$ for $\lambda=1$ and $k_n=1490$ for $\lambda=5$. A
+softer contact would allow larger overlaps, inside which the dipolar attraction
+acts for longer, which is equivalent to a stronger coupling; with this choice the
+contact affects neither the magnetization nor the number of contacts beyond the
+statistical error for $\lambda\le2$ \cite{simmsus}.
+
+\subsection{Mobility of a concentrated suspension}
+\label{sec:mobility}
+
+For an isolated sphere the dimensionless mobility is the identity. In a
+suspension, the force on one particle sets the liquid in motion, and this flow
+drags the other particles, so that the velocity of each particle depends on the
+forces on all of them. We describe this coupling with the Rotne--Prager--Yamakawa
+(RPY) mobility \cite{rotne1969,yamakawa1970}, which is the far-field mobility of
+two spheres corrected for their finite size,
+\begin{equation}
+  \bM_{ij}=\Big(\frac{3}{4r}+\frac{1}{2r^{3}}\Big)\bI
+           +\Big(\frac{3}{4r}-\frac{3}{2r^{3}}\Big)\hr\hr,
+  \quad r\ge2,
+  \label{eq:rpy}
+\end{equation}
+with $\bM_{ii}=\bI$,
+and, for spheres that overlap,
+\begin{equation}
+  \bM_{ij}=\Big(1-\frac{9r}{32}\Big)\bI+\frac{3r}{32}\,\hr\hr,\qquad r<2 .
+  \label{eq:rpyov}
+\end{equation}
+The form \eqref{eq:rpyov} is continuous with \eqref{eq:rpy} at contact and tends
+to the self mobility as $r\to0$. Its main property is that it keeps $\bM$
+positive definite for any configuration, which is required in
+Sec.~\ref{sec:brownian}. Because the disturbance of a force decays as $1/r$, the
+sum of Eq.~\eqref{eq:rpy} over the periodic images does not converge absolutely;
+it is evaluated with the Ewald summation of Beenakker \cite{Beenakker1986}.
+
+The RPY mobility contains the long-range part of the hydrodynamic interactions
+and the finite size of the particles, but neither the lubrication between nearly
+touching particles nor the disturbance caused by the rigidity of the particles
+(stresslets). For a simple cubic array of spheres, it reproduces the first three
+terms of the exact settling velocity \cite{hasimoto1959}, and for random
+suspensions the mean settling velocity of Brady and Durlofsky \cite{brady1988}
+within $1\%$ up to $\phi=0.18$ \cite{simmsus}. It is therefore most reliable in
+dilute and moderately concentrated suspensions; the highest volume fraction used
+here, $\phi=0.30$, is at the edge of that range.
+
+\subsection{Brownian motion consistent with the mobility}
+\label{sec:brownian}
+
+When the particles interact through the liquid, their Brownian displacements
+cannot be drawn independently of each other. This section shows why, and where
+the square root of the mobility in the Brownian velocity comes from. The
+derivation is written with dimensions; we return to the units of the paper at the
+end.
+
+\paragraph{Force balance with thermal forces.} Without inertia, the forces on
+each particle balance at every instant. Besides the forces $\bF$ exerted by the
+other particles and by the field, each particle feels the drag of the liquid and a
+random force $\bF^{\mathrm R}$, the net effect of the collisions with the
+molecules of the liquid. For the $3N$ velocities of a configuration, the drag is
+$-\bR\cdot\bu$, where $\bR=\bM^{-1}$ is the resistance matrix: the force on a
+particle depends on the velocities of all of them, because they are coupled by
+the flow of the liquid. The balance $-\bR\cdot\bu+\bF+\bF^{\mathrm R}=\bm0$ gives
+\begin{equation}
+  \bu=\bM\cdot\bF+\bM\cdot\bF^{\mathrm R}.
+  \label{eq:langevin}
+\end{equation}
+The first term is the deterministic velocity of Eq.~\eqref{eq:trans}; the second
+is the Brownian velocity, $\bu^{\mathrm B}=\bM\cdot\bF^{\mathrm R}$.
+
+\paragraph{Fluctuation--dissipation theorem.} The random force and the drag have
+the same origin, and their strengths are related. The random force has zero mean,
+no memory on the time scale of the particles, and the covariance
+\begin{equation}
+  \big\langle\bF^{\mathrm R}(t)\,\bF^{\mathrm R}(t')\big\rangle
+  =2k_BT\,\bR\,\delta(t-t').
+  \label{eq:fdt_force}
+\end{equation}
+This is the fluctuation--dissipation theorem: the same matrix $\bR$ that
+dissipates the motion of the particles sets the size and the correlations of the
+thermal forces. For an isolated sphere $\bR=6\pi\eta a\,\bI$, and
+Eq.~\eqref{eq:fdt_force} gives back the Stokes--Einstein relation. Two particles
+close to each other, however, share the liquid between them, and the thermal
+forces on them are correlated through the off-diagonal blocks of $\bR$.
+
+\paragraph{Covariance of the Brownian displacements.} From
+Eqs.~\eqref{eq:langevin} and \eqref{eq:fdt_force}, and since $\bM$ and $\bR$ are
+symmetric, the Brownian velocities have the covariance
+\begin{align}
+  \big\langle\bu^{\mathrm B}(t)\,\bu^{\mathrm B}(t')\big\rangle
+  &=\bM\cdot\big(2k_BT\,\bR\big)\cdot\bM\,\delta(t-t')\nonumber\\
+  &=2k_BT\,\bM\,\delta(t-t').
+\end{align}
+The resistance has disappeared. Over a time step $\Delta t$, short compared with
+the time in which the configuration changes, the Brownian displacements
+$\Delta\bx^{\mathrm B}=\int_t^{t+\Delta t}\bu^{\mathrm B}\,dt'$ are Gaussian, with
+zero mean and
+\begin{equation}
+  \big\langle\Delta\bx^{\mathrm B}\,\Delta\bx^{\mathrm B}\big\rangle=2k_BT\,\bM\,\Delta t .
+  \label{eq:fdt}
+\end{equation}
+This is the generalization of the Einstein relation
+$\langle\Delta x^{2}\rangle=2D\,\Delta t$ to many interacting particles: the
+diffusion tensor of the suspension is $k_BT\,\bM$
+\cite{ermak1978,batchelor1976}.
+
+\paragraph{The square root of the mobility.} Equation~\eqref{eq:fdt} fixes only
+the covariance of the displacements, and any Gaussian vector with that covariance
+can be used; it is not necessary to compute $\bR$ and $\bF^{\mathrm R}$. Take $3N$
+independent Gaussian numbers $\bm\xi$ with $\langle\bm\xi\bm\xi\rangle=\bI$ and a
+matrix $\mathbf B$. The vector
+$\Delta\bx^{\mathrm B}=\sqrt{2k_BT\Delta t}\;\mathbf B\cdot\bm\xi$ has the
+covariance $2k_BT\Delta t\,\mathbf B\cdot\mathbf B^{\mathsf T}$, and
+Eq.~\eqref{eq:fdt} is satisfied if
+\begin{equation}
+  \mathbf B\cdot\mathbf B^{\mathsf T}=\bM .
+  \label{eq:BBt}
+\end{equation}
+$\mathbf B$ is a square root of the mobility. It exists because $\bM$ is positive
+definite, which is why the overlapping form \eqref{eq:rpyov} matters. Different
+choices of $\mathbf B$, such as the Cholesky factor or the symmetric square root
+$\bM^{1/2}$, give displacements with the same statistics; we use the symmetric
+root. In the units of the paper ($a$, $a^{2}/D$, $k_BT/a$), the velocity of
+Eq.~\eqref{eq:trans} becomes
+\begin{equation}
+  \bu=\bM\cdot\bF+\bM^{1/2}\cdot\bF^{\mathrm B},\qquad
+  \big\langle\bF^{\mathrm B}\bF^{\mathrm B}\big\rangle=\frac{2}{\Delta t}\,\bI,
+  \label{eq:sqrtM}
+\end{equation}
+where $\bF^{\mathrm B}$ are independent Brownian forces, those that each particle
+would feel if it were alone. Then
+$\langle\Delta\bx^{\mathrm B}\Delta\bx^{\mathrm B}\rangle
+=\Delta t^{2}\,\bM^{1/2}\cdot(2\bI/\Delta t)\cdot\bM^{1/2}=2\bM\,\Delta t$, which is
+Eq.~\eqref{eq:fdt} in these units. For an isolated particle $\bM^{1/2}=\bI$ and the
+usual Brownian displacement is recovered. In SIMMSUS each $\bF^{\mathrm B}_i$ has a
+fixed modulus, $\sqrt{6/\Delta t}$, and a random direction; it is not Gaussian,
+but it has the right covariance, and its sum over many steps is Gaussian by the
+central limit theorem.
+
+\paragraph{Why it matters: correlated displacements of neighbours.}
+Figure~\ref{fig:pair} shows what Eq.~\eqref{eq:fdt} implies for two particles. The
+relative displacement of a pair has the diffusivity $2(1-M_{\parallel})$ along the
+line of centres and $2(1-M_{\perp})$ across it, where $M_{\parallel}$ and $M_{\perp}$
+are the components of the pair mobility \eqref{eq:rpy} along and across $\hr$
+\cite{batchelor1976}; the motion of the pair as a whole has $2(1+M_{\parallel})$
+along the line. Two particles in contact therefore separate with less than half
+of the diffusivity of independent particles, because the liquid between them must
+be squeezed out or sucked in, and move together faster, because each one drags
+the liquid that carries the other. With independent Brownian displacements and
+the mobility $\bM$ in the deterministic term only, the relative diffusivity would
+be $2$ at all distances: neighbours would separate as freely as distant particles,
+while the dipolar attraction that brings them together would be hindered by the
+liquid. The balance between thermal and dipolar forces, and with it the
+structure, would be biased towards separated particles.
+
+\begin{figure}
+\centering
+\includegraphics[width=\columnwidth]{pair_diffusion.pdf}
+\caption{Diffusivity of the relative displacement of two spheres (blue) along
+and across their line of centres, and of their common displacement along that line
+(red), from the RPY mobility, Eqs.~\eqref{eq:rpy}--\eqref{eq:rpyov}, with Brownian
+displacements that satisfy Eq.~\eqref{eq:fdt}. Units of the single-particle
+diffusivity $D$. Dashed line: relative (or common) diffusivity of particles with
+independent Brownian displacements. The shaded region corresponds to overlapping
+spheres, which the soft contact of Eq.~\eqref{eq:hertz} allows to a depth of about
+$0.1a$.}
+\label{fig:pair}
+\end{figure}
+
+\paragraph{Drift and equilibrium.} The same conclusion can be reached from the
+Smoluchowski equation for the probability $P$ of the configurations,
+$\partial_tP=\nabla\cdot\big[\bM\cdot(k_BT\,\nabla P-\bF P)\big]$, whose
+stationary solution, for forces that derive from a potential, $\bF=-\nabla U$,
+is the Boltzmann distribution $P\propto e^{-U/k_BT}$. This holds only because the
+diffusion tensor is $k_BT\,\bM$, Eq.~\eqref{eq:fdt}. As a consequence, in thermal
+equilibrium the structure of the suspension does not depend on its mobility, and
+the hydrodynamic interactions change only how fast the suspension moves between
+configurations, not which configurations it visits. In a rotating field the
+suspension is not in equilibrium, because the field keeps doing work on the
+dipoles, and the hydrodynamic interactions may change the steady structure as
+well; with consistent Brownian displacements, any such change is a genuine
+non-equilibrium effect and not an artefact of the noise. The step that integrates
+the Smoluchowski equation also contains the drift
+$k_BT\,(\nabla\cdot\bM)\,\Delta t$ \cite{ermak1978}. It is zero for the RPY
+mobility, also with the overlapping form, so the explicit Euler--Maruyama step
+needs no additional term.
+
+\paragraph{Computation of $\bM^{1/2}\cdot\bF^{\mathrm B}$.} The exact square root
+of a $3N\times3N$ matrix costs $O(N^{3})$ operations. We use the Lanczos method
+\cite{ando2012}, which needs only products of $\bM$ with vectors. Starting from
+$\bm v_1=\bF^{\mathrm B}/|\bF^{\mathrm B}|$, $m$ products build an orthonormal basis
+$\mathbf V=(\bm v_1,\dots,\bm v_m)$ in which $\bM$ is a tridiagonal matrix
+$\mathbf T$, and
+\begin{equation}
+  \bM^{1/2}\cdot\bF^{\mathrm B}\simeq|\bF^{\mathrm B}|\,\mathbf V\cdot\mathbf T^{1/2}\cdot\bm e_1 ,
+\end{equation}
+with the square root of the small matrix $\mathbf T$ obtained from its
+eigenvalues. The iterations stop when the result changes by less than $10^{-3}$,
+which takes $8$ to $10$ products, so that the cost per step is that of assembling
+$\bM$, $O(N^{2})$. The rotational Brownian velocity has independent components,
+$\langle\bom^{\mathrm B}\bom^{\mathrm B}\rangle=2D_r\bI/\Delta t$, because the
+rotation is not coupled through the liquid in this model.
+
+%======================================================================
+\section{Description of the structure and of its relaxation}
+\label{sec:metrics}
+%======================================================================
+
+The simulations give the positions and the dipoles of all particles at every
+time step. To answer the question of Sec.~\ref{sec:system}, we need a description
+of the orientational structure that is compact, that separates the mean state
+from its fluctuations, and that distinguishes the different ways in which the
+structure can fluctuate. This section builds that description step by step,
+following and extending the methodology outlined in
+Ref.~\cite{GontijoCunha2026}.
+
+\subsection{Nematic order tensor in the rotating frame}
+\label{sec:Q}
+
+The orientation of the $N$ dipoles of one realization $j$ of the suspension is
+described by the nematic order tensor \cite{degennes}
+\begin{equation}
+  \bQ_j(t)=\frac{1}{N}\sum_{i=1}^{N}\Big(\tfrac32\,\bd_i\bd_i-\tfrac12\,\bI\Big),
+  \label{eq:Q}
+\end{equation}
+which is symmetric and has zero trace. It vanishes for isotropic orientations, and
+for dipoles all parallel or antiparallel to a direction $\bm n$ it equals
+$\tfrac32\bm n\bm n-\tfrac12\bI$. Its largest eigenvalue $S$ is the scalar order
+parameter, and the corresponding eigenvector is the director $\bm n$. Because
+$\bd_i$ enters twice, $\bQ$ does not distinguish a dipole from its reverse: it
+describes the alignment of the axes of the dipoles, which is also the alignment
+of the axes of the chains they form. We use $\bQ$ rather than the magnetization
+for this reason: the magnetization measures how many dipoles point along the
+field, while $\bQ$ also measures how the structure is shaped and oriented.
+
+Seen from the laboratory, the structure turns with the field. Even a structure that
+did not fluctuate at all would lose the memory of its orientation in a time of
+order $1/\omega$, simply because it turns, and an autocorrelation computed in the
+laboratory would measure the rotation of the field rather than the relaxation of the
+structure. We therefore write the tensor in axes that turn with the field,
+\begin{equation}
+  \bQ_j'(t)=\mathbf R(t)\,\bQ_j(t)\,\mathbf R^{\mathsf T}(t),
+  \label{eq:Qrot}
+\end{equation}
+with the rotation
+\begin{equation}
+  \mathbf R(t)=\begin{pmatrix}1&0&0\\0&\cos\omega t&-\sin\omega t\\
+               0&\sin\omega t&\cos\omega t\end{pmatrix},
+\end{equation}
+so that $\mathbf R\,\hh=\hat{\bm z}$ (Fig.~\ref{fig:system}b). In these axes the
+mean structure is at rest, and only its fluctuations change in time. After a
+transient, the mean structure
+\begin{equation}
+  \bar\bQ=\big\langle\bQ_j'(t)\big\rangle_{t,j}
+\end{equation}
+is the average over time and realizations, and the fluctuation of realization $j$
+is $\delta\bQ_j(t)=\bQ_j'(t)-\bar\bQ$. We characterize the mean structure by its
+norm $|\bar\bQ|=(\bar\bQ:\bar\bQ)^{1/2}$, which is $0$ for isotropic and
+$\sqrt{3/2}\simeq1.22$ for perfectly aligned dipoles, and by the lag angle of its
+director behind the field, $\delta=\operatorname{atan2}(-\bar n_y,\bar n_z)$.
+
+\subsection{Structure time}
+\label{sec:tau}
+
+The memory of the structure is measured by the normalized autocorrelation of its
+fluctuations,
+\begin{equation}
+  C_{Q'}(t)=\frac{\sum_j\big\langle\delta\bQ_j(t_0+t):\delta\bQ_j(t_0)\big\rangle_{t_0}}
+                {\sum_j\big\langle\delta\bQ_j(t_0):\delta\bQ_j(t_0)\big\rangle_{t_0}},
+  \label{eq:CQ}
+\end{equation}
+where $\langle\cdot\rangle_{t_0}$ is the average over all time origins $t_0$ of the
+stationary window for which $t_0+t$ is still inside it, and $j$ runs over the
+realizations. By construction $C_{Q'}(0)=1$. Two points of this definition deserve
+attention. First, since each $\bQ_j$ is already an average over the particles of
+one realization, $C_{Q'}$ describes the collective orientation of the suspension,
+and not the rotation of single particles. Second, the average over the time origins
+assumes that the suspension is in a statistically stationary state, which is why
+the transient is discarded.
+
+The structure time is the integral of $C_{Q'}$ up to its first zero $t_z$,
+\begin{equation}
+  \tau_{Q'}=\int_0^{t_z}C_{Q'}(t)\,dt .
+  \label{eq:tau}
+\end{equation}
+For a single exponential, $C_{Q'}=e^{-t/\tau}$, this integral gives $\tau$; for a
+sum of exponentials it gives the weighted mean of their times, and it is therefore a
+robust measure of the overall memory, independent of the shape of the decay. The
+integration stops at the first zero because beyond it the function is dominated by
+statistical noise. When $C_{Q'}$ does not reach zero within the delays computed,
+the integral is a lower bound of the time. The statistical errors of $C_{Q'}$ and of
+all the times are obtained by resampling the realizations, which are independent:
+$200$ samples of $N_r$ realizations drawn with replacement.
+
+The dynamic magnetic Deborah number introduced in Ref.~\cite{GontijoCunha2026} is
+$\mathrm{De}_{\mathrm{mag}}^{\mathrm{dyn}}=\omega\tau_{Q'}$. With $\omega=1$ its value
+equals that of $\tau_{Q'}$ in the units of this work.
+
+\subsection{Modes of the fluctuations}
+\label{sec:modes}
+
+The time $\tau_{Q'}$ summarizes in a single number how fast the structure forgets a
+fluctuation. In a rotating field this number mixes processes of different nature:
+chains may grow or break, which changes how strongly the dipoles are aligned; or the
+whole structure may turn ahead of or behind the field, or out of its plane. To find
+out which of these processes sets the relaxation time, we split the fluctuations of
+$\bQ$ into modes, following the theory of the fluctuations of nematic liquid
+crystals \cite{pokrovskii1977,ziherl1998}.
+
+Each fluctuation must be described relative to the mean structure itself, and not
+to the fixed axes $x$, $y$, $z$. The natural axes are those of $\bar\bQ$. Since the
+field turns in the $yz$ plane, the problem is symmetric under the reflection
+$x\to-x$, and the normal to the plane of the field, $\bm e_1=\hat{\bm x}$, is a
+principal axis of $\bar\bQ$. The other two are the director $\bm n$, in the plane
+of the field and behind it by $\delta$, and $\bm e_2=\bm n\times\bm e_1$, also in
+that plane (Fig.~\ref{fig:system}b). The mean structure is in general biaxial in
+these axes: the dipoles spread differently along $\bm e_1$ and along $\bm e_2$,
+because the field drags them within its plane but not out of it.
+
+Since $\delta\bQ$ is symmetric and has zero trace, it has five independent
+components. We take them along an orthonormal basis of five symmetric traceless
+tensors $\mathbf T_k$ built on the principal axes, $\mathbf T_k:\mathbf
+T_l=\delta_{kl}$,
+\begin{equation}
+  \delta\bQ=\sum_{k=1}^{5}a_k\,\mathbf T_k,\qquad a_k=\mathbf T_k:\delta\bQ,
+  \label{eq:modes}
+\end{equation}
+so that $\delta\bQ:\delta\bQ=\sum_{k}a_k^{2}$.
+Because the basis is orthonormal, each amplitude $a_k$ is simply the projection of
+$\delta\bQ$ on $\mathbf T_k$, and the squared size of the fluctuation is the sum of
+the squares of the amplitudes: no part of the fluctuation is counted twice and none
+is left out. Table~\ref{tab:modes} gives the five tensors and Fig.~\ref{fig:modes}
+shows the deformation of the mean structure that each one represents. To first
+order, $a_1$ changes how strongly the dipoles are aligned, without turning the
+axes; $a_2$ changes how differently they spread along $\bm e_1$ and $\bm e_2$;
+$a_3$ turns $\bm e_1$ and $\bm e_2$ around $\bm n$; $a_4$ and $a_5$ turn the
+director itself, within the plane of the field, which changes the lag, or out of
+it. The plane of the field plays the role that the plane of shear has for sheared
+nematics, where the director moves in that plane (tumbling, wagging) or out of it
+(kayaking) \cite{chillingworth2021}. In a nematic without field the two director
+modes cost no energy at long wavelengths; here the field fixes the orientation,
+and all five modes relax in a finite time.
+
+\begin{table}
+\centering\small
+\caption{Orthonormal basis of the fluctuations of the nematic tensor, built on the
+principal axes of the mean structure (Fig.~\ref{fig:system}b);
+$\delta Q_{nn}=\bm n\cdot\delta\bQ\cdot\bm n$,
+$\delta Q_{12}=\bm e_1\cdot\delta\bQ\cdot\bm e_2$, and so on.}
+\label{tab:modes}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}cll@{}}
+\toprule
+$k$ & Mode & Amplitude $a_k$ \\
+\midrule
+1 & degree of order & $\sqrt{3/2}\,\delta Q_{nn}$ \\
+2 & degree of biaxiality & $(\delta Q_{11}-\delta Q_{22})/\sqrt2$ \\
+3 & biaxial director & $\sqrt2\,\delta Q_{12}$ \\
+4 & director in the plane & $\sqrt2\,\delta Q_{2n}$ \\
+5 & director out of the plane & $\sqrt2\,\delta Q_{1n}$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{figure*}
+\centering
+\includegraphics[width=0.95\textwidth]{schematic_modes.pdf}
+\caption{The five modes of Table~\ref{tab:modes}, drawn as changes of the
+ellipsoid that represents the orientations of the dipoles (shaded: mean structure,
+elongated along $\bm n$; dashed: after a fluctuation of the mode alone). Each mode
+is drawn in the plane where it acts: (a) and (d) in the plane of the field,
+$(\bm e_2,\bm n)$; (e) in the plane $(\bm e_1,\bm n)$, perpendicular to it; (b) and
+(c) in the plane $(\bm e_1,\bm e_2)$, seen along $\bm n$. The basis tensor
+$\mathbf T_k$ of each mode is given below it. Qualitative drawing.}
+\label{fig:modes}
+\end{figure*}
+
+Once the fluctuations are split, two questions remain for each mode: how much of
+the fluctuation it carries, and how fast it relaxes. The first is answered by its
+weight $w_k$, its share of the mean squared fluctuation; the second by its
+normalized autocorrelation $C_k$:
+\begin{gather}
+  w_k=\frac{\sum_j\langle a_{k,j}^{2}\rangle_{t_0}}{\sum_j\langle\delta\bQ_j:\delta\bQ_j\rangle_{t_0}},
+  \\
+  C_k(t)=\frac{\sum_j\langle a_{k,j}(t_0+t)\,a_{k,j}(t_0)\rangle_{t_0}}{\sum_j\langle a_{k,j}^{2}\rangle_{t_0}},
+\end{gather}
+with $\sum_kw_k=1$. These definitions are chosen because, the basis being
+orthonormal, the autocorrelation of the tensor is exactly the weighted sum of
+those of the modes,
+\begin{equation}
+  C_{Q'}(t)=\sum_{k=1}^{5}w_k\,C_k(t),
+  \qquad
+  \tau_{Q'}\simeq\sum_{k=1}^{5}w_k\,\tau_k ,
+  \label{eq:sum}
+\end{equation}
+where $\tau_k$ is the integral of $C_k$ up to its first zero. The second relation
+is not exact only because each integral stops at its own zero. The relaxation of
+the structure is thus shared among the modes, each one in proportion to its weight
+and to its own time.
+
+\subsection{Relaxation spectrum}
+\label{sec:spectrum}
+
+A single time describes the decay completely only if the decay is a single
+exponential. To check whether this is the case, we fit $C_{Q'}$ with sums of
+exponentials of unit total amplitude,
+\begin{equation}
+  C_{Q'}(t)\simeq\sum_{i=1}^{p}c_i\,e^{-t/\tau_i},\qquad \sum_{i=1}^{p}c_i=1,
+  \label{eq:multi}
+\end{equation}
+with $p=1$, $2$ and $3$,
+and with two exponentials and a constant,
+\begin{equation}
+  C_{Q'}(t)\simeq c_{\mathrm{slow}}\,e^{-t/\tau_{\mathrm{slow}}}
+  +c_{\mathrm{fast}}\,e^{-t/\tau_{\mathrm{fast}}}+c_\infty,
+  \label{eq:plateau}
+\end{equation}
+with $c_{\mathrm{slow}}+c_{\mathrm{fast}}+c_\infty=1$.
+Here $\tau_{\mathrm{slow}}>\tau_{\mathrm{fast}}$ are the two relaxation times, and
+$c_{\mathrm{slow}}$ and $c_{\mathrm{fast}}$ are the shares of the fluctuations that
+relax with each of them. The constant $c_\infty$ represents a part of the
+fluctuations that does not relax within the delays computed, that is, a process
+much slower than the window, such as a slow drift of the structure. The fits are
+weighted by the statistical errors of $C_{Q'}$ (with a floor of $0.005$) and use
+the delays at which $C_{Q'}$ exceeds both $0.02$ and three times its error. Since
+the errors of successive delays are correlated, the reduced $\chi^{2}$ of these
+fits is used only to compare the models with each other.
+
+\subsection{Reference: an isolated dipole}
+\label{sec:iso}
+
+Even without interactions the structure relaxes in a finite time, because the
+rotational Brownian motion of each dipole competes with the torque of the field.
+The natural reference for the times of the suspension is therefore an isolated
+dipole in the same field. Its correlation function in the rotating frame can be
+obtained exactly from the Fokker--Planck equation for the orientation
+(\ref{app:iso}). For $\alpha=5$ and $\omega\tau_B=2/3$ its time, Eq.~\eqref{eq:tau},
+is $\tau_{\mathrm{iso}}=0.196$; its mean structure has $|\bar\bQ|=0.62$ and a lag angle of $14^\circ$.
+
+\subsection{Pair structure}
+\label{sec:pair}
+
+The nematic tensor describes the orientations; the positions are described by the
+pair distribution function $g(r)$, the density of neighbours at distance $r$ from
+a particle divided by the mean density, averaged over the last $30\%$ of each
+simulation. From it we compute the mean number of neighbours in contact,
+\begin{equation}
+  n_c=\frac{3\phi}{4\pi}\int_0^{r_c}g(r)\,4\pi r^{2}\,dr,\qquad r_c=2.2,
+  \label{eq:nc}
+\end{equation}
+which counts the neighbours whose gap is smaller than one tenth of the diameter,
+the range of the repulsion \eqref{eq:rep}. In a suspension of long straight chains
+$n_c$ would approach $2$; values above $2$ indicate lateral contacts between
+chains or branching.
+
+\subsection{Trends with the parameters}
+\label{sec:trends}
+
+The results against $\lambda$ and $\phi$ are summarized by fitted functions rather
+than by lines joining the points, so that their trends can be compared
+quantitatively. For the structure time, which must tend to the isolated dipole as
+$\lambda\to0$,
+\begin{equation}
+  \tau_{Q'}(\lambda)=\tau_{\mathrm{iso}}+A\left(e^{b\lambda}-1\right).
+  \label{eq:fit_tau}
+\end{equation}
+For the modes, whose limit at $\lambda=0$ is not known separately,
+$\tau_k=y_0+A\,e^{b\lambda}$. Against the volume fraction we use the monotonic form
+$\tau_k=A\,e^{b\phi}$. All fits are weighted by the errors of the points; the
+parameters are given in Tables~\ref{tab:fit_tau}, \ref{tab:fit_modes_lambda} and
+\ref{tab:fit_modes_phi}.
+
+%======================================================================
+\section{Numerical method and simulation protocol}
+\label{sec:numerics}
+%======================================================================
+
+\paragraph{Integration.} Positions are advanced with the explicit Euler--Maruyama
+scheme, $\bx^{n+1}=\bx^{n}+\Delta t\,\bu^{n}$, and wrapped into the periodic box.
+Dipoles are rotated exactly by the angle $|\bom_i|\Delta t$ about $\bom_i$
+(Rodrigues' formula), which keeps $|\bd_i|=1$. Within a step, the Brownian forces
+and torques are drawn first, then the short-range and dipolar forces are computed
+at $(\bx^n,\bd^n)$, the velocities are obtained from Eq.~\eqref{eq:sqrtM} (or
+$\bu=\bF+\bF^{\mathrm B}$ without hydrodynamic interactions), the positions are
+advanced, and finally the torques are computed and the dipoles rotated.
+
+\paragraph{Time step.} The time step is chosen automatically as the smallest of
+the time scales of the mechanisms present, each multiplied by a fraction: $0.30$
+of the relaxation time of an overlap under the Hertz force, $1/(3k_n\sqrt{\epsilon})$
+with $\epsilon\simeq0.1$; $0.05$ of the relaxation time of a dipole,
+$1/(3\lambda+\tfrac34\alpha+\tfrac34)$; and $0.03$ of the period of the field
+\cite{simmsus}. The contact is the limiting mechanism in all simulations, and the
+step decreases as $\lambda$ increases, because the contact becomes stiffer:
+$\Delta t=3\times10^{-4}$ for $\lambda\le1.44$, $2.5\times10^{-4}$ for
+$1.89\le\lambda\le3.22$ and for the sweep in $\phi$, and $2\times10^{-4}$ for
+$\lambda\ge3.67$. These fractions are such that a smaller step changes neither the
+magnetization beyond its statistical error nor the number of contacts by more than
+about $5\%$ \cite{simmsus}.
+
+\paragraph{Periodic sums.} The Ewald splitting parameter is $\xi=\sqrt\pi/L$. The
+real-space sums run over the $125$ nearest cells with a cutoff $4.5/\xi$, and the
+reciprocal-space sums over the $26$ smallest nonzero wave vectors of the lattice,
+$\bm k=2\pi(n_x,n_y,n_z)/L$ with $n_\alpha\in\{-1,0,1\}$. Both the dipolar forces
+and torques and the mobility are summed in this way. The radial functions are
+tabulated once and interpolated.
+
+\paragraph{Initial state and averages.} The particles start at random positions
+without overlaps, followed by $100$ sweeps of a hard-sphere Monte Carlo, and with
+random dipoles. All $N_r$ realizations of a simulation start from different
+configurations and evolve simultaneously and independently on the graphics card.
+Each simulation lasts $60$ time units, about $9.5$ periods of the field. The first
+$20$ are discarded as a transient, which is $30$ times $\tau_B$ and $12$ times the
+longest structure time measured. The slow drift of the mean structure that remains
+within the window at large $\lambda$ is quantified in Sec.~\ref{sec:res_spectrum}. The nematic tensor of every realization is recorded every
+$50$ steps, and the autocorrelations are computed for delays up to $t=6$, about
+one period of the field.
+
+\begin{table*}[t]
+\centering\small
+\caption{Parameters of the simulations. The sweeps in $\lambda$ and in $\phi$ are
+each made without and with hydrodynamic interactions (HI), with the same random
+seeds. All other inputs of SIMMSUS keep their default values.}
+\label{tab:params}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lp{0.44\textwidth}l@{}}
+\toprule
+Quantity & Sweep in $\lambda$ & Sweep in $\phi$ \\
+\midrule
+particles, $N$; realizations, $N_r$ & $128$; $50$ & $128$; $50$ \\
+volume fraction, $\phi$ & $0.15$ & $0.05$, $0.10$, $0.15$, $0.20$, $0.25$, $0.30$ \\
+dipolar coupling, $\lambda$ & $1+4k/9$, $k=0,\dots,9$ ($1$, $1.4444$, \dots, $5$) & $3$ \\
+Langevin parameter, $\alpha$ & $5$ & $5$ \\
+frequency, $\omega a^{2}/D$ & $1$ ($\omega\tau_B=2/3$) & $1$ \\
+reference P\'eclet number, $\mathrm{Pe}^{*}$ & $1$ & $1$ \\
+box side, $L/a$ & $15.3$ & $22.0$ to $12.1$ \\
+time step, $\Delta t$ & $3\times10^{-4}$ ($\lambda\le1.44$), $2.5\times10^{-4}$ ($1.89\le\lambda\le3.22$), $2\times10^{-4}$ ($\lambda\ge3.67$) & $2.5\times10^{-4}$ \\
+record interval & $50\,\Delta t$ & $50\,\Delta t$ \\
+duration; transient; longest delay & $60$; $20$; $6$ & $60$; $20$; $6$ \\
+contact stiffness, $k_n$ & $943$ ($\lambda=1$) to $1490$ ($\lambda=5$) & $1230$ \\
+random seeds & $1$ to $10$, see text & $1$ to $6$, see text \\
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+\paragraph{Reproducibility.} The input files of all simulations differ from each
+other only in $\lambda$, $\phi$, the flag of the hydrodynamic interactions and the
+random seed. The seeds are $1$ to $10$ for the values of $\lambda$ taken in the
+order $1$, $5$, $3.2222$, $1.8889$, $4.1111$, $2.3333$, $4.5556$, $1.4444$,
+$3.6667$, $2.7778$, and $1$ to $6$ for $\phi=0.15$, $0.30$, $0.05$, $0.20$, $0.10$,
+$0.25$; the two simulations of a pair with and without hydrodynamic interactions
+share the seed. The complete set of simulations is run by the script
+\texttt{campaigns/tau\_M\_lambda\_rotating/run\_all.sh} of the SIMMSUS repository
+\cite{simmsus}, and the analysis of Sec.~\ref{sec:metrics} is made by the script
+\texttt{analyze\_relaxation.py} of the same folder, from the file
+\texttt{nematic\_tensor.plt} written by the code. The figures and tables of this
+article are produced from the resulting tables by a script distributed with it.
+\note{Give the tag or DOI of the released version of SIMMSUS and the final paths
+once the refactored version is pushed.}
+
+\paragraph{Computational cost.} The simulations were run on a single NVIDIA GeForce
+RTX~5070 graphics card, three at a time. One simulation of $50$ realizations takes
+$2$ to $3$~h without hydrodynamic interactions and $3.5$ to $6$~h with them; the
+$32$ simulations of the two sweeps take about two days of the card, and the two
+simulations with $N=500$ of Sec.~\ref{sec:res_box} about $8$~h each.
+
+%======================================================================
+\section{Validation}
+\label{sec:validation}
+%======================================================================
+
+The components of the model that matter here were validated against known
+results, with the scripts of the folder \texttt{validation/} of the repository
+\cite{simmsus}; we summarize the comparisons briefly. Figure~\ref{fig:validation}(a)
+compares the equilibrium magnetization in a steady field ($\alpha=1$, $N=128$,
+$50$ realizations) with the second-order modified mean-field theory of Ivanov and
+Kuznetsova \cite{Ivanov2001}. The differences are below $1\%$ for $\lambda=0.5$ up
+to $\phi=0.20$ and for $\lambda=1$ up to $\phi=0.12$; for $\lambda=2$ they reach
+$-5\%$ at $\phi=0.20$, where $8\lambda\phi=3.2$ and the expansion of the theory is
+no longer accurate. This tests the Ewald sums of the dipolar interactions and the
+equilibrium sampled by the Brownian dynamics.
+
+Figures~\ref{fig:validation}(b) and (c) test the dynamics of the dipoles in a field
+that changes in time, which is the situation of this work. They show the complex
+susceptibility in an oscillating field of amplitude $\alpha=1$. Without
+interactions, the twenty values agree with the exact result of Brown's moment
+hierarchy \cite{brown1963} within $2.5$ standard errors, which tests the rotational
+Brownian motion and the torque of the field. With $\lambda=1$ and $\phi=0.05$, the
+simulations reproduce the increase of the static susceptibility predicted by the
+effective-field theory of Berkov, Iskakova and Zubarev \cite{Berkov2009} ($0.316$ in
+both) and the height and position of the loss peak ($0.182$ at $\omega\tau_B=0.8$,
+against $0.181$); from $\omega\tau_B\simeq0.8$ on, $\chi'$ differs from the theory by up
+to $5.5\%$, and from $\omega\tau_B\simeq1.2$ on $\chi''$ is $1$ to $3.5\%$ below it,
+at the limit $\phi\simeq0.05$ up to which Berkov et al.\ found agreement with
+their own simulations. With hydrodynamic interactions the susceptibility does not change
+beyond the statistical error.
+
+The hydrodynamic interactions were tested separately in the settling of
+non-Brownian spheres: for a simple cubic array the mobility reproduces the
+expansion of Hasimoto \cite{hasimoto1959} to within $10^{-4}$, and for random
+suspensions the mean velocity, corrected for the size of the box, agrees with that
+of Brady and Durlofsky \cite{brady1988} within $1\%$ up to $\phi=0.18$. The
+Brownian displacements with hydrodynamic interactions, Eq.~\eqref{eq:sqrtM}, are
+checked by a unit test of the code: for dense random suspensions with overlapping
+particles, the Lanczos approximation of $\bM^{1/2}$ applied twice gives $\bM$, which is
+the property that makes the covariance of the displacements equal to $2\bM\Delta t$,
+and the variance of the Brownian velocity of a single particle in a periodic box
+equals the mobility of the cubic lattice \cite{hasimoto1959}.
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{validation.pdf}
+\caption{Validation. (a) Equilibrium magnetization in a steady field, $\alpha=1$,
+against the volume fraction, for $\lambda=0.5$ (triangles), $1$ (squares) and $2$
+(circles): simulations ($N=128$, $50$ realizations) and second-order modified
+mean-field theory \cite{Ivanov2001} (lines); dotted line: Langevin function,
+without interactions. (b) Real and (c) imaginary parts of the complex susceptibility
+in an oscillating field of amplitude $\alpha=1$ against $\omega\tau_B$: simulations
+without interactions (gray circles), with $\lambda=1$ and $\phi=0.05$ (blue
+squares) and the same with hydrodynamic interactions (red diamonds); gray line:
+Brown's exact result without interactions \cite{brown1963}; blue line:
+effective-field theory of Berkov et al.\ \cite{Berkov2009} for $\lambda=1$,
+$\phi=0.05$. Error bars are smaller than the symbols in (b) and (c).}
+\label{fig:validation}
+\end{figure*}
+
+%======================================================================
+\section{Results and discussion}
+\label{sec:results}
+%======================================================================
+
+We first describe the mean structure, because the fluctuations are defined relative
+to it, and then its relaxation: the total time, its spectrum, the share of each
+mode, and the effects of the volume fraction, of the size of the box and of the
+hydrodynamic interactions.
+
+\subsection{Mean structure and microstructure}
+\label{sec:res_mean}
+
+Figure~\ref{fig:structure} shows how the particles are arranged. As $\lambda$
+grows at $\phi=0.15$, the peak of $g(r)$ at contact rises from $1.5$ to $6.4$, and a
+second peak appears at $r\simeq3.9$, close to the distance to the second neighbour
+along a straight chain, $r=4$. The number of neighbours in contact grows from $0.8$ at $\lambda=1$
+to $2.2$ at $\lambda=5$ (Fig.~\ref{fig:structure}b). At $\lambda=1$ most particles
+are therefore isolated or in pairs; at $\lambda=5$ each particle has on average two
+neighbours, as in long chains, plus some lateral contacts between chains. At
+$\lambda=3$, $n_c$ grows linearly with the volume fraction, from $0.7$ at
+$\phi=0.05$ to $2.5$ at $\phi=0.30$ (Fig.~\ref{fig:structure}c), simply because the
+particles have more neighbours; the contact peak of $g(r)$ decreases from $5.4$ to
+$2.8$, which shows that the excess of contacts over a random arrangement decreases.
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{structure.pdf}
+\caption{Pair structure. (a) Pair distribution function at $\phi=0.15$ for
+$\lambda=1$, $3.22$ and $5$, with (solid lines) and without (dashed lines)
+hydrodynamic interactions; the two lines of each $\lambda$ nearly coincide.
+(b) Mean number of neighbours in contact, Eq.~\eqref{eq:nc}, against $\lambda$ at
+$\phi=0.15$, without (gray circles) and with (blue squares) hydrodynamic
+interactions; lines: quadratic fits; open diamonds: $N=500$ at $\lambda=5$.
+(c) The same against $\phi$ at $\lambda=3$; lines: linear fits. $N=128$, $50$
+realizations, $\alpha=5$, $\omega\tau_B=2/3$; $g(r)$ accumulated over the last
+$30\%$ of each simulation.}
+\label{fig:structure}
+\end{figure*}
+
+The orientational order changes in a less obvious way. For reference, an isolated
+dipole in the same field has $|\bar\bQ|=0.62$ and a lag of $14^\circ$
+(Sec.~\ref{sec:iso}). Without hydrodynamic interactions, $|\bar\bQ|$ grows from
+$0.68$ at $\lambda=1$ to $0.72$ near
+$\lambda=2.8$ and then decreases to $0.63$ at $\lambda=5$, while the lag angle grows
+monotonically from $16^\circ$ to $46^\circ$ (Fig.~\ref{fig:modes_lambda}f below).
+Moderate coupling therefore helps the dipoles to align, as the field of the
+neighbours adds to the external field; strong coupling makes the structure lag
+behind the field and become less ordered. A natural interpretation is that the
+chains formed at large $\lambda$ are too slow to follow the rotation of the field:
+they lag more, and a part of them is always reorienting. A decrease of the nematic
+order with $\lambda$ in a rotating field was also found at a larger field,
+$\alpha=15$, in Ref.~\cite{GontijoCunha2026}. In the sweep in $\phi$ at $\lambda=3$
+the order grows steadily, $|\bar\bQ|$ from $0.65$ to $0.82$, and the lag decreases
+from $25^\circ$--$27^\circ$ at $\phi\le0.10$ to $21^\circ$ at $\phi=0.30$.
+
+The hydrodynamic interactions hardly change the pair structure: the two $g(r)$ of
+each $\lambda$ in Fig.~\ref{fig:structure}(a) nearly coincide, and $n_c$ is at most $3\%$
+lower with them at $\phi=0.15$ (up to $7\%$ in the dilute case $\phi=0.05$). They do change the orientational order at large $\lambda$:
+$|\bar\bQ|$ is $0.55$ instead of $0.63$ at $\lambda=5$, and the lag $50^\circ$
+instead of $46^\circ$. As discussed in Sec.~\ref{sec:brownian}, with Brownian
+displacements consistent with the mobility the structure of a suspension in
+equilibrium would not depend on the hydrodynamic interactions at all. The
+differences found here are therefore an effect of the rotating field, which keeps
+the suspension away from equilibrium, and they grow with the coupling, that is,
+with the size of the structures that the field must turn.
+
+\subsection{Structure time against the dipolar coupling}
+\label{sec:res_tau}
+
+Figure~\ref{fig:tau_lambda} shows the structure time against $\lambda$. It grows
+from $0.23$ at $\lambda=1$, only $20\%$ above the isolated dipole, to $1.6$--$1.7$
+at $\lambda=5$, eight times larger. For $\lambda\ge4.1$ the autocorrelation does
+not reach zero within the delays computed, and the values are lower bounds. The
+laboratory frame would hide most of this growth: there the same integral grows only
+from $0.20$ to $0.52$, because the rotation of the field decorrelates the tensor in
+a time of order $1/\omega$ whatever the structure does.
+
+\begin{figure}
+\centering
+\includegraphics[width=\columnwidth]{tau_lambda.pdf}
+\caption{Structure time, Eq.~\eqref{eq:tau}, against the dipolar coupling at
+$\phi=0.15$, without (gray circles) and with (blue squares) hydrodynamic
+interactions. Open symbols: the autocorrelation does not reach zero within the
+delays computed, and the value is a lower bound. Lines: fits of
+Eq.~\eqref{eq:fit_tau} (Table~\ref{tab:fit_tau}). Star: isolated dipole,
+$\tau_{\mathrm{iso}}=0.196$. $N=128$, $50$ realizations, $\alpha=5$,
+$\omega\tau_B=2/3$. Logarithmic vertical axis.}
+\label{fig:tau_lambda}
+\end{figure}
+
+\input{../figures/tab_fit_tau.tex}
+
+Equation~\eqref{eq:fit_tau} describes the whole range
+(Table~\ref{tab:fit_tau}), with $b=0.89\pm0.05$ without hydrodynamic interactions
+and $0.83\pm0.03$ with them. When the value at $\lambda=0$ is left free, the fit
+gives $0.21\pm0.01$ and $0.20\pm0.01$, which agree with $\tau_{\mathrm{iso}}$: the
+extrapolation of the simulations to vanishing coupling recovers the exact
+single-particle limit, and the growth of the time is entirely due to the
+interactions. Since the last points are lower bounds, the values of $b$ are lower
+bounds too.
+
+The exponential growth suggests an activated process, in which the relaxation of the
+structure requires overcoming an energy of order $b\lambda k_BT$. The value
+$b\simeq0.85$--$1$ is about half the energy of a head-to-tail contact between two
+dipoles, $2\lambda k_BT$, and close to that of a side-by-side contact,
+$\lambda k_BT$ (Sec.~\ref{sec:groups}). We conjecture that the step that limits the
+relaxation is not the complete rupture of a chain, which would give $b\simeq2$, but
+a partial rearrangement, such as the rotation of a dipole relative to its neighbour
+in a chain, the sliding of a particle along a chain, or the separation of chains in
+lateral contact, whose number grows with $\lambda$ (Fig.~\ref{fig:structure}b). The
+modes of Sec.~\ref{sec:res_modes} support this view: the degree of order, the mode
+most directly related to the length of the chains, grows faster, with
+$b\simeq1.25$--$1.55$.
+
+The hydrodynamic interactions slow the relaxation by $6$ to $13\%$ for
+$2.3\le\lambda\le3.7$; at smaller and larger couplings the two scenarios agree
+within the errors.
+
+\subsection{Relaxation spectrum}
+\label{sec:res_spectrum}
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{spectrum_fits.pdf}
+\caption{Autocorrelation of the nematic tensor in the rotating frame (symbols, one
+of every few delays) at $\phi=0.15$ for $\lambda=1$, $3.22$ and $5$, without (top) and
+with (bottom) hydrodynamic interactions, and its fits with one exponential (dashed),
+two exponentials (solid), Eq.~\eqref{eq:multi}, and two exponentials and a constant
+(dotted), Eq.~\eqref{eq:plateau}. $N=128$, $50$ realizations, $\alpha=5$,
+$\omega\tau_B=2/3$. Logarithmic vertical axis.}
+\label{fig:spectrum_fits}
+\end{figure*}
+
+A single exponential never describes the decay of the structure
+(Fig.~\ref{fig:spectrum_fits}): its reduced $\chi^{2}$ is between $12$ and $45$ at
+all couplings (Table~\ref{tab:spectrum}). Two exponentials describe the decay within
+the errors up to $\lambda=4.1$, and a third one does not improve the fit. For
+$\lambda\ge4.56$ the function levels off at $0.1$--$0.2$ after $t\simeq2$, and a
+constant must be added: part of the structure does not relax within the delays
+computed, which is also why the autocorrelation does not reach zero there. The same
+simulations show a slow drift of the mean structure, measured as the difference
+between the mean tensors of the first and second halves of the stationary window:
+it is $0.001$--$0.006$ for $\lambda\le3.2$ and $0.03$ at $\lambda=5$.
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{spectrum_times.pdf}
+\caption{Parameters of the fit with two exponentials and a constant,
+Eq.~\eqref{eq:plateau}, against $\lambda$ at $\phi=0.15$, without (gray circles) and
+with (blue squares) hydrodynamic interactions. (a) Slow (upper points) and fast
+(lower points) relaxation times; lines: fits $A\,e^{b\lambda}$. (b) Share of the slow
+process, $c_{\mathrm{slow}}$ (circles and squares), and constant $c_\infty$
+(triangles); the share of the fast process is
+$c_{\mathrm{fast}}=1-c_{\mathrm{slow}}-c_\infty$. Open symbols: the autocorrelation
+does not reach zero. Stars: two-exponential fit of the exact function of an isolated
+dipole. $N=128$, $50$ realizations, $\alpha=5$, $\omega\tau_B=2/3$.}
+\label{fig:spectrum_times}
+\end{figure*}
+
+\input{../figures/tab_spectrum.tex}
+
+The two times move apart as $\lambda$ grows (Fig.~\ref{fig:spectrum_times} and
+Table~\ref{tab:spectrum}). The slow time grows from $0.27$--$0.32$ at $\lambda=1$ to
+$0.84$--$0.91$ at $\lambda=5$, while the fast one decreases from $0.10$--$0.11$ to
+$0.02$, and the slow process takes a growing share of the fluctuations:
+$c_{\mathrm{slow}}$ grows from $0.54$--$0.63$ at $\lambda=1$ to $0.86$--$0.89$ for
+$3.7\le\lambda\le4.6$, while $c_{\mathrm{fast}}$ decreases from $0.36$--$0.45$ to
+$0.05$--$0.14$. At $\lambda=5$ the constant takes $0.14$--$0.18$, mostly from the slow
+process, so that $c_{\mathrm{slow}}$ drops to $0.77$--$0.82$ and $c_{\mathrm{fast}}$ is
+$0.04$--$0.05$.
+
+Two relaxation times are not a consequence of the interactions: even the isolated
+dipole needs them ($0.255$ and $0.111$, with $c_{\mathrm{slow}}=0.59$). Its
+Fokker--Planck operator (\ref{app:iso}) has a group of three slow eigenvalues, with
+times between $0.22$ and $0.27$, and faster ones from $0.13$ down, so that in a
+rotating field the fluctuations of a rank-two tensor of a single dipole already
+relax at two well-separated rates. The interactions do two things to this
+spectrum: they slow the slow processes, by forming chains, and they speed up the
+fast ones, which can be understood as the stronger local field that the neighbours
+exert on a dipole that deviates from them. The hydrodynamic interactions change
+the spectrum little: the slow time is $7$--$21\%$ longer with them for
+$1.9\le\lambda\le3.2$, and the fast time and the shares are the same within the
+scatter.
+
+\subsection{Modes of the fluctuations against the dipolar coupling}
+\label{sec:res_modes}
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{modes_lambda.pdf}
+\caption{(a)--(e) Relaxation time of each mode of Table~\ref{tab:modes} against
+$\lambda$ at $\phi=0.15$, without (gray circles) and with (blue squares)
+hydrodynamic interactions; lines: fits $y_0+A\,e^{b\lambda}$
+(Table~\ref{tab:fit_modes_lambda}); logarithmic vertical axes. (f) Lag angle of the
+director behind the field, with the same form of fit. Open symbols: the
+autocorrelation of the tensor does not reach zero. $N=128$, $50$ realizations,
+$\alpha=5$, $\omega\tau_B=2/3$.}
+\label{fig:modes_lambda}
+\end{figure*}
+
+The five modes slow down with $\lambda$ at very different rates
+(Fig.~\ref{fig:modes_lambda}). At $\lambda=1$ the times are $0.16$ for the degree of
+order, $0.12$ for the two biaxial modes, $0.29$ for the director in the plane and
+$0.25$ for the director out of the plane, all of the order of the isolated dipole.
+The two director modes carry $68\%$ of the fluctuations, the degree of order
+$18\%$ and the biaxial modes $7\%$ each.
+
+The degree of order and the director in the plane are almost constant up to
+$\lambda\simeq2.5$ and then grow fastest, with $b\simeq1.2$--$1.6$, reaching about
+$2$ at $\lambda=5$. These are the two modes that involve the length of the chains and
+their lag behind the field: a fluctuation of the degree of order is a change of the
+number of aligned dipoles, which requires chains to break or merge, and a
+fluctuation of the in-plane director is a change of the lag, which requires the
+chains to turn faster or slower than the field. Both become slow when the chains
+become long. The director out of the plane grows steadily from the start, with
+$b\simeq0.5$, and is the slowest mode for $1.5\lesssim\lambda\lesssim4$. Its
+relaxation is a rotation of the structure back into the plane of the field, driven
+by the torque of the field. Since both this torque and the rotational friction of a
+chain grow with its length, the latter faster, its time grows with the size of the
+chains, but more slowly than that of the modes that require the chains to change.
+The biaxial modes are the fastest at all couplings and stay below $0.6$. They
+describe how the dipoles spread around the director, which is controlled by the
+rotation of individual dipoles within the structure rather than by the structure as
+a whole.
+
+As $\lambda$ grows, the shares change accordingly: at $\lambda=5$ the degree of
+order carries $21$--$23\%$ of the fluctuations, the director in the plane
+$39$--$45\%$ and the director out of the plane $25$--$27\%$. Through
+Eq.~\eqref{eq:sum}, the growth of the structure time at large $\lambda$ comes
+mainly from the degree of order and the director in the plane, which are both
+slower and more important there.
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{mode_correlations.pdf}
+\caption{(a) Autocorrelation of the nematic tensor in the rotating frame and
+(b)--(f) of each of its modes, for $\lambda=1$, $3.22$ and $5$ at $\phi=0.15$, with
+(solid lines; bands: one standard error) and without (dashed lines) hydrodynamic
+interactions, drawn while they exceed twice their error. Dotted line in (a):
+isolated dipole. $N=128$, $50$ realizations, $\alpha=5$, $\omega\tau_B=2/3$.
+Logarithmic vertical axis.}
+\label{fig:mode_correlations}
+\end{figure*}
+
+The autocorrelations of the modes (Fig.~\ref{fig:mode_correlations}) show where the
+two times and the constant of the spectrum come from. At $\lambda=1$ all modes decay
+within $t\simeq1$, nearly exponentially. At $\lambda=5$ the degree of order and the
+director in the plane decay fast at first and then level off at $0.2$--$0.3$: these
+are the modes that carry the constant $c_\infty$ of the tensor, and therefore the
+slow drift of the structure. The director out of the plane, in contrast, decays as
+a single slow exponential, without a plateau. The biaxial modes stay fast at all
+couplings and carry most of the fast time of the spectrum.
+
+\subsection{Effect of the volume fraction}
+\label{sec:res_phi}
+
+\begin{table}
+\centering\small
+\caption{Structure time against the volume fraction at $\lambda=3$, without and with
+hydrodynamic interactions, their ratio, and norm of the mean nematic tensor. $N=128$,
+$50$ realizations, $\alpha=5$, $\omega\tau_B=2/3$. $^*$The autocorrelation does not
+reach zero, and the value is a lower bound.}
+\label{tab:tau_phi}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}ccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{$\tau_{Q'}$} & & \\
+\cmidrule(lr){2-3}
+$\phi$ & without HI & with HI & ratio & $|\bar\bQ|$ \\
+\midrule
+0.05 & $0.373(10)$ & $0.402(11)$ & $1.08(4)$ & $0.64$/$0.62$ \\
+0.10 & $0.432(21)$ & $0.437(13)$ & $1.01(6)$ & $0.68$/$0.66$ \\
+0.15 & $0.401(17)$ & $0.427(13)$ & $1.07(6)$ & $0.72$/$0.70$ \\
+0.20 & $0.345(14)$ & $0.413(22)$ & $1.20(8)$ & $0.76$/$0.74$ \\
+0.25 & $0.344(31)$ & $0.411(36)^*$ & $1.19(15)$ & $0.79$/$0.77$ \\
+0.30 & $0.338(14)$ & $0.376(15)$ & $1.11(7)$ & $0.81$/$0.80$ \\
+\bottomrule
+\end{tabular*}
+\par\smallskip\raggedright\footnotesize
+Numbers in parentheses: standard error in the last digits. $|\bar\bQ|$: without/with HI.
+\end{table}
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{modes_phi.pdf}
+\caption{(a)--(e) Relaxation time of each mode against the volume fraction at
+$\lambda=3$, without (gray circles) and with (blue squares) hydrodynamic
+interactions; lines: fits $A\,e^{b\phi}$ (Table~\ref{tab:fit_modes_phi}).
+(f) Weight of the two director modes, $w_4+w_5$, with linear fits. Open symbols: the
+autocorrelation of the tensor does not reach zero. $N=128$, $50$ realizations,
+$\alpha=5$, $\omega\tau_B=2/3$.}
+\label{fig:modes_phi}
+\end{figure*}
+
+At $\lambda=3$ the structure time hardly changes with the volume fraction
+(Table~\ref{tab:tau_phi}): it has a maximum near $\phi=0.10$ and decreases by about
+$20\%$ up to $\phi=0.30$ without hydrodynamic interactions, and by $14\%$ with them.
+This nearly constant total hides two opposite trends (Fig.~\ref{fig:modes_phi}).
+
+First, each mode relaxes faster as $\phi$ grows: from $\phi=0.05$ to $0.30$, the
+degree of order by a factor of about $1.7$ ($b=-2.6\pm0.4$ without hydrodynamic
+interactions), the biaxial modes and the director out of the plane by $23$ to
+$30\%$, and the director in the plane only slightly ($b=-0.3\pm0.2$ without and
+$-0.6\pm0.2$ with hydrodynamic interactions). A simple estimate shows that this can
+be understood as an effect of the local field. In the mean-field description of
+dipolar suspensions, each dipole feels, besides the external field, the field of
+its neighbours, which in the first approximation adds $\chi_L L(\alpha)$ to the
+Langevin parameter, with $\chi_L=8\lambda\phi$ and $L$ the Langevin function
+\cite{Ivanov2001,Berkov2009}. At $\lambda=3$ the effective parameter goes from
+$5.96$ at $\phi=0.05$ to $10.8$ at $\phi=0.30$, and the structure time of an
+isolated dipole in such fields, computed as in \ref{app:iso}, goes from $0.175$ to
+$0.109$, a factor $0.63$. Without hydrodynamic interactions, the degree of order and the two
+biaxial modes decrease by factors between $0.58$ and $0.76$, and the director out of
+the plane by $0.77$, consistent with this estimate; the director in the plane, which
+changes only by a factor $0.96$, does not follow it.
+The same mechanism explains why the order grows and the lag decreases with $\phi$
+(Sec.~\ref{sec:res_mean}): the local field aligns the dipoles more strongly. This
+estimate is only indicative, because the mean-field expansion is not accurate for
+$\chi_L$ of order $7$, but it captures the right magnitude.
+
+Second, the slow modes gain weight: the two director modes carry $66$--$68\%$ of the
+fluctuations at $\phi=0.05$ and $80$--$81\%$ at $\phi=0.30$, growing linearly with $\phi$
+(Fig.~\ref{fig:modes_phi}f). As the suspension becomes more ordered, what remains
+to fluctuate is mostly the orientation of the director, while the degree of order,
+which is close to saturation, fluctuates less. Through Eq.~\eqref{eq:sum}, the
+faster modes and the larger weight of the slow ones compensate, and the total time
+hardly changes. The contrast with the sweep in $\lambda$ is instructive: there,
+the coupling increases both the local field and the size of the chains, and the
+second effect wins; here, at a moderate coupling, increasing the concentration
+increases mostly the local field.
+
+\subsection{Size of the box}
+\label{sec:res_box}
+
+With $N=128$ and $\phi=0.15$ the side of the box is $15.3a$, only $7.6$ diameters.
+At $\lambda=5$, where each particle has two neighbours in contact, the chains may be
+long compared with the box, and their periodic images may slow down the rotation of
+the structure. We checked this with $N=500$ (side $24a$, $12$ diameters, $10$
+realizations), with and without hydrodynamic interactions (Table~\ref{tab:box}).
+
+\begin{table}
+\centering\small
+\caption{Relaxation times at $\lambda=5$, $\phi=0.15$ with $N=128$ ($50$
+realizations) and $N=500$ ($10$ realizations), without and with hydrodynamic
+interactions. $\alpha=5$, $\omega\tau_B=2/3$. All times are lower bounds, because
+the autocorrelation of the tensor does not reach zero.}
+\label{tab:box}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lcccc@{}}
+\toprule
+ & \multicolumn{2}{c}{$N=128$} & \multicolumn{2}{c}{$N=500$} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & no HI & HI & no HI & HI \\
+\midrule
+$\tau_{Q'}$ & $1.74(15)$ & $1.59(10)$ & $1.24(9)$ & $1.05(12)$ \\
+$\tau_1$ order & $2.08(21)$ & $1.86(15)$ & $1.33(24)$ & $1.26(34)$ \\
+$\tau_2$ biaxiality & $0.57(11)$ & $0.56(6)$ & $0.60(9)$ & $0.45(9)$ \\
+$\tau_3$ biax.\ director & $0.31(2)$ & $0.36(1)$ & $0.31(2)$ & $0.37(4)$ \\
+$\tau_4$ in plane & $2.13(22)$ & $1.71(16)$ & $1.34(20)$ & $0.73(5)$ \\
+$\tau_5$ out of plane & $1.22(9)$ & $1.68(13)$ & $1.37(15)$ & $1.47(20)$ \\
+$|\bar\bQ|$ & $0.632$ & $0.552$ & $0.619$ & $0.542$ \\
+$\delta$ & $45.6^\circ$ & $49.8^\circ$ & $47.2^\circ$ & $51.4^\circ$ \\
+drift & $0.031$ & $0.033$ & $0.015$ & $0.014$ \\
+$n_c$ & $2.23$ & $2.16$ & $2.15$ & $2.09$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The mean structure does not depend on the size of the box: $|\bar\bQ|$, the lag and
+$n_c$ differ by less than $0.02$, $2^\circ$ and $4\%$. The relaxation, however,
+does. In the larger box the structure drifts half as much, and the degree of order
+and the director in the plane relax $1.5$ to $2.3$ times faster, so that the total
+time is $30$ to $35\%$ shorter. These are precisely the modes that carry the plateau of the
+autocorrelation (Sec.~\ref{sec:res_modes}). We conclude that, at $\lambda=5$ and
+$N=128$, the slowest part of the relaxation is partly an effect of the periodic
+images of long chains, and the times of these two modes are overestimated; the
+other three modes, and all the times at smaller $\lambda$, are not affected
+within the errors. The effect of the hydrodynamic interactions on the director out
+of the plane at $\lambda=5$, a ratio of $1.38\pm0.15$ with $N=128$, is not confirmed
+with $N=500$ ($1.07\pm0.19$), while the director in the plane relaxes almost twice
+as fast with them in the larger box ($0.73$ against $1.34$).
+
+\subsection{Role of the hydrodynamic interactions}
+\label{sec:res_hi}
+
+The comparisons of the previous sections can be summarized as follows. The
+hydrodynamic interactions hardly change the pair structure, reduce the order and
+increase the lag at large $\lambda$, slow the total relaxation by up to $13\%$ at
+$\phi=0.15$ and by up to $20\%$ at larger volume fractions, and do not affect all
+modes equally. Averaged over the six volume fractions at $\lambda=3$, the ratio of
+the times with and without them is $1.23$ for the degree of order, $1.18$ for the
+director out of the plane, $1.15$ for the degree of biaxiality, $1.12$ for the
+biaxial director and $1.04$ for the director in the plane. The effect on the degree
+of order, within about two standard errors at each $\lambda$ of the first sweep, is
+systematic in the second, where it appears at all six volume fractions; the effect
+on the director out of the plane grows with $\phi$.
+
+In the present model the hydrodynamic interactions act only on the translation of
+the particles (Sec.~\ref{sec:motion}), so their effect on the orientations must go
+through the positions. We propose the following mechanism, based on the pair
+diffusivities of Fig.~\ref{fig:pair}. The dipoles turn individually, with the
+mobility of isolated particles, but the axis of a chain can turn only if its
+particles move relative to each other, across the line of centres. For two
+particles in contact, the RPY mobility reduces the diffusivity of this relative
+motion from $2$ to $1.13$, and that of the relative motion along the line of
+centres, by which particles join or leave a chain, from $2$ to $0.75$. Rearrangements
+that require neighbours to move relative to each other are therefore slower, and
+the axes of the chains follow the field less easily. The dipolar torque of the
+chain on its dipoles then pulls them back towards the lagging axis, which increases
+the lag of the director and spreads the orientations, reducing $|\bar\bQ|$. The same
+reduction of the relative mobility slows the modes that require relative motion:
+the degree of order (chains breaking and merging, along the line of centres) and
+the director out of the plane (turning the axes of the chains out of the plane),
+which are indeed the most affected. The effect grows with the number of neighbours
+in contact, that is, with $\lambda$ and with $\phi$, as observed.
+
+Conversely, the common motion of neighbours is faster with hydrodynamic
+interactions (Fig.~\ref{fig:pair}), which favours the collective rearrangements of
+large groups of particles. This may explain why the director in the plane, which at
+large $\lambda$ is dominated by the slow drift of the whole structure, is the only
+mode not slowed by the hydrodynamic interactions, and why it relaxes faster with
+them in the larger box, where such collective motions have more room. Testing this
+mechanism directly would require the statistics of the relative displacements of
+neighbours and of the lifetime of contacts, which the present outputs do not
+contain.
+
+Two limitations of the model qualify these conclusions. First, the hydrodynamic
+interactions in rotation are absent: a rotating particle does not drag its
+neighbours, and a chain turning as a rigid body would have, with full hydrodynamics,
+a smaller friction than the sum of that of its particles. Including the
+rotational couplings could therefore reduce the lag and change the effect on the
+director modes, and is a natural next step. Second, the mobility does not contain
+lubrication, which would further reduce the relative motion of particles in
+contact, and would probably strengthen the effects described above.
+
+
+%======================================================================
+\section{Concluding remarks}
+\label{sec:conclusions}
+%======================================================================
+\note{To be written by the authors.}
+
+%======================================================================
+\appendix
+\section{Isolated dipole in a rotating field}
+\label{app:iso}
+%======================================================================
+
+The reference times of Sec.~\ref{sec:iso} are those of a single dipole subject to
+the field and to rotational Brownian motion. In the frame that turns with the
+field, the field is fixed along $\hat{\bm z}$ and a dipole at rest in the laboratory
+appears to rotate with angular velocity $\omega\hat{\bm x}$. The angular velocity of
+the dipole in this frame is therefore
+$\bm\Omega(\bd)=D_r\,\alpha\,\bd\times\hat{\bm z}+\omega\hat{\bm x}$, plus the Brownian
+part, and the probability density $\psi(\bd,t)$ of its orientation obeys the
+Fokker--Planck equation
+\begin{equation}
+  \frac{\partial\psi}{\partial t}=D_r\,\mathcal R^{2}\psi-\mathcal R\cdot\big(\bm\Omega\,\psi\big)
+  \equiv\mathcal L\,\psi,
+  \qquad \mathcal R=\bd\times\frac{\partial}{\partial\bd},
+  \label{eq:fp}
+\end{equation}
+where $\mathcal R$ is the rotational gradient. The density is expanded in spherical
+harmonics $Y_{lm}(\bd)$ up to degree $l=16$, in which $\mathcal L$ becomes a matrix:
+$\mathcal R^{2}$ is diagonal, with eigenvalues $-l(l+1)$, the field term couples
+$l$ to $l\pm1$, and the rotation of the frame mixes the orders $m$ within each $l$.
+The stationary density $\psi_s$ is the null vector of this matrix. For a single
+dipole the tensor \eqref{eq:Q} is $\tfrac32\bd\bd-\tfrac12\bI$, whose components are
+combinations of the harmonics of degree $2$, and the autocorrelation of its
+fluctuations is
+\begin{equation}
+  C_{\mathrm{iso}}(t)=\frac{\sum_{\alpha\beta}\big\langle\delta Q_{\alpha\beta}\,
+    e^{\mathcal L t}\,\delta Q_{\alpha\beta}\,\psi_s\big\rangle}
+    {\sum_{\alpha\beta}\big\langle\delta Q_{\alpha\beta}^{2}\,\psi_s\big\rangle}
+  =\sum_{n}w_n\,e^{\Lambda_n t},
+\end{equation}
+where $\Lambda_n$ are the eigenvalues of $\mathcal L$, whose real parts are negative,
+and $w_n$ the weights of the corresponding eigenvectors in the fluctuations of $\bQ$.
+For $\alpha=5$ and $\omega=1$, the three slowest eigenvalues with appreciable weight
+are real, $-3.66$, $-3.91$ and $-4.44$; the next one, $-7.43\pm1.63\,i$, is complex,
+because the rotation of the frame mixes the orientations. The integral of
+$C_{\mathrm{iso}}$ up to its first zero is $\tau_{\mathrm{iso}}=0.196$; its
+fit with two exponentials gives $0.255$ and $0.111$. For other values of $\alpha$,
+$\tau_{\mathrm{iso}}$ decreases as the field grows, approximately as $1/\alpha$ for
+large $\alpha$: $0.238$, $0.175$, $0.140$, $0.117$ and $0.081$ for $\alpha=3$, $6$,
+$8$, $10$ and $15$.
+
+%======================================================================
+\section{Parameters of the fits of the modes}
+\label{app:fits}
+%======================================================================
+Tables~\ref{tab:fit_modes_lambda} and \ref{tab:fit_modes_phi} give the parameters of
+the fits drawn in Figs.~\ref{fig:modes_lambda} and \ref{fig:modes_phi}.
+
+\input{../figures/tab_fit_modes_lambda.tex}
+\input{../figures/tab_fit_modes_phi.tex}
+
+%======================================================================
+\begin{thebibliography}{30}
+
+\bibitem[{Gontijo and Cunha(2023)}]{simmsus}
+\bibinfo{author}{R.~G. Gontijo}, \bibinfo{author}{F.~R. Cunha},
+\bibinfo{title}{Open-source software {SIMMSUS}, Scientific Computing Laboratory on
+Complex Flows (LCEC--VORTEX), University of Bras\'ilia},
+\url{https://github.com/lcec-unb/simmsus.git}, \bibinfo{year}{2023}.
+
+\bibitem[{Gontijo and Cunha(2015)}]{Gontijo2015}
+\bibinfo{author}{R.~G. Gontijo}, \bibinfo{author}{F.~R. Cunha},
+\newblock \bibinfo{title}{Dynamic numerical simulations of magnetically interacting
+suspensions in creeping flow},
+\newblock \bibinfo{journal}{Powder Technol.} \bibinfo{volume}{279}
+(\bibinfo{year}{2015}) \bibinfo{pages}{146--165}.
+
+\bibitem[{Gontijo and Cunha(2017)}]{Gontijo2017}
+\bibinfo{author}{R.~G. Gontijo}, \bibinfo{author}{F.~R. Cunha},
+\newblock \bibinfo{title}{Numerical simulations of magnetic suspensions with
+hydrodynamic and dipole-dipole magnetic interactions},
+\newblock \bibinfo{journal}{Phys. Fluids} \bibinfo{volume}{29}
+(\bibinfo{year}{2017}) \bibinfo{pages}{062004}.
+
+\bibitem[{Guimar\~aes et~al.(2020)}]{Guimaraes2020}
+\bibinfo{author}{A.~B. Guimar\~aes}, \bibinfo{author}{F.~R. Cunha},
+\bibinfo{author}{R.~G. Gontijo},
+\newblock \bibinfo{title}{The influence of hydrodynamic effects on the complex
+susceptibility response of magnetic fluids undergoing oscillatory fields: New
+insights for magnetic hyperthermia},
+\newblock \bibinfo{journal}{Phys. Fluids} \bibinfo{volume}{32}
+(\bibinfo{year}{2020}) \bibinfo{pages}{012008}.
+
+\bibitem[{Gontijo et~al.(2025)}]{Gontijo2025}
+\bibinfo{author}{R.~G. Gontijo}, \bibinfo{author}{A.~B. Guimar\~aes},
+\bibinfo{author}{F.~R. Cunha},
+\newblock \bibinfo{title}{Thermal response of a tumor prototype subjected to
+diffusion, particle interactions, and magnetic hyperthermia},
+\newblock \bibinfo{journal}{Phys. Fluids} \bibinfo{volume}{37}
+(\bibinfo{year}{2025}) \bibinfo{pages}{042001}.
+
+\bibitem[{Gontijo and Cunha(2026)}]{GontijoCunha2026}
+\bibinfo{author}{R.~G. Gontijo}, \bibinfo{author}{F.~R. Cunha},
+\newblock \bibinfo{title}{Collective structural relaxation and {SAR} response in
+alternating magnetic fields}, \note{journal, volume, pages}
+(\bibinfo{year}{2026}).
+
+\bibitem[{Ewald(1921)}]{Ewald1921}
+\bibinfo{author}{P.~P. Ewald},
+\newblock \bibinfo{title}{Die Berechnung optischer und elektrostatischer
+Gitterpotentiale},
+\newblock \bibinfo{journal}{Ann. Phys.} \bibinfo{volume}{64}
+(\bibinfo{year}{1921}) \bibinfo{pages}{253--287}.
+
+\bibitem[{De Leeuw et~al.(1980)}]{Deleeuw1980}
+\bibinfo{author}{S.~W. de Leeuw}, \bibinfo{author}{J.~W. Perram},
+\bibinfo{author}{E.~R. Smith},
+\newblock \bibinfo{title}{Simulation of electrostatic systems in periodic boundary
+conditions. I. Lattice sums and dielectric constants},
+\newblock \bibinfo{journal}{Proc. R. Soc. Lond. A} \bibinfo{volume}{373}
+(\bibinfo{year}{1980}) \bibinfo{pages}{27--56}.
+
+\bibitem[{Rotne and Prager(1969)}]{rotne1969}
+\bibinfo{author}{J.~Rotne}, \bibinfo{author}{S.~Prager},
+\newblock \bibinfo{title}{Variational treatment of hydrodynamic interaction in
+polymers},
+\newblock \bibinfo{journal}{J. Chem. Phys.} \bibinfo{volume}{50}
+(\bibinfo{year}{1969}) \bibinfo{pages}{4831--4837}.
+
+\bibitem[{Yamakawa(1970)}]{yamakawa1970}
+\bibinfo{author}{H.~Yamakawa},
+\newblock \bibinfo{title}{Transport properties of polymer chains in dilute
+solution: hydrodynamic interaction},
+\newblock \bibinfo{journal}{J. Chem. Phys.} \bibinfo{volume}{53}
+(\bibinfo{year}{1970}) \bibinfo{pages}{436--443}.
+
+\bibitem[{Beenakker(1986)}]{Beenakker1986}
+\bibinfo{author}{C.~W.~J. Beenakker},
+\newblock \bibinfo{title}{Ewald sum of the Rotne--Prager tensor},
+\newblock \bibinfo{journal}{J. Chem. Phys.} \bibinfo{volume}{85}
+(\bibinfo{year}{1986}) \bibinfo{pages}{1581--1582}.
+
+\bibitem[{Hasimoto(1959)}]{hasimoto1959}
+\bibinfo{author}{H.~Hasimoto},
+\newblock \bibinfo{title}{On the periodic fundamental solutions of the Stokes
+equations and their application to viscous flow past a cubic array of spheres},
+\newblock \bibinfo{journal}{J. Fluid Mech.} \bibinfo{volume}{5}
+(\bibinfo{year}{1959}) \bibinfo{pages}{317--328}.
+
+\bibitem[{Brady and Durlofsky(1988)}]{brady1988}
+\bibinfo{author}{J.~F. Brady}, \bibinfo{author}{L.~J. Durlofsky},
+\newblock \bibinfo{title}{The sedimentation rate of disordered suspensions},
+\newblock \bibinfo{journal}{Phys. Fluids} \bibinfo{volume}{31}
+(\bibinfo{year}{1988}) \bibinfo{pages}{717--727}.
+
+\bibitem[{Ermak and McCammon(1978)}]{ermak1978}
+\bibinfo{author}{D.~L. Ermak}, \bibinfo{author}{J.~A. McCammon},
+\newblock \bibinfo{title}{Brownian dynamics with hydrodynamic interactions},
+\newblock \bibinfo{journal}{J. Chem. Phys.} \bibinfo{volume}{69}
+(\bibinfo{year}{1978}) \bibinfo{pages}{1352--1360}.
+
+\bibitem[{Batchelor(1976)}]{batchelor1976}
+\bibinfo{author}{G.~K. Batchelor},
+\newblock \bibinfo{title}{Brownian diffusion of particles with hydrodynamic
+interaction},
+\newblock \bibinfo{journal}{J. Fluid Mech.} \bibinfo{volume}{74}
+(\bibinfo{year}{1976}) \bibinfo{pages}{1--29}.
+
+\bibitem[{Ando et~al.(2012)}]{ando2012}
+\bibinfo{author}{T.~Ando}, \bibinfo{author}{E.~Chow}, \bibinfo{author}{Y.~Saad},
+\bibinfo{author}{J.~Skolnick},
+\newblock \bibinfo{title}{Krylov subspace methods for computing hydrodynamic
+interactions in Brownian dynamics simulations},
+\newblock \bibinfo{journal}{J. Chem. Phys.} \bibinfo{volume}{137}
+(\bibinfo{year}{2012}) \bibinfo{pages}{064106}.
+
+\bibitem[{De Gennes and Prost(1993)}]{degennes}
+\bibinfo{author}{P.~G. de Gennes}, \bibinfo{author}{J.~Prost},
+\bibinfo{title}{The Physics of Liquid Crystals}, \bibinfo{edition}{2nd} ed.,
+\bibinfo{publisher}{Oxford University Press}, \bibinfo{address}{Oxford},
+\bibinfo{year}{1993}.
+
+\bibitem[{Pokrovskii and Kats(1977)}]{pokrovskii1977}
+\bibinfo{author}{V.~L. Pokrovskii}, \bibinfo{author}{E.~I. Kats},
+\newblock \bibinfo{journal}{Zh. Eksp. Teor. Fiz.} \bibinfo{volume}{73}
+(\bibinfo{year}{1977}) \bibinfo{pages}{774}.
+
+\bibitem[{Ziherl et~al.(1998)}]{ziherl1998}
+\bibinfo{author}{P.~Ziherl}, \bibinfo{author}{R.~Podgornik},
+\bibinfo{author}{S.~\v{Z}umer},
+\newblock \bibinfo{title}{Casimir force in liquid crystals close to the
+nematic--isotropic phase transition},
+\newblock \bibinfo{journal}{Chem. Phys. Lett.} \bibinfo{volume}{295}
+(\bibinfo{year}{1998}) \bibinfo{pages}{99--104}.
+
+\bibitem[{Chillingworth et~al.(2021)}]{chillingworth2021}
+\bibinfo{author}{D.~R.~J. Chillingworth}, \bibinfo{author}{M.~G. Forest},
+\bibinfo{author}{R.~Lauterbach}, \bibinfo{author}{C.~Wulff},
+\newblock \bibinfo{title}{Existence and stability of kayaking orbits for nematic
+liquid crystals in simple shear flow},
+\newblock \bibinfo{journal}{Arch. Ration. Mech. Anal.} \bibinfo{volume}{242}
+(\bibinfo{year}{2021}) \bibinfo{pages}{1229}.
+
+\bibitem[{Ivanov and Kuznetsova(2001)}]{Ivanov2001}
+\bibinfo{author}{A.~O. Ivanov}, \bibinfo{author}{O.~B. Kuznetsova},
+\newblock \bibinfo{title}{Magnetic properties of dense ferrofluids: An influence
+of interparticle correlations},
+\newblock \bibinfo{journal}{Phys. Rev. E} \bibinfo{volume}{64}
+(\bibinfo{year}{2001}) \bibinfo{pages}{041405}.
+
+\bibitem[{Berkov et~al.(2009)}]{Berkov2009}
+\bibinfo{author}{D.~V. Berkov}, \bibinfo{author}{L.~Y. Iskakova},
+\bibinfo{author}{A.~Y. Zubarev},
+\newblock \bibinfo{title}{Theoretical study of the magnetization dynamics of
+nondilute ferrofluids},
+\newblock \bibinfo{journal}{Phys. Rev. E} \bibinfo{volume}{79}
+(\bibinfo{year}{2009}) \bibinfo{pages}{021407}.
+
+\bibitem[{Brown(1963)}]{brown1963}
+\bibinfo{author}{W.~F. Brown},
+\newblock \bibinfo{title}{Thermal fluctuations of a single-domain particle},
+\newblock \bibinfo{journal}{Phys. Rev.} \bibinfo{volume}{130}
+(\bibinfo{year}{1963}) \bibinfo{pages}{1677--1686}.
+
+\end{thebibliography}
+
+\end{document}

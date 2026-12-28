@@ -57,7 +57,19 @@ Esboço de artigo sobre o tempo de estrutura (25/12) em
 `drafts/structure_time_article/` (pasta temporária): modelo com a origem de M^½
 no ruído Browniano, métricas nemáticas e modos, figuras com ajustes exponenciais
 (`scripts/make_figures.py`) e espectro com 2 exponenciais (+ constante para
-λ ≥ 4,56). Próximo passo: o autor revisa e começamos a desenvolver o texto.
+λ ≥ 4,56).
+
+Segunda versão do artigo (28/12) em `drafts/structure_time_article/v2/`, na
+classe `cas-dc` do artigo de referência do autor: formulação com hipóteses,
+métricas, método numérico com tabela completa de parâmetros e sementes,
+validação sucinta, resultados com discussão (estrutura de pares g(r) e n_c,
+hipótese de ativação, campo local no varrimento em φ, mecanismo da HI pela
+mobilidade relativa dos pares) e dois apêndices. Novas figuras: esquemas do
+sistema e dos modos (`scripts/schematics.py`), g(r)/n_c, difusividade de pares
+RPY e validação. Tabela do espectro com c_fast e erros. Resumo, introdução e
+conclusões ficam para o autor. Pendências marcadas em vermelho no PDF: tag ou
+DOI da versão do SIMMSUS, referência do artigo companheiro. Próximo passo: o
+autor revisa a v2.
 
 Susceptibilidade complexa em campo oscilante concluída em 24/12
 (`validation/complex_susceptibility`, formulação §8.3 e §9.2): λ = 0 bate com

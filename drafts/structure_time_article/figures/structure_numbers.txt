@@ -1,0 +1,4 @@
+without HI: n_c(lambda) = 0.520 + 0.230 lambda + 0.0228 lambda^2; values 0.79 0.89 1.02 1.17 1.33 1.51 1.69 1.87 2.04 2.23
+without HI: n_c(phi) = 0.404 + 6.819 phi; values 0.74 1.12 1.42 1.73 2.08 2.49
+with HI: n_c(lambda) = 0.524 + 0.226 lambda + 0.0211 lambda^2; values 0.80 0.89 1.00 1.15 1.31 1.49 1.65 1.83 2.00 2.16
+with HI: n_c(phi) = 0.341 + 7.028 phi; values 0.69 1.08 1.39 1.70 2.07 2.49

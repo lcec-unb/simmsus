@@ -314,8 +314,15 @@ def fit_plateau(t, c, e):
         ts, tf, cs, cf = tf, ts, cf, cs
     cov = np.linalg.pinv(best.jac.T @ best.jac)
     pe = np.sqrt(np.abs(np.diag(cov)))
+    es_, ef_ = np.exp(-p[0]) * pe[0], np.exp(-p[1]) * pe[1]
+    # errors of the weights, propagated from those of (c_inf, u)
+    u, ci0 = p[3], p[2]
+    jw = np.array([[-u, 1 - ci0], [-(1 - u), -(1 - ci0)], [1.0, 0.0]])
+    werr = np.sqrt(np.abs(np.diag(jw @ cov[2:4, 2:4] @ jw.T)))
+    if np.exp(-p[0]) < np.exp(-p[1]):
+        es_, ef_, werr = ef_, es_, werr[[1, 0, 2]]
     chi = 2 * best.cost / max(len(t) - 4, 1)
-    return (lambda x: model(p, x)), (ts, tf, cs, cf, ci), (ts * pe[0], tf * pe[1]), chi
+    return (lambda x: model(p, x)), (ts, tf, cs, cf, ci), (es_, ef_, *werr), chi
 
 
 def spectrum():
@@ -372,10 +379,10 @@ def spectrum_times():
             t, c, err = correlation(key, f"{lam:.4f}")
             sel = window(c, err)
             e = np.maximum(err[sel], 5e-3)
-            _, (ts, tf, cs, cf, ci), (es, ef), chi = fit_plateau(t[sel], c[sel], e)
+            _, (ts, tf, cs, cf, ci), (es, ef, ecs, ecf, eci), chi = fit_plateau(t[sel], c[sel], e)
             chis = [fit_multi(t[sel], c[sel], e, n)[-1] for n in (1, 2, 3)]
             out.append((ts, es, tf, ef, cs, ci))
-            rows.append((label, lam, ts, tf, cs, ci, *chis, chi))
+            rows.append((label, lam, ts, es, tf, ef, cs, ecs, cf, ecf, ci, eci, *chis, chi))
         out = np.array(out)
         mark(a1, lams, out[:, 0], out[:, 1], color, m, z, label, size=3.5)
         mark(a1, lams, out[:, 2], out[:, 3], color, m, z, None, size=3.5)
@@ -454,63 +461,258 @@ def mode_correlations():
 
 
 # --------------------------------------------------------------------------
+# 6. Pair structure: g(r) and neighbours in contact
+# --------------------------------------------------------------------------
+PAIR = os.path.join(DATA, "pair")
+LAMS = ["1.0000", "1.4444", "1.8889", "2.3333", "2.7778", "3.2222", "3.6667", "4.1111",
+        "4.5556", "5.0000"]
+PHIS = ["0.0500", "0.1000", "0.1500", "0.2000", "0.2500", "0.3000"]
+R_CONTACT = 2.2            # centre distance that counts as a contact (gap < 0.1 diameter)
+
+
+def pair(sweep, case):
+    g = np.loadtxt(os.path.join(PAIR, sweep, case + ".dat"), skiprows=1)
+    return g[:, 0], g[:, 1]
+
+
+def neighbours(r, g, phi, rc=R_CONTACT):
+    """Mean number of neighbours with centre closer than rc: 4 pi rho int g r^2 dr,
+    with rho = 3 phi / 4 pi the number density in units of a^-3."""
+    dr = r[1] - r[0]
+    m = r < rc
+    return float(np.sum(3 * phi * g[m] * r[m] ** 2 * dr))
+
+
+def structure():
+    fig, axs = plt.subplots(1, 3, figsize=(7.0, 2.45))
+    sweeps = {"nohi": ("sweep_lambda_B16_nohi", "sweep_phi_B17_nohi"),
+              "hi": ("sweep_lambda_B17_hi", "sweep_phi_B17_hi")}
+    ax = axs[0]
+    for lam, lc in zip(LAMS_SHOWN, LAM_COLORS):
+        for key, label, color, m in SCEN:
+            r, g = pair(sweeps[key][0], "lambda_" + lam)
+            ax.plot(r, g, color=lc, lw=1.0, ls="-" if key == "hi" else (0, (3, 1.5)),
+                    label=f"$\\lambda = {float(lam):.3g}$" if key == "hi" else None)
+    ax.axhline(1, color="black", lw=0.5, ls=":")
+    ax.set_xlim(1.6, 6.0)
+    ax.set_ylim(0, 6.8)
+    ax.set_xlabel(r"Distance between centres, $r/a$")
+    ax.set_ylabel(r"$g(r)$")
+    ax.legend(loc="center right", frameon=False, handlelength=1.8, bbox_to_anchor=(1.0, 0.62))
+    panel_label(ax, "(a)", "upper right")
+    rows = []
+    for key, label, color, m in SCEN:
+        z = [neighbours(*pair(sweeps[key][0], "lambda_" + l), 0.15) for l in LAMS]
+        x = np.array([float(l) for l in LAMS])
+        mark(axs[1], x, np.array(z), None, color, m, np.ones(len(x), bool), label, size=3.5)
+        q = np.polyfit(x, z, 2)
+        xx = np.linspace(0.8, 5.2, 100)
+        axs[1].plot(xx, np.polyval(q, xx), color=color, lw=1.0)
+        zf = [neighbours(*pair(sweeps[key][1], "phi_" + f), float(f)) for f in PHIS]
+        xf = np.array([float(f) for f in PHIS])
+        mark(axs[2], xf, np.array(zf), None, color, m, np.ones(len(xf), bool), label, size=3.5)
+        q2 = np.polyfit(xf, zf, 1)
+        axs[2].plot([0.03, 0.32], np.polyval(q2, [0.03, 0.32]), color=color, lw=1.0)
+        rows.append((label, q, q2, z, zf))
+    for key, label, color, m in SCEN:
+        sw = "sweep_lambda_B17_hi_N500" if key == "hi" else "sweep_lambda_B17_nohi_N500"
+        z5 = neighbours(*pair(sw, "lambda_5.0000"), 0.15)
+        axs[1].plot(5.0, z5, marker="D", ms=4, mfc="white", mec=color, ls="none")
+    axs[1].set_xlim(0.8, 5.2)
+    axs[1].set_ylim(0.6, 2.4)
+    axs[1].set_xlabel(r"Dipolar coupling, $\lambda$")
+    axs[1].set_ylabel(r"Neighbours in contact, $n_c$")
+    panel_label(axs[1], "(b)", "upper left")
+    axs[1].legend(loc="lower right", frameon=False, handletextpad=0.3)
+    axs[2].set_xlim(0.03, 0.32)
+    axs[2].set_ylim(0.5, 2.7)
+    axs[2].set_xlabel(r"Volume fraction, $\phi$")
+    axs[2].set_ylabel(r"$n_c$")
+    panel_label(axs[2], "(c)", "upper left")
+    fig.tight_layout(w_pad=1.0)
+    fig.savefig(os.path.join(FIG, "structure.pdf"))
+    plt.close(fig)
+    with open(os.path.join(FIG, "structure_numbers.txt"), "w") as f:
+        for label, q, q2, z, zf in rows:
+            f.write(f"{label}: n_c(lambda) = {q[2]:.3f} + {q[1]:.3f} lambda + {q[0]:.4f} lambda^2; values "
+                    + " ".join(f"{v:.2f}" for v in z) + "\n")
+            f.write(f"{label}: n_c(phi) = {q2[1]:.3f} + {q2[0]:.3f} phi; values "
+                    + " ".join(f"{v:.2f}" for v in zf) + "\n")
+
+
+# --------------------------------------------------------------------------
+# 7. Diffusion of a pair of spheres with the RPY mobility
+# --------------------------------------------------------------------------
+def rpy_pair(r):
+    """Pair mobility along and across the line of centres (units of the self mobility)."""
+    r = np.asarray(r, float)
+    par = np.where(r >= 2, 3 / (2 * r) - 1 / r ** 3, 1 - 3 * r / 16)
+    per = np.where(r >= 2, 3 / (4 * r) + 1 / (2 * r ** 3), 1 - 9 * r / 32)
+    return par, per
+
+
+def pair_diffusion():
+    r = np.linspace(0.02, 8, 800)
+    par, per = rpy_pair(r)
+    fig, ax = plt.subplots(figsize=(3.4, 2.6))
+    ax.axvspan(0, 2, color="#eeeeee", lw=0)
+    ax.text(1.0, 3.75, "overlap", ha="center", fontsize=8, color="#555555")
+    ax.axhline(2, color="black", lw=0.8, ls=(0, (4, 2)))
+    ax.text(7.9, 2.07, "independent noise", ha="right", va="bottom", fontsize=8)
+    ax.plot(r, 2 * (1 - par), color=BLUE, lw=1.3, label="relative, along the line of centres")
+    ax.plot(r, 2 * (1 - per), color=BLUE, lw=1.3, ls=(0, (1, 1)),
+            label="relative, across the line of centres")
+    ax.plot(r, 2 * (1 + par), color="#c03d00", lw=1.3, label="collective, along the line")
+    ax.set_xlim(0, 8)
+    ax.set_ylim(0, 4.1)
+    ax.set_xlabel(r"Distance between centres, $r/a$")
+    ax.set_ylabel(r"Pair diffusivity ($D$)")
+    fig.legend(*ax.get_legend_handles_labels(), loc="lower center", bbox_to_anchor=(0.55, 0.97),
+               ncol=1, frameon=False, fontsize=7.5, handlelength=2.2)
+    fig.savefig(os.path.join(FIG, "pair_diffusion.pdf"))
+    plt.close(fig)
+
+
+# --------------------------------------------------------------------------
+# 8. Validation: equilibrium magnetization and complex susceptibility
+# --------------------------------------------------------------------------
+def langevin(x):
+    return 1 / np.tanh(x) - 1 / x
+
+
+def validation():
+    V = os.path.join(DATA, "validation")
+    fig, axs = plt.subplots(1, 3, figsize=(7.0, 2.4))
+    ax = axs[0]
+    alpha = 1.0
+    L, Lp = langevin(alpha), 1 / alpha ** 2 - 1 / np.sinh(alpha) ** 2
+    ff = np.linspace(0, 0.21, 100)
+    for lam, color, m in ((0.5, "#7fb3e6", "^"), (1, BLUE, "s"), (2, "#0b2f6b", "o")):
+        d = np.loadtxt(os.path.join(V, f"lambda_{lam:g}.dat"))
+        chi = 8 * lam * ff
+        ax.plot(ff, langevin(alpha + chi * L + chi ** 2 / 16 * L * Lp), color=color, lw=1.0)
+        mark(ax, d[:, 0], d[:, 1], d[:, 2], color, m, np.ones(len(d), bool),
+             f"$\\lambda = {lam:g}$", size=3.5)
+    ax.axhline(L, color="black", lw=0.6, ls=":")
+    ax.set_xlim(0, 0.21)
+    ax.set_ylim(0.3, 0.56)
+    ax.set_xlabel(r"Volume fraction, $\phi$")
+    ax.set_ylabel(r"$M/M_s$")
+    ax.legend(loc="upper left", frameon=False, handletextpad=0.3, fontsize=7,
+              bbox_to_anchor=(0.0, 0.92))
+    panel_label(ax, "(a)", "upper left")
+    th = np.loadtxt(os.path.join(V, "theory.dat"))
+    groups = (("debye", "$\\lambda=0$", GRAY, "o", 2, 3),
+              ("dipolar", "$\\lambda=1$", BLUE, "s", 6, 7),
+              ("dipolar_hi", "$\\lambda=1$, HI", "#c03d00", "D", 6, 7))
+    for j, (col, ylab, ylim) in enumerate(((2, r"$\chi'$", (0, 0.35)),
+                                           (4, r"$\chi''$", (0, 0.2)))):
+        ax = axs[1 + j]
+        ax.plot(th[:, 1], th[:, 2 + 2 * 0 + j], color=GRAY, lw=1.0)
+        ax.plot(th[:, 1], th[:, 6 + j], color=BLUE, lw=1.0)
+        for name, label, color, m, _, _ in groups:
+            d = np.loadtxt(os.path.join(V, f"susceptibility_{name}.dat"))
+            mark(ax, d[:, 1], d[:, col], d[:, col + 1], color, m, np.ones(len(d), bool),
+                 label, size=3.2)
+        ax.set_xscale("log")
+        ax.set_xlim(0.25, 20)
+        ax.set_ylim(*ylim)
+        ax.set_xticks([0.3, 1, 3, 10])
+        ax.set_xticklabels(["0.3", "1", "3", "10"])
+        ax.set_xlabel(r"$\omega\tau_B$")
+        ax.set_ylabel(ylab)
+        panel_label(ax, "(bc)"[0] + "bc"[j] + ")" if False else f"({'bc'[j]})", "upper right")
+    axs[1].legend(loc="lower left", frameon=False, handletextpad=0.3, fontsize=7)
+    fig.tight_layout(w_pad=0.8)
+    fig.savefig(os.path.join(FIG, "validation.pdf"))
+    plt.close(fig)
+
+
+# --------------------------------------------------------------------------
+PARAMS = (r"$N=128$, $50$ realizations, $\alpha=5$, $\omega=1$ ($\omega\tau_B=2/3$), "
+          r"$\mathrm{Pe}^*=1$")
+
+
 def write_tables(rows, ti, wi):
-    out = []
+    files = {}
     t = [r for r in tables if r[0] == "tau"]
-    out.append(r"\begin{table}[ht]\centering\footnotesize")
-    out.append(r"\caption{Fits of the structure time against $\lambda$, "
-               r"$\tau_{Q'}=\tau_0+A\,(e^{b\lambda}-1)$ with $\tau_0=\tau_{\mathrm{iso}}=0.196$, "
-               r"and with $\tau_0$ free.}\label{tab:fit_tau}")
-    out.append(r"\begin{tabular}{@{}lccc|ccc@{}}\toprule")
-    out.append(r" & $A$ & $b$ & $\chi^2/\nu$ & $\tau_0$ (free) & $A$ & $b$ \\\midrule")
+    out = [r"\begin{table*}[t]\centering\small",
+           r"\caption{Fits of the structure time against $\lambda$ at $\phi=0.15$ (" + PARAMS +
+           r"), $\tau_{Q'}=\tau_0+A\,(e^{b\lambda}-1)$ with $\tau_0=\tau_{\mathrm{iso}}=0.196$ "
+           r"fixed (left) and with $\tau_0$ free (right). Weighted by the errors of the points; "
+           r"$\chi^2/\nu$ is the reduced chi-square.}\label{tab:fit_tau}",
+           r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccc|ccc@{}}\toprule",
+           r" & $A$ & $b$ & $\chi^2/\nu$ & $\tau_0$ (free) & $A$ & $b$ \\\midrule"]
     for _, label, p, pe, chi, q, qe in t:
         out.append(f"{label} & ${fmt(p[0], pe[0])}$ & ${fmt(p[1], pe[1])}$ & {chi:.2f} & "
                    f"${fmt(q[0], qe[0])}$ & $({fmt(q[1] * 100, qe[1] * 100)})\\times10^{{-2}}$ & "
                    f"${fmt(q[2], qe[2])}$ \\\\")
-    out.append(r"\bottomrule\end{tabular}\end{table}")
+    out.append(r"\bottomrule\end{tabular*}\end{table*}")
+    files["tab_fit_tau"] = out
 
-    out.append(r"\begin{table}[ht]\centering\small")
-    out.append(r"\caption{Fits of the time of each mode against $\lambda$, "
-               r"$\tau_k=y_0+A\,e^{b\lambda}$, and of the lag angle (degrees, unweighted).}"
-               r"\label{tab:fit_modes_lambda}")
-    out.append(r"\begin{tabular}{@{}lcccc@{}}\toprule")
-    out.append(r" & $y_0$ & $A$ & $b$ & $\chi^2/\nu$ \\\midrule")
+    out = [r"\begin{table*}[t]\centering\small",
+           r"\caption{Fits of the relaxation time of each mode against $\lambda$ at $\phi=0.15$ (" +
+           PARAMS + r"), $\tau_k=y_0+A\,e^{b\lambda}$, weighted by the errors of the points, and "
+           r"of the lag angle $\delta$ (degrees, unweighted).}\label{tab:fit_modes_lambda}",
+           r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccc@{}}\toprule",
+           r" & $y_0$ & $A$ & $b$ & $\chi^2/\nu$ \\\midrule"]
     for kind, label, p, pe, chi in [r for r in tables if r[0] in ("mode_lambda", "angle_lambda")]:
         name = label if kind == "mode_lambda" else f"lag angle, {label}"
         chis = f"{chi:.2f}" if kind == "mode_lambda" else "--"
         out.append(f"{name} & ${fmt(p[0], pe[0])}$ & ${fmt(p[1], pe[1])}$ & "
                    f"${fmt(p[2], pe[2])}$ & {chis} \\\\")
-    out.append(r"\bottomrule\end{tabular}\end{table}")
+    out.append(r"\bottomrule\end{tabular*}\end{table*}")
+    files["tab_fit_modes_lambda"] = out
 
-    out.append(r"\begin{table}[ht]\centering\small")
-    out.append(r"\caption{Fits of the time of each mode against $\phi$ at $\lambda=3$, "
-               r"$\tau_k=A\,e^{b\phi}$, and of the weight of the two director modes, "
-               r"$w_4+w_5=a+b\phi$ (unweighted).}\label{tab:fit_modes_phi}")
-    out.append(r"\begin{tabular}{@{}lccc@{}}\toprule")
-    out.append(r" & $A$ (or $a$) & $b$ & $\chi^2/\nu$ \\\midrule")
+    out = [r"\begin{table*}[t]\centering\small",
+           r"\caption{Fits of the relaxation time of each mode against $\phi$ at $\lambda=3$ (" +
+           PARAMS + r"), $\tau_k=A\,e^{b\phi}$, weighted by the errors of the points, and of the "
+           r"weight of the two director modes, $w_4+w_5=a+b\phi$ (unweighted).}"
+           r"\label{tab:fit_modes_phi}",
+           r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccc@{}}\toprule",
+           r" & $A$ (or $a$) & $b$ & $\chi^2/\nu$ \\\midrule"]
     for kind, label, p, pe, chi in [r for r in tables if r[0] in ("mode_phi", "weight_phi")]:
         name = label if kind == "mode_phi" else f"$w_4+w_5$, {label}"
         chis = f"{chi:.2f}" if kind == "mode_phi" else "--"
         out.append(f"{name} & ${fmt(p[0], pe[0])}$ & ${fmt(p[1], pe[1])}$ & {chis} \\\\")
-    out.append(r"\bottomrule\end{tabular}\end{table}")
+    out.append(r"\bottomrule\end{tabular*}\end{table*}")
+    files["tab_fit_modes_phi"] = out
 
-    out.append(r"\begin{table}[ht]\centering\small")
-    out.append(r"\caption{Fits of $C_{Q'}$ with two exponentials and a constant, "
-               r"$c_{\mathrm{slow}}e^{-t/\tau_{\mathrm{slow}}}+c_{\mathrm{fast}}e^{-t/\tau_{\mathrm{fast}}}+c_\infty$, "
-               r"and reduced $\chi^2$ of the fits with one, two and three exponentials ($\chi^2_p$) "
-               r"and with two exponentials and a constant ($\chi^2_c$). "
-               f"Isolated dipole (two exponentials): $\\tau_{{\\mathrm{{slow}}}}={ti[0]:.3f}$, "
-               f"$\\tau_{{\\mathrm{{fast}}}}={ti[1]:.3f}$, $c_{{\\mathrm{{slow}}}}={wi[0]:.2f}$."
-               r"}\label{tab:spectrum}")
-    out.append(r"\begin{tabular}{@{}llcccccccc@{}}\toprule")
-    out.append(r" & $\lambda$ & $\tau_{\mathrm{slow}}$ & $\tau_{\mathrm{fast}}$ & "
-               r"$c_{\mathrm{slow}}$ & $c_\infty$ & $\chi^2_1/\nu$ & $\chi^2_2/\nu$ & $\chi^2_3/\nu$ & $\chi^2_c/\nu$ \\\midrule")
-    for label, lam, ts, tf, cs, ci, c1, c2, c3, cc in rows:
-        out.append(f"{label} & {lam:.2f} & ${ts:.3f}$ & ${tf:.3f}$ & ${cs:.2f}$ & ${ci:.2f}$ & "
+    out = [r"\begin{table*}[t]\centering\footnotesize",
+           r"\caption{Relaxation spectrum of the structure at $\phi=0.15$ (" + PARAMS + r"). "
+           r"Parameters of the fit of $C_{Q'}$ with two exponentials and a constant, "
+           r"Eq.~\eqref{eq:plateau}, $c_{\mathrm{slow}}e^{-t/\tau_{\mathrm{slow}}}"
+           r"+c_{\mathrm{fast}}e^{-t/\tau_{\mathrm{fast}}}+c_\infty$ with "
+           r"$c_{\mathrm{slow}}+c_{\mathrm{fast}}+c_\infty=1$, and reduced chi-square of the fits "
+           r"with one, two and three exponentials of unit total amplitude, Eq.~\eqref{eq:multi} "
+           r"($\chi^2_1$, $\chi^2_2$, $\chi^2_3$), and with two exponentials and a constant "
+           r"($\chi^2_c$). Errors from the curvature of $\chi^2$; $c_{\mathrm{fast}}$ and "
+           r"$c_\infty$ are given without error when the fit sets them at a bound. "
+           f"Isolated dipole (two exponentials): $\\tau_{{\\mathrm{{slow}}}}={ti[0]:.3f}$, "
+           f"$\\tau_{{\\mathrm{{fast}}}}={ti[1]:.3f}$, $c_{{\\mathrm{{slow}}}}={wi[0]:.2f}$, "
+           f"$c_{{\\mathrm{{fast}}}}={wi[1]:.2f}$."
+           r"}\label{tab:spectrum}",
+           r"\setlength{\tabcolsep}{2.5pt}",
+           r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llcccccccccc@{}}\toprule",
+           r" & $\lambda$ & $\tau_{\mathrm{slow}}$ & $\tau_{\mathrm{fast}}$ & "
+           r"$c_{\mathrm{slow}}$ & $c_{\mathrm{fast}}$ & $c_\infty$ & "
+           r"$\chi^2_1/\nu$ & $\chi^2_2/\nu$ & $\chi^2_3/\nu$ & $\chi^2_c/\nu$ \\\midrule"]
+    for label, lam, ts, es, tf, ef, cs, ecs, cf, ecf, ci, eci, c1, c2, c3, cc in rows:
+        def v(x, e, d):
+            return f"${x:.{d}f}$" if (e < 10 ** -(d + 1) or x < 5e-3) else f"${fmt(x, e)}$"
+        out.append(f"{label} & {lam:.2f} & ${fmt(ts, es)}$ & ${fmt(tf, ef)}$ & "
+                   f"{v(cs, ecs, 2)} & {v(cf, ecf, 2)} & {v(ci, eci, 2)} & "
                    f"{c1:.1f} & {c2:.2f} & {c3:.2f} & {cc:.2f} \\\\")
-    out.append(r"\bottomrule\end{tabular}\end{table}")
+    out.append(r"\bottomrule\end{tabular*}\end{table*}")
+    files["tab_spectrum"] = out
+
+    for name, lines in files.items():
+        with open(os.path.join(FIG, name + ".tex"), "w") as g:
+            g.write("% written by scripts/make_figures.py\n" + "\n".join(lines) + "\n")
     with open(os.path.join(FIG, "fit_tables.tex"), "w") as g:
-        g.write("% written by scripts/make_figures.py\n" + "\n".join(out) + "\n")
+        g.write("% written by scripts/make_figures.py\n")
+        for name in files:
+            g.write("\\input{figures/" + name + ".tex}\n")
 
 
 if __name__ == "__main__":
@@ -521,4 +723,7 @@ if __name__ == "__main__":
     rows, ti, wi = spectrum_times()
     mode_correlations()
     write_tables(rows, ti, wi)
+    structure()
+    pair_diffusion()
+    validation()
     print("figures in", os.path.normpath(FIG))
