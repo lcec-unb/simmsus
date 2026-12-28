@@ -65,12 +65,17 @@ def fmt(v, e):
 
 
 def mark(ax, x, y, e, color, marker, closed, label=None, size=4.0):
-    """Symbols with error bars; open symbols for lower bounds."""
-    for c, face in ((closed, color), (~closed, "white")):
-        if c.any():
-            ax.errorbar(x[c], y[c], yerr=None if e is None else e[c], fmt=marker, ms=size,
-                        mfc=face, mec=color, color=color, elinewidth=0.8, capsize=1.5,
-                        mew=0.9, label=label if face == color else None, zorder=3)
+    """Filled symbols with error bars; a short upward arrow above the points that
+    are lower bounds (closed is False there)."""
+    x, y = np.asarray(x), np.asarray(y)
+    ax.errorbar(x, y, yerr=e, fmt=marker, ms=size, mfc=color, mec=color, color=color,
+                elinewidth=0.8, capsize=1.5, mew=0.9, label=label, zorder=3)
+    top = y if e is None else y + np.asarray(e)
+    for xi, yi in zip(x[~closed], top[~closed]):
+        ax.annotate("", xy=(xi, yi), xycoords="data", xytext=(0, 9),
+                    textcoords="offset points",
+                    arrowprops=dict(arrowstyle="<|-", color=color, lw=0.8,
+                                    mutation_scale=6, shrinkA=0, shrinkB=1.5), zorder=4)
 
 
 def log_ticks(ax, lo, hi):
@@ -159,7 +164,7 @@ def modes_lambda():
         x, y = d[:, 0], d[:, 1]
         p, pe, chi = fit(model, x, y, None, (10, 3, 0.4))
         ax.plot(xx, model(xx, *p), color=color, lw=1.1)
-        mark(ax, x, y, None, color, m, z, size=3.5)
+        mark(ax, x, y, None, color, m, np.ones_like(z), size=3.5)
         tables.append(("angle_lambda", label, p, pe, chi))
     ax.set_ylim(14, 51.5)
     ax.set_ylabel(r"$\delta$ (degrees)")
@@ -384,10 +389,10 @@ def spectrum_times():
             out.append((ts, es, tf, ef, cs, ci))
             rows.append((label, lam, ts, es, tf, ef, cs, ecs, cf, ecf, ci, eci, *chis, chi))
         out = np.array(out)
-        mark(a1, lams, out[:, 0], out[:, 1], color, m, z, label, size=3.5)
-        mark(a1, lams, out[:, 2], out[:, 3], color, m, z, None, size=3.5)
-        mark(a2, lams, out[:, 4], None, color, m, z, None, size=3.5)
-        mark(a2, lams, out[:, 5], None, color, "^", z, None, size=3.5)
+        mark(a1, lams, out[:, 0], out[:, 1], color, m, np.ones_like(z), label, size=3.5)
+        mark(a1, lams, out[:, 2], out[:, 3], color, m, np.ones_like(z), None, size=3.5)
+        mark(a2, lams, out[:, 4], None, color, m, np.ones_like(z), None, size=3.5)
+        mark(a2, lams, out[:, 5], None, color, "^", np.ones_like(z), None, size=3.5)
         # exponential trends of the two times, as for the structure time
         for j, p0 in ((0, (0.2, 1.0)), (2, (0.2, -0.3))):
             p, _, _ = fit(lambda l, A, b: A * np.exp(b * l), lams, out[:, j],
@@ -514,10 +519,6 @@ def structure():
         q2 = np.polyfit(xf, zf, 1)
         axs[2].plot([0.03, 0.32], np.polyval(q2, [0.03, 0.32]), color=color, lw=1.0)
         rows.append((label, q, q2, z, zf))
-    for key, label, color, m in SCEN:
-        sw = "sweep_lambda_B17_hi_N500" if key == "hi" else "sweep_lambda_B17_nohi_N500"
-        z5 = neighbours(*pair(sw, "lambda_5.0000"), 0.15)
-        axs[1].plot(5.0, z5, marker="D", ms=4, mfc="white", mec=color, ls="none")
     axs[1].set_xlim(0.8, 5.2)
     axs[1].set_ylim(0.6, 2.4)
     axs[1].set_xlabel(r"Dipolar coupling, $\lambda$")
@@ -556,7 +557,7 @@ def pair_diffusion():
     par, per = rpy_pair(r)
     fig, ax = plt.subplots(figsize=(3.4, 2.6))
     ax.axvspan(0, 2, color="#eeeeee", lw=0)
-    ax.text(1.0, 3.75, "overlap", ha="center", fontsize=8, color="#555555")
+    ax.text(1.0, 2.75, "overlap", ha="center", va="center", fontsize=8, color="#555555")
     ax.axhline(2, color="black", lw=0.8, ls=(0, (4, 2)))
     ax.text(7.9, 2.07, "independent noise", ha="right", va="bottom", fontsize=8)
     ax.plot(r, 2 * (1 - par), color=BLUE, lw=1.3, label="relative, along the line of centres")

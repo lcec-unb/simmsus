@@ -68,8 +68,18 @@ mobilidade relativa dos pares) e dois apêndices. Novas figuras: esquemas do
 sistema e dos modos (`scripts/schematics.py`), g(r)/n_c, difusividade de pares
 RPY e validação. Tabela do espectro com c_fast e erros. Resumo, introdução e
 conclusões ficam para o autor. Pendências marcadas em vermelho no PDF: tag ou
-DOI da versão do SIMMSUS, referência do artigo companheiro. Próximo passo: o
-autor revisa a v2.
+DOI da versão do SIMMSUS, referência do artigo companheiro.
+
+Terceira versão (28/12) em `drafts/structure_time_article/v3/`, com as correções
+do autor à v2: autores e afiliações do artigo companheiro (sem e-mails),
+resumo do autor, figura 1(a) com a caixa e oito imagens periódicas e rótulos
+de (b) sem cortes, rótulo "overlap" da figura 2 fora das curvas, símbolos
+sempre cheios (setas marcam os tempos que são limites inferiores; N = 500 saiu
+da figura 5 e fica só na tabela), SIMMSUS citado pelo GitHub com as tags
+`ablation-B16`/`ablation-B17`, artigo companheiro "in publication". Questões
+abertas para o autor: o resumo cita o campo como parâmetro variado e a
+comparação com o tempo de relaxação da magnetização, que ainda não foram
+feitos (há `magnetization_realizations.plt` nas rodadas); DOI via Zenodo.
 
 Susceptibilidade complexa em campo oscilante concluída em 24/12
 (`validation/complex_susceptibility`, formulação §8.3 e §9.2): λ = 0 bate com

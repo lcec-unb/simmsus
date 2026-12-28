@@ -3,11 +3,15 @@
 Temporary folder for the draft of the article on the relaxation of the structure
 (sweeps in lambda and phi, with and without hydrodynamic interactions).
 
+- `v3/main.tex`, `v3/main.pdf`: third (current) version: the second with the
+  authors, the abstract, the periodic images in the schematic of the system, and
+  filled symbols in all data figures (arrows mark the times that are lower
+  bounds). Build with `cd v3 && latexmk -pdf main.tex`.
 - `v2/main.tex`, `v2/main.pdf`: second version, in the Elsevier `cas-dc` class
   (formulation, metrics, numerical method, validation, results and discussion;
   abstract, introduction and conclusions left to the authors). Build with
   `cd v2 && latexmk -pdf main.tex`. The class files `cas-dc.cls` and
-  `cas-common.sty` (els-cas-templates 2.4, LPPL) are in `v2/`. The class also
+  `cas-common.sty` (els-cas-templates 2.4, LPPL) are in `v2/` and `v3/`. The class also
   needs the packages `balance`, `footmisc`, `makecell`, `moreverb`, `multirow`,
   `stfloats`, `wrapfig`, `xstring` and `comment`; without the Charis font the
   text falls back to Latin Modern.
@@ -23,4 +27,4 @@ Temporary folder for the draft of the article on the relaxation of the structure
   cases of the magnetization and of the complex susceptibility (`data/validation/`).
 
 To rebuild everything:
-`python3 scripts/make_figures.py && python3 scripts/schematics.py && (cd v2 && latexmk -pdf main.tex)`.
+`python3 scripts/make_figures.py && python3 scripts/schematics.py && (cd v3 && latexmk -pdf main.tex)`.

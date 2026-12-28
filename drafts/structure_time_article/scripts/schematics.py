@@ -50,71 +50,77 @@ def unit(angle_from_vertical):
 
 # --------------------------------------------------------------------------
 def system():
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(7.0, 3.0),
-                                 gridspec_kw={"width_ratios": [1.3, 1]})
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(7.0, 3.1),
+                                 gridspec_kw={"width_ratios": [1.7, 1]})
     rng = np.random.default_rng(4)
 
-    # (a) the suspension in the plane of the field (y to the right, z up)
+    # (a) the periodic suspension in the plane of the field (y to the right, z up):
+    # the simulated box (solid) and eight of its periodic images (dashed, lighter)
     ax = a1
-    L = 10.0
-    ax.add_patch(Rectangle((0, 0), L, L, fill=False, lw=1.0, ec=INK, zorder=1))
-    for x0, y0, w, h in ((-1.4, 0, 1.4, L), (L, 0, 1.4, L), (0, -1.4, L, 1.4), (0, L, L, 1.4)):
-        ax.add_patch(Rectangle((x0, y0), w, h, fill=False, lw=0.6, ls=(0, (3, 2)), ec=LIGHT,
-                               zorder=1))
+    L = 6.0
+    a = 0.34                       # radius of the spheres in the drawing
     wt = np.radians(50)            # angle of the field from z
     lag = np.radians(28)           # lag of the director
     n = unit(wt - lag)
-    centres = [(2.1, 7.4, 4), (6.8, 7.8, 3), (3.3, 3.0, 5), (7.9, 3.4, 4), (5.4, 5.6, 2),
-               (1.2, 1.1, 2), (8.9, 0.9, 2)]
+    centres = [(1.4, 4.4, 3), (4.3, 4.6, 3), (2.1, 1.6, 4), (4.7, 1.7, 2)]
     pos = []
     for cx, cy, k in centres:
         tilt = n + rng.normal(0, 0.10, 2)
         tilt /= np.linalg.norm(tilt)
         for m in range(k):
-            p = np.array([cx, cy]) + (m - (k - 1) / 2) * 1.0 * tilt
+            p = np.array([cx, cy]) + (m - (k - 1) / 2) * 2 * a * tilt
             pos.append((p, tilt + rng.normal(0, 0.08, 2)))
-    for _ in range(8):
+    for _ in range(4):
         for _try in range(2000):
-            p = rng.uniform(0.6, L - 0.6, 2)
-            if all(np.linalg.norm(p - q) > 1.2 for q, _ in pos):
+            p = rng.uniform(0.5, L - 0.5, 2)
+            if all(np.linalg.norm(p - q) > 3.2 * a for q, _ in pos):
                 break
-        d = rng.normal(0, 1, 2) + 0.8 * n
-        pos.append((p, d))
-    for p, d in pos:
-        d = d / np.linalg.norm(d)
-        ax.add_patch(Circle(p, 0.5, fc=SPHERE, ec=INK, lw=0.6, zorder=2))
-        arrow(ax, p - 0.36 * d, p + 0.36 * d, INK, lw=0.8, scale=5, z=3)
-    ax.text(L / 2, -1.9, "periodic box", ha="center", va="top", fontsize=8, color=LIGHT)
-    # field and director, beside the box
-    c = np.array([L + 4.3, 4.0])
-    R = 3.3
+        pos.append((p, rng.normal(0, 1, 2) + 0.8 * n))
+    for i in (-1, 0, 1):
+        for j in (-1, 0, 1):
+            image = (i, j) != (0, 0)
+            o = np.array([i * L, j * L])
+            ax.add_patch(Rectangle(o, L, L, fill=False, zorder=1,
+                                   lw=0.6 if image else 1.3, ec=LIGHT if image else INK,
+                                   ls=(0, (3, 2)) if image else "-"))
+            for p, d in pos:
+                d = d / np.linalg.norm(d)
+                ax.add_patch(Circle(o + p, a, fc="#eef0f3" if image else SPHERE,
+                                    ec=LIGHT if image else INK, lw=0.5, zorder=2))
+                arrow(ax, o + p - 0.25 * d, o + p + 0.25 * d, LIGHT if image else INK,
+                      lw=0.7, scale=4, z=3)
+    ax.text(L / 2, -L - 0.35, "simulated box (solid) and periodic images (dashed)",
+            ha="center", va="top", fontsize=7.5, color="#57606a")
+    # field and director, beside the periodic structure
+    c = np.array([2 * L + 5.6, 1.2])
+    R = 4.3
     ax.add_patch(Circle(c, R, fill=False, ec=LIGHT, lw=0.6, ls=(0, (2, 2))))
     ax.plot(*np.c_[c, c + R * unit(0)], color=LIGHT, lw=0.6, ls=(0, (2, 2)), zorder=4)
-    arrow(ax, c, c + R * unit(wt), FIELD, lw=1.8, scale=11)
-    arrow(ax, c, c + 2.6 * n, DIRECTOR, lw=1.8, scale=11)
-    ax.text(*(c + (R + 0.75) * unit(wt + 0.12)), r"$\hat{\mathbf{h}}(t)$",
+    arrow(ax, c, c + R * unit(wt), FIELD, lw=1.6, scale=10)
+    arrow(ax, c, c + 3.2 * n, DIRECTOR, lw=1.6, scale=10)
+    ax.text(*(c + (R + 0.75) * unit(wt + 0.15)), r"$\hat{\mathbf{h}}(t)$",
             color=FIELD, ha="center", va="center")
-    ax.text(*(c + 2.95 * n + np.array([-0.35, 0.05])), r"$\mathbf{n}$", color=DIRECTOR,
+    ax.text(*(c + 3.3 * n + np.array([-0.6, 0.25])), r"$\mathbf{n}$", color=DIRECTOR,
             ha="center", va="center")
     arc_arrow(ax, c, R, 90, 90 - np.degrees(wt) + 4, FIELD, lw=1.0)
-    ax.text(*(c + (R + 0.55) * unit(wt / 2 - 0.08)), r"$\omega t$", color=FIELD,
+    ax.text(*(c + (R + 0.55) * unit(wt / 2 - 0.12)), r"$\omega t$", color=FIELD,
             ha="center", va="center", fontsize=8)
-    arc_arrow(ax, c, 1.5, 90 - np.degrees(wt), 90 - np.degrees(wt - lag) - 3, DIRECTOR,
+    arc_arrow(ax, c, 2.0, 90 - np.degrees(wt), 90 - np.degrees(wt - lag) - 3, DIRECTOR,
               lw=0.9)
-    ax.text(*(c + 1.95 * unit(wt - lag / 2)), r"$\delta$", color=DIRECTOR, ha="center",
+    ax.text(*(c + 2.6 * unit(wt - lag / 2) + np.array([0.35, 0.0])), r"$\delta$", color=DIRECTOR, ha="center",
             va="center", fontsize=8)
     # axes of the laboratory
-    o = np.array([L + 1.6, 9.6])
-    arrow(ax, o, o + (1.8, 0), INK, lw=0.9, scale=7)
-    arrow(ax, o, o + (0, 1.8), INK, lw=0.9, scale=7)
-    ax.text(o[0] + 2.05, o[1], r"$y$", va="center")
-    ax.text(o[0], o[1] + 2.05, r"$z$", ha="center")
-    ax.add_patch(Circle(o, 0.25, fc="white", ec=INK, lw=0.8, zorder=6))
+    o = np.array([2 * L + 2.2, L + 3.0])
+    arrow(ax, o, o + (1.6, 0), INK, lw=0.9, scale=7)
+    arrow(ax, o, o + (0, 1.6), INK, lw=0.9, scale=7)
+    ax.text(o[0] + 1.85, o[1], r"$y$", va="center")
+    ax.text(o[0], o[1] + 1.85, r"$z$", ha="center")
+    ax.add_patch(Circle(o, 0.22, fc="white", ec=INK, lw=0.8, zorder=6))
     ax.plot(*o, ".", color=INK, ms=2.5, zorder=7)
-    ax.text(o[0] - 0.6, o[1] - 0.5, r"$x$", ha="center", va="center")
-    ax.text(-1.4, 12.3, "(a)", ha="left", va="top")
-    ax.set_xlim(-1.5, L + 8.0)
-    ax.set_ylim(-2.6, 12.4)
+    ax.text(o[0] - 0.6, o[1] - 0.45, r"$x$", ha="center", va="center")
+    ax.text(-L, 2 * L + 1.3, "(a)", ha="left", va="top")
+    ax.set_xlim(-L - 0.2, 2 * L + 11.0)
+    ax.set_ylim(-L - 1.4, 2 * L + 1.4)
     ax.set_aspect("equal")
     ax.axis("off")
 
@@ -122,7 +128,8 @@ def system():
     ax = a2
     c = np.array([0.0, 0.0])
     ax.add_patch(Circle(c, 3.2, fc="#f3f5f8", ec=LIGHT, lw=0.6, zorder=0))
-    ax.text(2.3, -2.95, "plane of the field", color=LIGHT, fontsize=8, ha="center")
+    ax.text(0.0, -3.4, "plane of the field", color="#57606a", fontsize=8, ha="center",
+            va="top")
     lag = np.radians(28)
     n = unit(-lag)
     e2 = unit(np.pi / 2 - lag)
@@ -142,12 +149,12 @@ def system():
     ax.text(*(c + 1.95 * unit(-lag / 2)), r"$\delta$", color=DIRECTOR, ha="center",
             va="center")
     # sense of rotation of the frame
-    arc_arrow(ax, c, 3.55, 115, 70, FIELD, lw=0.9)
-    ax.text(*(c + 3.95 * unit(-0.05)) + np.array([1.2, -0.2]), r"$\omega$ (lab.)",
-            color=FIELD, fontsize=8)
-    ax.text(-3.9, 4.25, "(b)", ha="left", va="top")
-    ax.set_xlim(-3.9, 4.0)
-    ax.set_ylim(-3.8, 4.3)
+    arc_arrow(ax, c, 3.55, 62, 28, FIELD, lw=0.9)
+    ax.text(*(c + 4.0 * unit(np.radians(45))), r"$\omega$",
+            color=FIELD, fontsize=9, ha="left", va="bottom")
+    ax.text(-4.3, 4.3, "(b)", ha="left", va="top")
+    ax.set_xlim(-4.3, 4.6)
+    ax.set_ylim(-4.0, 4.3)
     ax.set_aspect("equal")
     ax.axis("off")
     fig.tight_layout(w_pad=0.2)
