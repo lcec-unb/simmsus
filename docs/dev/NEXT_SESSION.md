@@ -95,7 +95,10 @@ as três comparações (magnetização coletiva, dipolo isolado e τ_B) numa tab
 para φ alto, varredura em λ, com HI. Plano: ao fim da fila atual, acrescentar
 ao `run_all.sh` o estágio `sweep_lambda_B17_hi_phi030` (φ = 0,30, HI, λ = 1,
 5, 3,2222, 1,8889, 4,1111, 2,3333, sementes 1 a 6 como na varredura em λ;
-λ = 3 já existe em phi_0.3000), ~12 h na GPU.
+λ = 3 já existe em phi_0.3000), ~12 h na GPU. v4 iniciada em
+`drafts/structure_time_article/v4/` com o texto dos parâmetros reescrito por
+varredura (α = 5 sempre que o campo é fixo, tabela de parâmetros com as quatro
+varreduras e sementes); faltam os resultados novos.
 
 Susceptibilidade complexa em campo oscilante concluída em 24/12
 (`validation/complex_susceptibility`, formulação §8.3 e §9.2): λ = 0 bate com

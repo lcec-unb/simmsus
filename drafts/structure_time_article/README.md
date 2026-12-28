@@ -3,7 +3,11 @@
 Temporary folder for the draft of the article on the relaxation of the structure
 (sweeps in lambda and phi, with and without hydrodynamic interactions).
 
-- `v3/main.tex`, `v3/main.pdf`: third (current) version: the second with the
+- `v4/main.tex`, `v4/main.pdf`: fourth version, in progress: parameters of the
+  four sweeps (lambda, phi, alpha, and lambda at phi = 0.30) stated sweep by
+  sweep; the results of the new sweeps and of the magnetization time are still
+  to be added.
+- `v3/main.tex`, `v3/main.pdf`: third version: the second with the
   authors, the abstract, the periodic images in the schematic of the system, and
   filled symbols in all data figures (arrows mark the times that are lower
   bounds). Build with `cd v3 && latexmk -pdf main.tex`.
