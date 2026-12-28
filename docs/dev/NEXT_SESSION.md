@@ -90,8 +90,12 @@ girante (`analyze_magnetization.py`) já calculado para todas as varreduras:
 τ_M = 1,1 a 1,3 τ_Q′ (dipolo isolado: 0,258 contra 0,196, razão 1,32), ou
 seja, magnetização e estrutura relaxam juntas; a separação de escalas que o
 resumo do autor afirma só existe contra o tempo de uma partícula isolada
-(τ_Q′/τ_M,iso até 6,7 em λ = 5) ou contra τ_B (até 2,6). Discutir com o autor
-antes de escrever a v4.
+(τ_Q′/τ_M,iso até 6,7 em λ = 5) ou contra τ_B (até 2,6). O autor quer na v4
+as três comparações (magnetização coletiva, dipolo isolado e τ_B) numa tabela
+para φ alto, varredura em λ, com HI. Plano: ao fim da fila atual, acrescentar
+ao `run_all.sh` o estágio `sweep_lambda_B17_hi_phi030` (φ = 0,30, HI, λ = 1,
+5, 3,2222, 1,8889, 4,1111, 2,3333, sementes 1 a 6 como na varredura em λ;
+λ = 3 já existe em phi_0.3000), ~12 h na GPU.
 
 Susceptibilidade complexa em campo oscilante concluída em 24/12
 (`validation/complex_susceptibility`, formulação §8.3 e §9.2): λ = 0 bate com
