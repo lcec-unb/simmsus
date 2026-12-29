@@ -250,6 +250,215 @@ def tau_phi():
 
 
 # --------------------------------------------------------------------------
+# 3b. Strength of the field (lambda = 3, phi = 0.15) and magnetization time
+# --------------------------------------------------------------------------
+ALPHA_FILES = {"nohi": "alpha_B17_nohi", "hi": "alpha_B17_hi"}
+TAU_B = 2 / 3
+TAU_M_ISO = 0.25823        # isolated dipole, alpha = 5, omega = 1: magnetization time
+
+
+def isolated_alpha():
+    """Isolated dipole against alpha (scripts/isolated_dipole_table.py): alpha, tau_Q,
+    |Q|, lag of the director, tau_M, |M|, lag of M."""
+    return load("isolated_dipole_alpha")
+
+
+def alpha_table(kind, key):
+    """Rows of a table of the sweep in alpha, with alpha = 5 taken from the case
+    phi = 0.15 of the sweep in phi (same lambda, phi, seed)."""
+    d = load(f"{kind}_" + ALPHA_FILES[key])
+    five = load(f"{kind}_" + PHI_FILES[key])
+    five = five[np.isclose(five[:, 0], 0.15)].copy()
+    five[:, 0] = 5.0
+    d = np.vstack([d, five])
+    return d[np.argsort(d[:, 0])]
+
+
+def alpha_axis(ax):
+    ax.set_xscale("log")
+    ax.set_xlim(0.85, 17.5)
+    ax.set_xticks([1, 2, 3, 5, 7, 10, 15])
+    ax.set_xticklabels(["1", "2", "3", "5", "7", "10", "15"])
+    ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    ax.set_xlabel(r"Langevin parameter, $\alpha$")
+
+
+def tau_alpha():
+    """Structure time, order and lag against alpha, with the isolated dipole."""
+    iso = isolated_alpha()
+    fig, axs = plt.subplots(1, 3, figsize=(7.0, 2.45))
+    for key, label, color, m in SCEN:
+        r = alpha_table("relaxation", key)
+        c = alpha_table("components", key)
+        x, z = r[:, 0], r[:, 12] > 0
+        mark(axs[0], x, r[:, 1], r[:, 2], color, m, z, label, size=3.5)
+        mark(axs[1], x, r[:, 6], None, color, m, np.ones_like(z), label, size=3.5)
+        mark(axs[2], x, c[:, 1], None, color, m, np.ones_like(z), label, size=3.5)
+    for ax, col in zip(axs, (1, 2, 3)):
+        ax.plot(iso[:, 0], iso[:, col], color="black", lw=1.0, ls=(0, (4, 2)),
+                label="isolated dipole", zorder=2)
+        alpha_axis(ax)
+    axs[0].set_yscale("log")
+    axs[0].set_ylim(0.07, 0.9)
+    log_ticks(axs[0], 0.07, 0.9)
+    axs[0].set_ylabel(r"Structure time, $\tau_{Q'}$ ($a^2/D$)")
+    axs[1].set_ylim(0, 1.25)
+    axs[1].set_ylabel(r"Order, $|\bar{\mathbf{Q}}|$")
+    axs[2].set_ylim(0, 70)
+    axs[2].set_ylabel(r"Lag of the director, $\delta$ (degrees)")
+    for ax, s_, loc in zip(axs, ("(a)", "(b)", "(c)"),
+                           ("lower left", "upper left", "upper right")):
+        panel_label(ax, s_, loc)
+    fig.tight_layout(w_pad=1.0)
+    top_legend(fig, axs, ncol=3)
+    fig.savefig(os.path.join(FIG, "tau_alpha.pdf"))
+    plt.close(fig)
+
+
+def modes_alpha():
+    """Relaxation time of each mode and weight of the director modes against alpha."""
+    fig, axs = plt.subplots(2, 3, figsize=(7.0, 4.1), sharex=True)
+    letters = "abcdef"
+    for k in range(5):
+        ax = axs.flat[k]
+        lo, hi = np.inf, 0
+        for key, label, color, m in SCEN:
+            d = alpha_table("components", key)
+            z = alpha_table("relaxation", key)[:, 12] > 0
+            x, y, e = d[:, 0], d[:, 2 + 3 * k], d[:, 3 + 3 * k]
+            mark(ax, x, y, e, color, m, z, label, size=3.5)
+            lo, hi = min(lo, (y - e).min()), max(hi, (y + e).max())
+        ax.set_yscale("log")
+        ax.set_ylim(lo / 1.15, hi * 1.15)
+        log_ticks(ax, lo / 1.15, hi * 1.15)
+        ax.set_title(f"({letters[k]}) {MODES[k]}")
+        if k % 3 == 0:
+            ax.set_ylabel(r"$\tau_k$ ($a^2/D$)")
+    ax = axs.flat[5]
+    for key, label, color, m in SCEN:
+        d = alpha_table("components", key)
+        mark(ax, d[:, 0], d[:, 13] + d[:, 16], None, color, m, np.ones(len(d), bool),
+             size=3.5)
+        mark(ax, d[:, 0], d[:, 4], None, color, "^", np.ones(len(d), bool), size=3.5)
+    ax.set_ylim(0, 1)
+    ax.set_ylabel(r"Weights $w_4+w_5$, $w_1$")
+    ax.set_title("(f) weights of the modes")
+    for ax in axs.flat:
+        alpha_axis(ax)
+    for ax in axs[0]:
+        ax.set_xlabel("")
+    fig.tight_layout(w_pad=0.6, h_pad=0.6)
+    top_legend(fig, axs)
+    fig.savefig(os.path.join(FIG, "modes_alpha.pdf"))
+    plt.close(fig)
+
+
+def magnetization():
+    """Magnetization time against lambda, phi and alpha (top) and its ratio to the
+    structure time (bottom), with the isolated dipole and the Brownian time."""
+    iso = isolated_alpha()
+    fig, axs = plt.subplots(2, 3, figsize=(7.0, 4.3), sharex="col")
+    sweeps = (("lambda", LAMBDA_FILES, r"Dipolar coupling, $\lambda$"),
+              ("phi", PHI_FILES, r"Volume fraction, $\phi$"),
+              ("alpha", ALPHA_FILES, None))
+    for col, (var, files, xlabel) in enumerate(sweeps):
+        top, bot = axs[0, col], axs[1, col]
+        for key, label, color, m in SCEN:
+            if var == "alpha":
+                mg, rl = alpha_table("magnetization", key), alpha_table("relaxation", key)
+            else:
+                mg, rl = load("magnetization_" + files[key]), load("relaxation_" + files[key])
+            x, z = mg[:, 0], mg[:, 14] > 0
+            mark(top, x, mg[:, 1], mg[:, 2], color, m, z, label, size=3.5)
+            ratio = mg[:, 1] / rl[:, 1]
+            err = ratio * np.hypot(mg[:, 2] / mg[:, 1], rl[:, 2] / rl[:, 1])
+            mark(bot, x, ratio, err, color, m, np.ones_like(z), None, size=3.5)
+        if var == "alpha":
+            top.plot(iso[:, 0], iso[:, 4], color="black", lw=1.0, ls=(0, (4, 2)),
+                     label="isolated dipole")
+            bot.plot(iso[:, 0], iso[:, 4] / iso[:, 1], color="black", lw=1.0, ls=(0, (4, 2)))
+            for ax in (top, bot):
+                alpha_axis(ax)
+            top.set_xlabel("")
+        else:
+            for ax, v in ((top, TAU_M_ISO), (bot, TAU_M_ISO / TAU_ISO)):
+                ax.axhline(v, color="black", lw=1.0, ls=(0, (4, 2)),
+                           label="isolated dipole" if ax is top else None)
+            bot.set_xlabel(xlabel)
+        top.axhline(TAU_B, color="#c03d00", lw=0.9, ls=(0, (1, 1.2)),
+                    label=r"Brownian time $\tau_B$")
+        top.set_yscale("log")
+        top.set_ylim(0.07, 2.6)
+        log_ticks(top, 0.07, 2.6)
+        bot.set_ylim(0.8, 2.6)
+        bot.axhline(1, color="black", lw=0.5, ls=":")
+        panel_label(top, f"({'abc'[col]})", "upper left")
+        panel_label(bot, f"({'def'[col]})", "upper left" if col < 2 else "upper right")
+    axs[0, 0].set_ylabel(r"Magnetization time, $\tau_M$ ($a^2/D$)")
+    axs[1, 0].set_ylabel(r"$\tau_M/\tau_{Q'}$")
+    axs[0, 0].set_xlim(0.8, 5.2)
+    axs[0, 1].set_xlim(0.035, 0.315)
+    fig.tight_layout(w_pad=0.8, h_pad=0.5)
+    h, l = axs[0, 2].get_legend_handles_labels()
+    fig.legend(h, l, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=4, frameon=False,
+               handletextpad=0.3, columnspacing=1.5)
+    fig.savefig(os.path.join(FIG, "magnetization.pdf"))
+    plt.close(fig)
+
+
+def neighbours_alpha(key):
+    sweep = "sweep_" + ALPHA_FILES[key]
+    out = {}
+    for f in sorted(os.listdir(os.path.join(PAIR, sweep))):
+        out[float(f[6:-4])] = neighbours(*pair(sweep, f[:-4]), 0.15)
+    out[5.0] = neighbours(*pair("sweep_" + PHI_FILES[key], "phi_0.1500"), 0.15)
+    return np.array([out[a] for a in sorted(out)])
+
+
+def table_alpha():
+    """Times, order, lag and contacts against alpha, with the isolated dipole."""
+    iso = isolated_alpha()
+    r = {k: alpha_table("relaxation", k) for k in ("nohi", "hi")}
+    c = {k: alpha_table("components", k) for k in ("nohi", "hi")}
+    mg = {k: alpha_table("magnetization", k) for k in ("nohi", "hi")}
+    nc = {k: neighbours_alpha(k) for k in ("nohi", "hi")}
+
+    def val(v, e, low):
+        return f"${v:.3f}({int(round(e * 1000))})" + ("^*" if low else "") + "$"
+
+    out = [r"\begin{table*}[t]\centering\small",
+           r"\caption{Effect of the strength of the field at $\lambda=3$, $\phi=0.15$: structure "
+           r"time, magnetization time, norm of the mean nematic tensor, lag of the director and "
+           r"neighbours in contact, without and with hydrodynamic interactions (HI), and the same "
+           r"quantities for an isolated dipole in the same field (iso). $N=128$, $50$ "
+           r"realizations, $\omega\tau_B=2/3$. Numbers in parentheses: standard error in the "
+           r"last digits. $^*$The autocorrelation does not reach zero, and the value is a lower "
+           r"bound.}\label{tab:alpha}",
+           r"\setlength{\tabcolsep}{3pt}",
+           r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}c|ccc|ccc|ccc|ccc|cc@{}}"
+           r"\toprule",
+           r" & \multicolumn{3}{c|}{$\tau_{Q'}$} & \multicolumn{3}{c|}{$\tau_M$} & "
+           r"\multicolumn{3}{c|}{$|\bar\bQ|$} & \multicolumn{3}{c|}{$\delta$ (degrees)} & "
+           r"\multicolumn{2}{c}{$n_c$} \\",
+           r"$\alpha$ & no HI & HI & iso & no HI & HI & iso & no HI & HI & iso & "
+           r"no HI & HI & iso & no HI & HI \\\midrule"]
+    for i, a in enumerate(r["hi"][:, 0]):
+        j = np.argmin(abs(iso[:, 0] - a))
+        cells = [f"{a:g}"]
+        cells += [val(r[k][i, 1], r[k][i, 2], r[k][i, 12] == 0) for k in ("nohi", "hi")]
+        cells.append(f"${iso[j, 1]:.3f}$")
+        cells += [val(mg[k][i, 1], mg[k][i, 2], mg[k][i, 14] == 0) for k in ("nohi", "hi")]
+        cells.append(f"${iso[j, 4]:.3f}$")
+        cells += [f"${r[k][i, 6]:.2f}$" for k in ("nohi", "hi")] + [f"${iso[j, 2]:.2f}$"]
+        cells += [f"${c[k][i, 1]:.1f}$" for k in ("nohi", "hi")] + [f"${iso[j, 3]:.1f}$"]
+        cells += [f"${nc[k][i]:.2f}$" for k in ("nohi", "hi")]
+        out.append(" & ".join(cells) + r" \\")
+    out.append(r"\bottomrule\end{tabular*}\end{table*}")
+    with open(os.path.join(FIG, "tab_alpha.tex"), "w") as g:
+        g.write("% written by scripts/make_figures.py\n" + "\n".join(out) + "\n")
+
+
+# --------------------------------------------------------------------------
 # 4. Relaxation spectrum: one, two and three exponentials
 # --------------------------------------------------------------------------
 def multi(p, t):
@@ -727,4 +936,8 @@ if __name__ == "__main__":
     structure()
     pair_diffusion()
     validation()
+    tau_alpha()
+    modes_alpha()
+    magnetization()
+    table_alpha()
     print("figures in", os.path.normpath(FIG))

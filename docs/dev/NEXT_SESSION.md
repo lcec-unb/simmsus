@@ -140,6 +140,17 @@ Bug de análise a corrigir: `analyze_relaxation.py` grava `isolated_dipole.dat`
 só para o α da última pasta; numa varredura em α deve gravar um por α (como
 `analyze_magnetization.py`). τ_Q,iso(α) = 0,218, 0,239, 0,238, 0,196, 0,156,
 0,117, 0,082 para α = 1, 2, 3, 5, 7, 10, 15.
+(Corrigido em `a404079`: `isolated_dipole_<α>.dat`.)
+
+v4 (29/12): escritas a §3.3 (tempo da magnetização), a referência do dipolo
+isolado para M com Martsenyuk–Raikher–Shliomis (τ_⊥ bate com τ_M,iso a ~1 % para
+α ≥ 3), o apêndice A (τ_iso com máximo em α ≈ 2,5; τ_M,iso), a §6.6 (campo:
+fig. tau_alpha, modes_alpha, tabela tab_alpha) e a §6.9 (τ_M contra τ_Q′ nas três
+varreduras, fig. magnetization). Resultado central: τ_M/τ_Q′ segue o dipolo
+isolado (2,4 em α = 1 → 1,07 em α = 15); separação de escalas só contra τ_B e
+τ_M,iso. O resumo do autor diz o contrário (estrutura "várias vezes" mais lenta
+que a magnetização): avisar. Falta na v4: tabela de φ = 0,30 (nota vermelha na
+§6.9) e teste do contato (§2.4); `data/` e figuras via `make_figures.py`.
 
 Susceptibilidade complexa em campo oscilante concluída em 24/12
 (`validation/complex_susceptibility`, formulação §8.3 e §9.2): λ = 0 bate com

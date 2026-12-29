@@ -5,8 +5,10 @@ Temporary folder for the draft of the article on the relaxation of the structure
 
 - `v4/main.tex`, `v4/main.pdf`: fourth version, in progress: parameters of the
   four sweeps (lambda, phi, alpha, and lambda at phi = 0.30) stated sweep by
-  sweep; the results of the new sweeps and of the magnetization time are still
-  to be added.
+  sweep, the authors' review of the third version (sections 2.3 to 2.6), the
+  magnetization time (definition, isolated dipole, comparison with the structure
+  time in the three sweeps) and the sweep in alpha; the table of the times at
+  phi = 0.30 and the test of the contact are still to be added.
 - `v3/main.tex`, `v3/main.pdf`: third version: the second with the
   authors, the abstract, the periodic images in the schematic of the system, and
   filled symbols in all data figures (arrows mark the times that are lower
@@ -25,10 +27,15 @@ Temporary folder for the draft of the article on the relaxation of the structure
   and `figures/structure_numbers.txt` from `data/` (needs Python 3 with NumPy,
   SciPy and Matplotlib).
 - `scripts/schematics.py`: makes the schematic figures `figures/schematic_*.pdf`.
+- `scripts/isolated_dipole_table.py`: writes `data/isolated_dipole_alpha.dat`, the
+  times, order and lags of an isolated dipole against alpha (uses the analysis
+  scripts of `campaigns/tau_M_lambda_rotating`).
 - `data/`: tables copied from `campaigns/tau_M_lambda_rotating` (lambda from 1 to 5
-  at phi = 0.15, and phi from 0.05 to 0.30 at lambda = 3, with and without HI),
+  at phi = 0.15, phi from 0.05 to 0.30 at lambda = 3, and alpha from 1 to 15 at
+  lambda = 3, phi = 0.15, with and without HI; `relaxation_*`, `components_*` and
+  `magnetization_*` from `analysis/` of each sweep),
   pair distribution functions (`data/pair/`) and the results of the validation
   cases of the magnetization and of the complex susceptibility (`data/validation/`).
 
 To rebuild everything:
-`python3 scripts/make_figures.py && python3 scripts/schematics.py && (cd v3 && latexmk -pdf main.tex)`.
+`python3 scripts/isolated_dipole_table.py && python3 scripts/make_figures.py && python3 scripts/schematics.py && (cd v4 && latexmk -pdf main.tex)`.

@@ -505,7 +505,8 @@ $\bd_i$ enters twice, $\bQ$ does not distinguish a dipole from its reverse: it
 describes the alignment of the axes of the dipoles, which is also the alignment
 of the axes of the chains they form. We use $\bQ$ rather than the magnetization
 for this reason: the magnetization measures how many dipoles point along the
-field, while $\bQ$ also measures how the structure is shaped and oriented.
+field, while $\bQ$ also measures how the structure is shaped and oriented. The
+magnetization is analysed in the same way in Sec.~\ref{sec:tauM}, for comparison.
 
 Seen from the laboratory, the structure turns with the field. Even a structure that
 did not fluctuate at all would lose the memory of its orientation in a time of
@@ -569,6 +570,45 @@ $200$ samples of $N_r$ realizations drawn with replacement.
 The dynamic magnetic Deborah number introduced in Ref.~\cite{GontijoCunha2026} is
 $\mathrm{De}_{\mathrm{mag}}^{\mathrm{dyn}}=\omega\tau_{Q'}$. With $\omega=1$ its value
 equals that of $\tau_{Q'}$ in the units of this work.
+
+\subsection{Magnetization time}
+\label{sec:tauM}
+
+The dynamics of a magnetic suspension is usually characterized by the relaxation of
+its magnetization, which is what magnetic measurements, such as the complex
+susceptibility of Sec.~\ref{sec:validation}, probe. To compare it with the structure
+time, we analyse the magnetization in the same way as the nematic tensor. The
+magnetization of realization $j$, in units of its saturation value, is the mean dipole
+\begin{equation}
+  \bm M_j(t)=\frac1N\sum_{i=1}^{N}\bd_i ,
+  \label{eq:M}
+\end{equation}
+which we write in the axes that turn with the field, $\bm M_j'=\mathbf R\,\bm M_j$.
+After the transient, its mean $\bar{\bm M}=\langle\bm M_j'\rangle_{t,j}$ has the
+magnitude $|\bar{\bm M}|$ and lags the field by an angle $\delta_M$, and the
+fluctuations $\delta\bm M_j=\bm M_j'-\bar{\bm M}$ have the normalized autocorrelation
+\begin{equation}
+  C_M(t)=\frac{\sum_j\big\langle\delta\bm M_j(t_0+t)\cdot\delta\bm M_j(t_0)\big\rangle_{t_0}}
+              {\sum_j\big\langle\delta\bm M_j(t_0)\cdot\delta\bm M_j(t_0)\big\rangle_{t_0}} .
+  \label{eq:CM}
+\end{equation}
+The magnetization time $\tau_M$ is the integral of $C_M$ up to its first zero, as in
+Eq.~\eqref{eq:tau}, with errors from the same resampling of the realizations. As for
+the nematic tensor, the fluctuations can be split along three orthogonal directions:
+along $\bar{\bm M}$, which changes its magnitude; across it in the plane of the field,
+which changes its lag; and normal to that plane. Each part has its own weight and
+time, which we quote where they help the interpretation.
+
+Two differences between $\bm M$ and $\bQ$ matter for what follows. The magnetization
+is linear in the dipoles and the nematic tensor quadratic: $\bm M$ distinguishes a
+dipole from its reverse, and $\bQ$ does not. For free rotational diffusion this
+alone makes the magnetization slower: the two quantities are carried by the
+spherical harmonics of degree $l=1$ and $2$, whose autocorrelations decay with the
+rates $l(l+1)D_r$, that is, $2D_r=1/\tau_B$ and $6D_r=3/\tau_B$. In zero field the
+magnetization of free dipoles relaxes in the Brownian time $\tau_B$, the classical
+Debye time, three times more slowly than their nematic tensor. In a strong field,
+instead, both relax through small deviations of the dipoles from the field, to which
+$\bm M$ and $\bQ$ respond linearly, and their times become equal.
 
 \subsection{Modes of the fluctuations}
 \label{sec:modes}
@@ -712,6 +752,26 @@ time, Eq.~\eqref{eq:tau}, is $\tau_{\mathrm{iso}}=0.196$; its mean structure has
 $|\bar\bQ|=0.62$ and a lag angle of $14^\circ$. In the sweep in $\alpha$ each
 simulation is compared with the isolated dipole in its own field.
 
+The same calculation gives the magnetization time of the isolated dipole,
+$\tau_{M,\mathrm{iso}}$. For $\alpha=5$ it is $0.258$, and the mean dipole has the
+magnitude $0.79$ and lags the field by $15^\circ$. This reference is close to the
+relaxation times of the effective-field theory of Martsenyuk, Raikher and Shliomis
+\cite{Martsenyuk1974}, the conventional description of the magnetization of
+non-interacting dipoles in a field, which gives the times
+\begin{equation}
+  \tau_\parallel=\tau_B\,\frac{d\ln L}{d\ln\alpha},\qquad
+  \tau_\perp=\frac{2\tau_B\,L(\alpha)}{\alpha-L(\alpha)}
+  \label{eq:mrs}
+\end{equation}
+for perturbations along and across the field, with $L$ the Langevin function. In the
+rotating field most of the fluctuations of the magnetization are transverse
+(Sec.~\ref{sec:res_mag}), and $\tau_{M,\mathrm{iso}}$ agrees with $\tau_\perp$ within
+about $1\%$ for $\alpha\ge3$ ($\tau_\perp=0.254$ at $\alpha=5$). In weaker fields the
+rotation of the field is no longer slow compared with the relaxation, and the time in
+the rotating frame is shorter, $0.517$ against $\tau_\perp=0.608$ at $\alpha=1$. The
+magnetization times are compared with these single-particle references and with
+$\tau_B$ in Sec.~\ref{sec:res_mag}.
+
 \subsection{Pair structure}
 \label{sec:pair}
 
@@ -743,7 +803,9 @@ For the modes, whose limit at $\lambda=0$ is not known separately,
 $\tau_k=y_0+A\,e^{b\lambda}$. Against the volume fraction we use the monotonic form
 $\tau_k=A\,e^{b\phi}$. All fits are weighted by the errors of the points; the
 parameters are given in Tables~\ref{tab:fit_tau}, \ref{tab:fit_modes_lambda} and
-\ref{tab:fit_modes_phi}.
+\ref{tab:fit_modes_phi}. Against $\alpha$, whose range spans more than a decade and
+for which the isolated dipole already depends strongly on the parameter, the results
+are compared with the isolated dipole in the same field rather than fitted.
 
 %======================================================================
 \section{Numerical method and simulation protocol}
@@ -789,9 +851,9 @@ without overlaps, followed by $100$ sweeps of a hard-sphere Monte Carlo, and wit
 random dipoles. All $N_r$ realizations of a simulation start from different
 configurations and evolve simultaneously and independently on the graphics card.
 Each simulation lasts $60$ time units, about $9.5$ periods of the field. The first
-$20$ are discarded as a transient, which is $30$ times $\tau_B$ and $12$ times the
-longest structure time measured. The slow drift of the mean structure that remains
-within the window at large $\lambda$ is quantified in Sec.~\ref{sec:res_spectrum}. The nematic tensor of every realization is recorded every
+$20$ are discarded as a transient, which is $30$ times $\tau_B$ and more than ten
+times the longest structure and magnetization times measured, $1.7$ and $1.9$. The slow drift of the mean structure that remains
+within the window at large $\lambda$ is quantified in Sec.~\ref{sec:res_spectrum}. The nematic tensor and the magnetization of every realization are recorded every
 $50$ steps, and the autocorrelations are computed for delays up to $t=6$, about
 one period of the field.
 
@@ -919,8 +981,9 @@ $\phi=0.05$. Error bars are smaller than the symbols in (b) and (c).}
 
 We first describe the mean structure, because the fluctuations are defined relative
 to it, and then its relaxation: the total time, its spectrum, the share of each
-mode, and the effects of the volume fraction, of the size of the box and of the
-hydrodynamic interactions.
+mode, and the effects of the volume fraction, of the strength of the field, of the
+size of the box and of the hydrodynamic interactions. We finally compare the
+structure time with the relaxation time of the magnetization.
 
 \subsection{Mean structure and microstructure}
 \label{sec:res_mean}
@@ -1248,6 +1311,87 @@ the coupling increases both the local field and the size of the chains, and the
 second effect wins; here, at a moderate coupling, increasing the concentration
 increases mostly the local field.
 
+\subsection{Effect of the strength of the field}
+\label{sec:res_alpha}
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{tau_alpha.pdf}
+\caption{Effect of the strength of the field at $\lambda=3$, $\phi=0.15$, without (gray
+circles) and with (blue squares) hydrodynamic interactions: (a) structure time,
+(b) norm of the mean nematic tensor and (c) lag of the director behind the field.
+Dashed lines: isolated dipole in the same field (\ref{app:iso}). Arrow: the
+autocorrelation does not reach zero, and the value is a lower bound. $N=128$, $50$
+realizations, $\omega\tau_B=2/3$. Logarithmic horizontal axes, and vertical axis in
+(a).}
+\label{fig:tau_alpha}
+\end{figure*}
+
+\input{../figures/tab_alpha.tex}
+
+Figure~\ref{fig:tau_alpha} and Table~\ref{tab:alpha} show the effect of the field at
+$\lambda=3$ and $\phi=0.15$, from $\alpha=1$, where the energy of a dipole in the
+field is comparable with the thermal energy, to $\alpha=15$. The pair structure does
+not depend on the field: the number of neighbours in contact is $1.42$--$1.43$
+without hydrodynamic interactions and $1.38$--$1.44$ with them at all $\alpha$. At
+this coupling, the contacts are formed by the dipolar attraction, and the field
+orients the structure without changing how many particles touch. The orientational
+order, in contrast, follows the field: $|\bar\bQ|$ grows from $0.05$--$0.06$ at
+$\alpha=1$ to $1.01$--$1.02$ at $\alpha=15$, close to the values of the isolated
+dipole. The interactions add to it in intermediate fields, by up to $0.10$ for
+$3\le\alpha\le5$, where the field of the neighbours adds to the external one; at
+$\alpha=1$ the order is too small, and at $\alpha=15$ too close to saturation, for
+the neighbours to change it. The lag of the director is $1.7$ to $2.3$ times that of
+the isolated dipole at all fields, from $61^\circ$ at $\alpha=1$ to $9^\circ$ at
+$\alpha=15$: the aggregates, whose rotational friction is larger than that of single
+particles, follow the field with a larger delay whatever its strength.
+
+The structure time has a maximum, $0.60$--$0.62$, at $\alpha\simeq2$--$3$, and
+decreases in stronger fields, to $0.15$--$0.18$ at $\alpha=15$. This non-monotonic
+dependence is not caused by the interactions: the isolated dipole has it too, with
+its maximum, $0.24$, near $\alpha=2.5$ (\ref{app:iso}). A weak field barely orients
+the dipoles, and the fluctuations of $\bQ$ relax nearly as by free rotational
+diffusion; a strong field confines the dipoles near its direction and pulls back any
+deviation with a torque proportional to $\alpha$, so that the time decreases
+approximately as $1/\alpha$. In between, the field orients the dipoles enough for
+the fluctuations of their order to be large, but not enough to restore them quickly.
+The ratio of the structure time to that of the isolated dipole in the same field,
+$\tau_{Q'}/\tau_{\mathrm{iso}}$, is between $1.9$ and $2.6$ at all fields, with and
+without hydrodynamic interactions. At $\lambda=3$ and $\phi=0.15$ the interactions
+therefore slow the relaxation of the structure by a factor of about two, nearly
+independently of the field.
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{modes_alpha.pdf}
+\caption{(a)--(e) Relaxation time of each mode of Table~\ref{tab:modes} against the
+Langevin parameter at $\lambda=3$, $\phi=0.15$, without (gray circles) and with (blue
+squares) hydrodynamic interactions. (f) Weights of the two director modes,
+$w_4+w_5$ (circles and squares), and of the degree of order, $w_1$ (triangles).
+Arrows: the autocorrelation of the tensor does not reach zero ($\alpha=2$ with
+hydrodynamic interactions), and the time is a lower bound. $N=128$, $50$
+realizations, $\omega\tau_B=2/3$. Logarithmic axes in (a)--(e).}
+\label{fig:modes_alpha}
+\end{figure*}
+
+The modes (Fig.~\ref{fig:modes_alpha}) show how the field redistributes the
+fluctuations. At $\alpha=1$ the five modes have similar weights, $0.16$ to $0.23$,
+and similar times, $0.37$ to $0.45$, except the director out of the plane, which is
+twice as slow, $0.74$--$0.87$. As the field grows, the two director modes take a
+growing share of the fluctuations, $0.42$--$0.44$ at $\alpha=1$ and $0.88$--$0.89$ at
+$\alpha=15$, while the share of the degree of order decreases from $0.23$ to $0.07$:
+in a strong field the dipoles are nearly saturated, and what fluctuates is the
+direction of the structure rather than its degree of order. All modes become faster
+in strong fields, the director modes the least: from their largest values, at
+$\alpha\le3$, to $\alpha=15$, the degree of order and the biaxial modes become seven
+to ten times faster, the director in the plane three to four times and the director
+out of the plane five to six times. In strong fields, therefore, the two director
+modes dominate the structure time both by their weight and by their time.
+
+The hydrodynamic interactions change the structure time by $-8$ to $+15\%$ across
+the fields, within $2.5$ standard errors of no change at each $\alpha$; they reduce
+the order and increase the lag slightly at all fields, as in the sweep in $\lambda$.
+
 \subsection{Size of the box}
 \label{sec:res_box}
 
@@ -1353,6 +1497,74 @@ lubrication, which would further reduce the relative motion of particles in
 contact, and would probably strengthen the effects described above.
 
 
+\subsection{Structure time and magnetization time}
+\label{sec:res_mag}
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{magnetization.pdf}
+\caption{(a)--(c) Magnetization time, Sec.~\ref{sec:tauM}, and (d)--(f) its ratio to
+the structure time, against $\lambda$ at $\phi=0.15$, against $\phi$ at $\lambda=3$
+and against $\alpha$ at $\lambda=3$, $\phi=0.15$, without (gray circles) and with (blue
+squares) hydrodynamic interactions. Dashed lines: isolated dipole in the same field,
+$\tau_{M,\mathrm{iso}}$ and $\tau_{M,\mathrm{iso}}/\tau_{\mathrm{iso}}$ ($\alpha=5$
+in the first two columns); dotted lines in (a)--(c): Brownian time $\tau_B$. Arrows:
+the autocorrelation of the magnetization does not reach zero, and the value is a
+lower bound. $N=128$, $50$ realizations, $\omega\tau_B=2/3$. Logarithmic vertical
+axes in (a)--(c).}
+\label{fig:magnetization}
+\end{figure*}
+
+We finally compare the structure time with the relaxation time of the magnetization,
+Sec.~\ref{sec:tauM}, which is the time usually associated with the dynamics of a
+magnetic suspension (Fig.~\ref{fig:magnetization}). Two conventional references are
+shown with it: the Brownian time $\tau_B=2/3$, the relaxation time of the
+magnetization of free dipoles in zero field, and the magnetization time of the
+isolated dipole in the same field, which in strong fields is the transverse time
+$\tau_\perp$ of Eq.~\eqref{eq:mrs}. For $\alpha\ge3$ the two parts of the
+fluctuations across the mean magnetization carry $83$ to $97\%$ of them, which is why
+$\tau_\perp$ is the relevant single-particle time.
+
+The magnetization time follows the structure time in all sweeps. Against $\lambda$ at
+$\phi=0.15$ it grows from $0.28$--$0.29$ at $\lambda=1$ to $1.8$--$1.9$ at $\lambda=5$
+(lower bounds for $\lambda\ge4.1$), and against $\phi$ at $\lambda=3$ it changes
+little, from $0.47$--$0.55$ at $\phi\le0.10$ to $0.39$--$0.44$ at $\phi=0.30$. The
+ratio $\tau_M/\tau_{Q'}$ is $1.19$ to $1.29$ in the sweep in $\lambda$ up to
+$\lambda=3.7$ and decreases from $1.26$--$1.30$ to $1.15$--$1.16$ in the sweep in
+$\phi$, slightly below that of the isolated dipole, $1.32$; it is $1.08$ to $1.16$ for
+$\lambda\ge4.1$, where both times are lower bounds, and with $N=500$ at $\lambda=5$ it
+is $1.13$ without and $1.19$ with hydrodynamic interactions. Against the field the ratio
+changes much more, from $2.3$--$2.4$ at $\alpha=1$ to $1.07$ at $\alpha=15$, but it
+follows that of the isolated dipole in the same field
+(Fig.~\ref{fig:magnetization}f), slightly below it for $2\le\alpha\le5$, as in the
+other two sweeps. The magnetization therefore never relaxes faster
+than the structure: the interactions slow both by nearly the same factor, and the
+ratio between the two times is set by the field, as for a single particle, through
+the difference between a vector and a tensor discussed in Sec.~\ref{sec:tauM}. In weak
+fields the slowest part of the magnetization is its component normal to the plane of
+the field, with a time of $2.4$--$2.6$ at $\alpha=1$ against $0.8$ for the two
+components in the plane, and with a third of the fluctuations. The nematic tensor
+shares this slow process, its director out of the plane being its slowest mode at
+$\alpha=1$ (Fig.~\ref{fig:modes_alpha}e), but with a smaller weight, $0.2$, and a shorter
+time, presumably because the tensor does not distinguish the two ends of a chain.
+
+The separation of time scales appears with respect to the single-particle references.
+The structure time is $0.9$ times the magnetization time of the isolated dipole at
+$\lambda=1$ and $6$ to $7$ times at $\lambda=5$, and exceeds the Brownian time for
+$\lambda\ge4.1$, by up to $2.4$--$2.6$ at $\lambda=5$; with $N=500$, which removes
+the part of the slowest relaxation due to the periodic images
+(Sec.~\ref{sec:res_box}), these factors are $4.1$--$4.8$ and $1.6$--$1.9$. Models of
+the relaxation of the magnetization based on non-interacting particles, which give
+$\tau_B$ in zero field and $\tau_\perp$ in a field, therefore underestimate the memory
+of the structure of strongly coupled suspensions by these factors, and the memory of
+their magnetization by similar factors. The collective magnetization, in contrast,
+relaxes together with the structure, and its time is a good measure of the
+structural memory in all the conditions simulated here.
+
+\note{Table of $\tau_{Q'}$, $\tau_M$ and their ratios to the single-particle times
+against $\lambda$ at $\phi=0.30$ with hydrodynamic interactions: to be added when
+the sweep ends.}
+
 %======================================================================
 \section{Concluding remarks}
 \label{sec:conclusions}
@@ -1400,9 +1612,26 @@ are real, $-3.66$, $-3.91$ and $-4.44$; the next one, $-7.43\pm1.63\,i$, is comp
 because the rotation of the frame mixes the orientations. The integral of
 $C_{\mathrm{iso}}$ up to its first zero is $\tau_{\mathrm{iso}}=0.196$; its
 fit with two exponentials gives $0.255$ and $0.111$. For other values of $\alpha$,
-$\tau_{\mathrm{iso}}$ decreases as the field grows, approximately as $1/\alpha$ for
-large $\alpha$: $0.238$, $0.175$, $0.140$, $0.117$ and $0.081$ for $\alpha=3$, $6$,
-$8$, $10$ and $15$.
+$\tau_{\mathrm{iso}}$ first grows slightly, to a maximum of $0.24$ near
+$\alpha\simeq2.5$, and then decreases, approximately as $1/\alpha$ in strong fields:
+it is $0.218$, $0.239$, $0.238$, $0.156$, $0.116$ and $0.081$ for $\alpha=1$, $2$,
+$3$, $7$, $10$ and $15$, and $0.175$ and $0.109$ for $\alpha=5.96$ and $10.8$, the
+effective fields of Sec.~\ref{sec:res_phi}. As $\alpha\to0$ it tends to $0.203$, the
+value for free rotational diffusion seen in the rotating frame,
+$C_{\mathrm{iso}}=\tfrac15e^{-6D_rt}(1+2\cos\omega t+2\cos2\omega t)$.
+
+The magnetization of the isolated dipole is treated in the same way, with the
+components of $\bd$, which are combinations of the harmonics of degree $1$, in place
+of those of $\delta\bQ$. Its time $\tau_{M,\mathrm{iso}}$ decreases monotonically with
+the field: $0.517$, $0.464$, $0.389$, $0.258$, $0.186$, $0.131$ and $0.088$ for
+$\alpha=1$, $2$, $3$, $5$, $7$, $10$ and $15$, against $\tau_\perp=0.608$, $0.490$,
+$0.385$, $0.254$, $0.186$, $0.132$ and $0.089$ from Eq.~\eqref{eq:mrs}. In zero field
+the autocorrelation in the rotating frame is
+$\tfrac13e^{-2D_rt}(1+2\cos\omega t)$, whose integral is $0.530$, less than
+$\tau_B=2/3$ because the rotation of the axes alone decorrelates the components in
+the plane of the field. The ratio $\tau_{M,\mathrm{iso}}/\tau_{\mathrm{iso}}$ is
+therefore $2.6$ as $\alpha\to0$ (it would be $3$ in the laboratory frame), $1.32$ at
+$\alpha=5$ and $1.08$ at $\alpha=15$.
 
 %======================================================================
 \section{Parameters of the fits of the modes}
@@ -1561,6 +1790,14 @@ nematic--isotropic phase transition},
 liquid crystals in simple shear flow},
 \newblock \bibinfo{journal}{Arch. Ration. Mech. Anal.} \bibinfo{volume}{242}
 (\bibinfo{year}{2021}) \bibinfo{pages}{1229}.
+
+\bibitem[{Martsenyuk et~al.(1974)}]{Martsenyuk1974}
+\bibinfo{author}{M.~A. Martsenyuk}, \bibinfo{author}{Yu.~L. Raikher},
+\bibinfo{author}{M.~I. Shliomis},
+\newblock \bibinfo{title}{On the kinetics of magnetization of suspensions of
+ferromagnetic particles},
+\newblock \bibinfo{journal}{Sov. Phys. JETP} \bibinfo{volume}{38}
+(\bibinfo{year}{1974}) \bibinfo{pages}{413--416}.
 
 \bibitem[{Ivanov and Kuznetsova(2001)}]{Ivanov2001}
 \bibinfo{author}{A.~O. Ivanov}, \bibinfo{author}{O.~B. Kuznetsova},
