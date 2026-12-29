@@ -122,6 +122,24 @@ dá k_n = 375 e 6550). Sem HI, φ = 0,15, contra `sweep_lambda_B16_nohi`:
 Requer no `run.sh` duas opções aditivas (padrão = comportamento atual):
 `DT_FROM=<varredura>` (lê o dt de `<varredura>/<pasta>/simmsus.log`) e
 `SUBSTEPS=k` (dt ÷ k, registro × k); só editar quando a fila parar.
+Feito em 29/12 08:31: opções no `run.sh`, três etapas no `run_all.sh`
+(`sweep_lambda_B17_hi_phi030`, `sweep_contact_soft_B17_nohi`,
+`sweep_contact_stiff_B17_nohi`), executáveis em `sweep_bin/`; fila reiniciada.
+Previsão: φ = 0,30 ~22 h de 29/12, contato mole ~4 h e duro ~18 h de 30/12.
+
+Varredura em α concluída (29/12 08:29) e analisada (relaxação + magnetização).
+λ = 3, φ = 0,15 (α = 5 de `sweep_phi_*/phi_0.1500`), sem HI / com HI:
+- τ_Q′ máximo em α ≈ 2 (0,62 / 0,59; α = 2 não chega a zero = limite inferior);
+  0,45 / 0,42 em α = 1 e 0,15 / 0,18 em α = 15;
+- τ_Q′/τ_Q,iso ≈ 1,9 a 2,6 em todos os α (o dipolo isolado no próprio campo);
+- τ_M/τ_Q′ cresce quando o campo enfraquece: 1,07 em α = 15, 1,2 em α = 5,
+  2,3 em α = 1 (τ_M ≈ 1,0 em α = 1 e 2: o desacoplamento aparece em campo
+  fraco); τ_M/τ_M,iso ≈ 1,9 a 2,3;
+- atraso de M: 65° em α = 1 (isolado 32°), 9° em α = 15.
+Bug de análise a corrigir: `analyze_relaxation.py` grava `isolated_dipole.dat`
+só para o α da última pasta; numa varredura em α deve gravar um por α (como
+`analyze_magnetization.py`). τ_Q,iso(α) = 0,218, 0,239, 0,238, 0,196, 0,156,
+0,117, 0,082 para α = 1, 2, 3, 5, 7, 10, 15.
 
 Susceptibilidade complexa em campo oscilante concluída em 24/12
 (`validation/complex_susceptibility`, formulação §8.3 e §9.2): λ = 0 bate com
