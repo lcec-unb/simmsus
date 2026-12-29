@@ -330,13 +330,19 @@ def main():
                     + " ".join("%.4f" % v for v in x[5]) + " | "
                     + " ".join("%.4f" % v for v in x[6]) + "\n")
 
-    # Reference without interactions
-    alpha = float(parameter(cfg, "ALPHA"))
+    # Reference without interactions: one for each alpha in a sweep in alpha
     lag = np.linspace(0, a.tmax, 1201)
-    c, val, w, _ = isolated_dipole(alpha, omega, lag)
-    with open(os.path.join(out, "isolated_dipole.dat"), "w") as g:
-        g.write(f"# relaxation time {np.trapz(c, lag):.5f}\n# t  C_rotating\n")
-        np.savetxt(g, np.column_stack([lag, c]), fmt="%.6e")
+    if var == "alpha":
+        alphas, names = sorted(x[0] for x in summary), "isolated_dipole_%.4f.dat"
+    else:
+        alphas, names = [float(parameter(cfg, "ALPHA"))], "isolated_dipole.dat"
+    for alpha in alphas:
+        c, val, w, _ = isolated_dipole(alpha, omega, lag)
+        name = names % alpha if "%" in names else names
+        with open(os.path.join(out, name), "w") as g:
+            g.write(f"# alpha {alpha:g}: relaxation time {np.trapz(c, lag):.5f}\n"
+                    "# t  C_rotating\n")
+            np.savetxt(g, np.column_stack([lag, c]), fmt="%.6e")
 
 
 if __name__ == "__main__":
