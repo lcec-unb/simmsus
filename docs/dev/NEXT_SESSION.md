@@ -107,6 +107,22 @@ com uma frase; o argumento de equilíbrio foi para a §6.3 e o drift para o
 parágrafo de integração). Pendente: verificar o modelo de contato em λ = 5
 (por exemplo k_n dobrado), se o autor quiser.
 
+Teste do contato (pedido do autor em 28/12; entra na fila depois da varredura
+em φ = 0,30). Executáveis = tag ablation-B17 com `target_overlap` (src/time_step.f90)
+trocado de 0,1 para 0,2 (contato mole, k_n ÷ 4) e 0,05 (duro, k_n × 4,4):
+`git archive ablation-B17 src | tar -x -C <pasta>`, `sed` na linha
+`real, parameter :: target_overlap = 0.1`, `make openacc`; copiar para
+`sweep_bin/simmsus_B17_ov020.ex` e `simmsus_B17_ov005.ex` (conferido: λ = 5
+dá k_n = 375 e 6550). Sem HI, φ = 0,15, contra `sweep_lambda_B16_nohi`:
+- mole: λ = 1, 5, 3,2222, 1,8889, 4,1111 (sementes 1 a 5, as da referência), com
+  o mesmo dt da referência e registro a cada 50 passos (~6,5 h);
+- duro: λ = 5, 3,2222, 4,1111, com dt da referência ÷ 4 e registro a cada 200
+  passos (mesmo intervalo de registro; em λ = 3,22 o dt limita k_n a uma
+  sobreposição ~0,053; ~14 h).
+Requer no `run.sh` duas opções aditivas (padrão = comportamento atual):
+`DT_FROM=<varredura>` (lê o dt de `<varredura>/<pasta>/simmsus.log`) e
+`SUBSTEPS=k` (dt ÷ k, registro × k); só editar quando a fila parar.
+
 Susceptibilidade complexa em campo oscilante concluída em 24/12
 (`validation/complex_susceptibility`, formulação §8.3 e §9.2): λ = 0 bate com
 Brown; λ = 1, φ = 0,05 bate com Berkov et al. (2009) até ωτ_B = 0,8 e fica
