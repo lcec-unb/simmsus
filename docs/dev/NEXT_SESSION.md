@@ -99,6 +99,13 @@ ao `run_all.sh` o estágio `sweep_lambda_B17_hi_phi030` (φ = 0,30, HI, λ = 1,
 `drafts/structure_time_article/v4/` com o texto dos parâmetros reescrito por
 varredura (α = 5 sempre que o campo é fixo, tabela de parâmetros com as quatro
 varreduras e sementes); faltam os resultados novos.
+Revisão do autor na v3 (`temp/v3_revised.pdf`, páginas 3 a 5) incorporada na
+v4: Stokes ≪ 1, campo uniforme porque a caixa é um ponto do contínuo, citação de
+Cunha e Hinch (1996), ressalva sobre o contato para λ > 2, novo título da §2.6,
+parágrafos "Why it matters" e "Drift and equilibrium" removidos (a fig. 2 ficou
+com uma frase; o argumento de equilíbrio foi para a §6.3 e o drift para o
+parágrafo de integração). Pendente: verificar o modelo de contato em λ = 5
+(por exemplo k_n dobrado), se o autor quiser.
 
 Susceptibilidade complexa em campo oscilante concluída em 24/12
 (`validation/complex_susceptibility`, formulação §8.3 e §9.2): λ = 0 bate com

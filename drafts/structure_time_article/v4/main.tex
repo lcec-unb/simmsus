@@ -210,8 +210,10 @@ steady field, and lags the field by $15^\circ$. Table~\ref{tab:params} lists all
 \label{sec:motion}
 
 The particle Reynolds number is assumed to be very small, $Re_p\ll1$, so that the
-inertia of the particles and of the liquid is negligible and the flow is a
-creeping flow. Under this hypothesis, the forces and torques on each particle are
+inertia of the liquid is negligible and the flow is a creeping flow. The Stokes
+number, which compares the time in which a particle loses its momentum by viscous
+drag with the time scale of its motion, is also assumed to be very small,
+$St\ll1$, so that the inertia of the particles is negligible as well. Under this hypothesis, the forces and torques on each particle are
 balanced at every instant, and the velocities follow directly from the forces
 through the mobility of the suspension. For the $3N$ translational velocities
 $\bu$ of a configuration, in dimensionless form,
@@ -260,7 +262,9 @@ The field exerts on each dipole the torque
   \bT_i^{\mathrm{ext}}=\alpha\,\bd_i\times\hh(t),
   \label{eq:text}
 \end{equation}
-and no force, because it is uniform. The dipoles are treated as point dipoles at
+and no force, because it is uniform: the periodic box represents a material point
+of the suspension seen as a continuum, and the field, whose gradients occur on
+scales much larger than the box, is the same for all its particles. The dipoles are treated as point dipoles at
 the centres of the spheres. For a pair at distance $r$ along the unit vector
 $\hr$ from $j$ to $i$, the dipolar force and torque on $i$ are
 \begin{align}
@@ -281,7 +285,7 @@ subjected to a demagnetizing field, as in a long sample magnetized along its axi
 
 Two short-range forces act between particles that are close to each other. The
 first represents the resistance of the surfactant layer and of the thin liquid
-film between two particles, which keeps them from touching,
+film between two particles, which keeps them from touching \cite{Cunha1996},
 \begin{equation}
   \bF_{ij}^{\mathrm{rep}}=10\,e^{-(r-2)/0.01}\,\hr,\qquad 0\le r-2\le0.2 .
   \label{eq:rep}
@@ -296,9 +300,12 @@ forces that press two particles together (the dipolar attraction at contact,
 $3\lambda$, and the thermal force) produce an overlap of about one tenth of the
 radius. This gives $k_n=943$ for $\lambda=1$ and $k_n=1490$ for $\lambda=5$. A
 softer contact would allow larger overlaps, inside which the dipolar attraction
-acts for longer, which is equivalent to a stronger coupling; with this choice the
-contact affects neither the magnetization nor the number of contacts beyond the
-statistical error for $\lambda\le2$ \cite{simmsus}.
+acts for longer, which is equivalent to a stronger coupling. Ref.~\cite{simmsus}
+verified that, with this choice, the contact affects neither the magnetization nor
+the number of contacts beyond the statistical error for $\lambda\le2$. This has not
+been verified for the stronger couplings used here, up to $\lambda=5$, at which the
+particles spend more time in contact, and the results for $\lambda>2$ may depend
+to some extent on the contact model.
 
 \subsection{Mobility of a concentrated suspension}
 \label{sec:mobility}
@@ -338,19 +345,19 @@ within $1\%$ up to $\phi=0.18$ \cite{simmsus}. It is therefore most reliable in
 dilute and moderately concentrated suspensions; the highest volume fraction used
 here, $\phi=0.30$, is at the edge of that range.
 
-\subsection{Brownian motion consistent with the mobility}
+\subsection{Brownian motion treatment for interacting particles in suspensions}
 \label{sec:brownian}
 
 When the particles interact through the liquid, their Brownian displacements
-cannot be drawn independently of each other. This section shows why, and where
-the square root of the mobility in the Brownian velocity comes from. The
+cannot be drawn independently of each other. This section shows why, and how
+SIMMSUS deals with this modelling. The
 derivation is written with dimensions; we return to the units of the paper at the
 end.
 
 \paragraph{Force balance with thermal forces.} Without inertia, the forces on
 each particle balance at every instant. Besides the forces $\bF$ exerted by the
 other particles and by the field, each particle feels the drag of the liquid and a
-random force $\bF^{\mathrm R}$, the net effect of the collisions with the
+random force $\bF^{\mathrm R}$, produced by the net effect of the collisions with the
 molecules of the liquid. For the $3N$ velocities of a configuration, the drag is
 $-\bR\cdot\bu$, where $\bR=\bM^{-1}$ is the resistance matrix: the force on a
 particle depends on the velocities of all of them, because they are coupled by
@@ -400,9 +407,9 @@ diffusion tensor of the suspension is $k_BT\,\bM$
 
 \paragraph{The square root of the mobility.} Equation~\eqref{eq:fdt} fixes only
 the covariance of the displacements, and any Gaussian vector with that covariance
-can be used; it is not necessary to compute $\bR$ and $\bF^{\mathrm R}$. Take $3N$
+can be used; it is not necessary to compute $\bR$ and $\bF^{\mathrm R}$. If we take $3N$
 independent Gaussian numbers $\bm\xi$ with $\langle\bm\xi\bm\xi\rangle=\bI$ and a
-matrix $\mathbf B$. The vector
+matrix $\mathbf B$, the vector
 $\Delta\bx^{\mathrm B}=\sqrt{2k_BT\Delta t}\;\mathbf B\cdot\bm\xi$ has the
 covariance $2k_BT\Delta t\,\mathbf B\cdot\mathbf B^{\mathsf T}$, and
 Eq.~\eqref{eq:fdt} is satisfied if
@@ -431,21 +438,12 @@ fixed modulus, $\sqrt{6/\Delta t}$, and a random direction; it is not Gaussian,
 but it has the right covariance, and its sum over many steps is Gaussian by the
 central limit theorem.
 
-\paragraph{Why it matters: correlated displacements of neighbours.}
-Figure~\ref{fig:pair} shows what Eq.~\eqref{eq:fdt} implies for two particles. The
-relative displacement of a pair has the diffusivity $2(1-M_{\parallel})$ along the
-line of centres and $2(1-M_{\perp})$ across it, where $M_{\parallel}$ and $M_{\perp}$
-are the components of the pair mobility \eqref{eq:rpy} along and across $\hr$
-\cite{batchelor1976}; the motion of the pair as a whole has $2(1+M_{\parallel})$
-along the line. Two particles in contact therefore separate with less than half
-of the diffusivity of independent particles, because the liquid between them must
-be squeezed out or sucked in, and move together faster, because each one drags
-the liquid that carries the other. With independent Brownian displacements and
-the mobility $\bM$ in the deterministic term only, the relative diffusivity would
-be $2$ at all distances: neighbours would separate as freely as distant particles,
-while the dipolar attraction that brings them together would be hindered by the
-liquid. The balance between thermal and dipolar forces, and with it the
-structure, would be biased towards separated particles.
+For two particles, Eq.~\eqref{eq:fdt} gives the diffusivities of the relative
+displacement, $2(1-M_{\parallel})$ along the line of centres and $2(1-M_{\perp})$
+across it, where $M_{\parallel}$ and $M_{\perp}$ are the components of the pair
+mobility \eqref{eq:rpy} along and across $\hr$ \cite{batchelor1976}, and that of
+the common displacement along the line, $2(1+M_{\parallel})$. They are shown in
+Fig.~\ref{fig:pair} and used in Sec.~\ref{sec:res_hi}.
 
 \begin{figure}
 \centering
@@ -460,24 +458,6 @@ spheres, which the soft contact of Eq.~\eqref{eq:hertz} allows to a depth of abo
 $0.1a$.}
 \label{fig:pair}
 \end{figure}
-
-\paragraph{Drift and equilibrium.} The same conclusion can be reached from the
-Smoluchowski equation for the probability $P$ of the configurations,
-$\partial_tP=\nabla\cdot\big[\bM\cdot(k_BT\,\nabla P-\bF P)\big]$, whose
-stationary solution, for forces that derive from a potential, $\bF=-\nabla U$,
-is the Boltzmann distribution $P\propto e^{-U/k_BT}$. This holds only because the
-diffusion tensor is $k_BT\,\bM$, Eq.~\eqref{eq:fdt}. As a consequence, in thermal
-equilibrium the structure of the suspension does not depend on its mobility, and
-the hydrodynamic interactions change only how fast the suspension moves between
-configurations, not which configurations it visits. In a rotating field the
-suspension is not in equilibrium, because the field keeps doing work on the
-dipoles, and the hydrodynamic interactions may change the steady structure as
-well; with consistent Brownian displacements, any such change is a genuine
-non-equilibrium effect and not an artefact of the noise. The step that integrates
-the Smoluchowski equation also contains the drift
-$k_BT\,(\nabla\cdot\bM)\,\Delta t$ \cite{ermak1978}. It is zero for the RPY
-mobility, also with the overlapping form, so the explicit Euler--Maruyama step
-needs no additional term.
 
 \paragraph{Computation of $\bM^{1/2}\cdot\bF^{\mathrm B}$.} The exact square root
 of a $3N\times3N$ matrix costs $O(N^{3})$ operations. We use the Lanczos method
@@ -777,7 +757,10 @@ Dipoles are rotated exactly by the angle $|\bom_i|\Delta t$ about $\bom_i$
 and torques are drawn first, then the short-range and dipolar forces are computed
 at $(\bx^n,\bd^n)$, the velocities are obtained from Eq.~\eqref{eq:sqrtM} (or
 $\bu=\bF+\bF^{\mathrm B}$ without hydrodynamic interactions), the positions are
-advanced, and finally the torques are computed and the dipoles rotated.
+advanced, and finally the torques are computed and the dipoles rotated. The drift
+$k_BT\,(\nabla\cdot\bM)\,\Delta t$ of the scheme of Ermak and McCammon
+\cite{ermak1978} is zero for the RPY mobility, also with the overlapping form, so
+no additional term is needed.
 
 \paragraph{Time step.} The time step is chosen automatically as the smallest of
 the time scales of the mechanisms present, each multiplied by a fraction: $0.30$
@@ -990,9 +973,11 @@ The hydrodynamic interactions hardly change the pair structure: the two $g(r)$ o
 each $\lambda$ in Fig.~\ref{fig:structure}(a) nearly coincide, and $n_c$ is at most $3\%$
 lower with them at $\phi=0.15$ (up to $7\%$ in the dilute case $\phi=0.05$). They do change the orientational order at large $\lambda$:
 $|\bar\bQ|$ is $0.55$ instead of $0.63$ at $\lambda=5$, and the lag $50^\circ$
-instead of $46^\circ$. As discussed in Sec.~\ref{sec:brownian}, with Brownian
-displacements consistent with the mobility the structure of a suspension in
-equilibrium would not depend on the hydrodynamic interactions at all. The
+instead of $46^\circ$. With Brownian displacements consistent with the mobility
+(Sec.~\ref{sec:brownian}), the stationary distribution of a suspension in thermal
+equilibrium is the Boltzmann distribution, whatever the mobility
+\cite{ermak1978}, so its structure would not depend on the hydrodynamic
+interactions at all. The
 differences found here are therefore an effect of the rotating field, which keeps
 the suspension away from equilibrium, and they grow with the coupling, that is,
 with the size of the structures that the field must turn.
@@ -1488,6 +1473,13 @@ Gitterpotentiale},
 conditions. I. Lattice sums and dielectric constants},
 \newblock \bibinfo{journal}{Proc. R. Soc. Lond. A} \bibinfo{volume}{373}
 (\bibinfo{year}{1980}) \bibinfo{pages}{27--56}.
+
+\bibitem[{Cunha and Hinch(1996)}]{Cunha1996}
+\bibinfo{author}{F.~R. Cunha}, \bibinfo{author}{E.~J. Hinch},
+\newblock \bibinfo{title}{Shear-induced dispersion in a dilute suspension of rough
+spheres},
+\newblock \bibinfo{journal}{J. Fluid Mech.} \bibinfo{volume}{309}
+(\bibinfo{year}{1996}) \bibinfo{pages}{211--223}.
 
 \bibitem[{Rotne and Prager(1969)}]{rotne1969}
 \bibinfo{author}{J.~Rotne}, \bibinfo{author}{S.~Prager},
