@@ -458,6 +458,66 @@ def table_alpha():
         g.write("% written by scripts/make_figures.py\n" + "\n".join(out) + "\n")
 
 
+DENSE_FILES = {0.15: "lambda_B17_hi", 0.30: "lambda_B17_hi_phi030"}
+DENSE_LAMBDAS = [1.0, 1.8889, 2.3333, 3.0, 3.2222, 4.1111, 5.0]
+
+
+def table_dense():
+    """Structure and magnetization times against lambda at phi = 0.15 and 0.30 with
+    HI, and their ratios to each other, to the isolated dipole and to tau_B."""
+    phi_r, phi_m = load("relaxation_" + PHI_FILES["hi"]), load("magnetization_" + PHI_FILES["hi"])
+
+    def val(v, e, low):
+        txt = (f"{v:.3f}({int(round(e * 1000))})" if e < 0.0995
+               else f"{v:.2f}({int(round(e * 100))})")
+        return "$" + txt + ("^*" if low else "") + "$"
+
+    def ratio(v, low):
+        return f"${v:.2f}" + ("^*" if low else "") + "$"
+
+    out = [r"\begin{table*}[t]\centering\small",
+           r"\caption{Structure time and magnetization time against the dipolar coupling at "
+           r"$\phi=0.15$ and $0.30$ with hydrodynamic interactions, their ratio, their ratios "
+           r"to the times of an isolated dipole in the same field, $\tau_{\mathrm{iso}}=0.196$ "
+           r"and $\tau_{M,\mathrm{iso}}=0.258$, and to the Brownian time $\tau_B=2/3$, with the "
+           r"norm of the mean nematic tensor and the neighbours in contact. $N=128$, $50$ "
+           r"realizations, $\alpha=5$, $\omega\tau_B=2/3$. Numbers in parentheses: standard "
+           r"error in the last digits. $^*$The autocorrelation does not reach zero, and the "
+           r"value is a lower bound. $^\dagger$The cases $\phi=0.15$ and $0.30$ of the sweep "
+           r"in $\phi$.}\label{tab:dense}",
+           r"\setlength{\tabcolsep}{4pt}",
+           r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}c|ccc|cccc|cc@{}}\toprule",
+           r"$\lambda$ & $\tau_{Q'}$ & $\tau_M$ & $\tau_M/\tau_{Q'}$ & "
+           r"$\tau_{Q'}/\tau_{\mathrm{iso}}$ & $\tau_M/\tau_{M,\mathrm{iso}}$ & "
+           r"$\tau_{Q'}/\tau_B$ & $\tau_M/\tau_B$ & $|\bar\bQ|$ & $n_c$ \\\midrule"]
+    for phi, files in DENSE_FILES.items():
+        r, mg = load("relaxation_" + files), load("magnetization_" + files)
+        out.append(rf"\multicolumn{{10}}{{@{{}}l}}{{$\phi={phi:.2f}$}} \\")
+        for lam in DENSE_LAMBDAS:
+            if lam == 3.0:
+                i = int(np.argmin(abs(phi_r[:, 0] - phi)))
+                rr, mm = phi_r[i], phi_m[i]
+                g = pair("sweep_" + PHI_FILES["hi"], f"phi_{phi:.4f}")
+                label = r"$3^\dagger$"
+            else:
+                i = int(np.argmin(abs(r[:, 0] - lam)))
+                rr, mm = r[i], mg[i]
+                g = pair("sweep_" + files, f"lambda_{lam:.4f}")
+                label = f"${lam:g}$"
+            lq, lm = rr[12] == 0, mm[14] == 0
+            tq, tm = rr[1], mm[1]
+            cells = [label, val(tq, rr[2], lq), val(tm, mm[2], lm), ratio(tm / tq, lq or lm),
+                     ratio(tq / TAU_ISO, lq), ratio(tm / TAU_M_ISO, lm),
+                     ratio(tq / TAU_B, lq), ratio(tm / TAU_B, lm),
+                     f"${rr[6]:.2f}$", f"${neighbours(*g, phi):.2f}$"]
+            out.append(" & ".join(cells) + r" \\")
+        if phi != max(DENSE_FILES):
+            out.append(r"\midrule")
+    out.append(r"\bottomrule\end{tabular*}\end{table*}")
+    with open(os.path.join(FIG, "tab_dense.tex"), "w") as g:
+        g.write("% written by scripts/make_figures.py\n" + "\n".join(out) + "\n")
+
+
 # --------------------------------------------------------------------------
 # 4. Relaxation spectrum: one, two and three exponentials
 # --------------------------------------------------------------------------
@@ -940,4 +1000,5 @@ if __name__ == "__main__":
     modes_alpha()
     magnetization()
     table_alpha()
+    table_dense()
     print("figures in", os.path.normpath(FIG))

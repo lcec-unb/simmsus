@@ -152,6 +152,18 @@ isolado (2,4 em α = 1 → 1,07 em α = 15); separação de escalas só contra �
 que a magnetização): avisar. Falta na v4: tabela de φ = 0,30 (nota vermelha na
 §6.9) e teste do contato (§2.4); `data/` e figuras via `make_figures.py`.
 
+Varredura em λ em φ = 0,30 com HI concluída (29/12 18h14) e analisada
+(relaxação + magnetização); dados em `drafts/structure_time_article/data/`
+(`*_lambda_B17_hi_phi030`). Na v4: tabela `tab:dense` (gerada por
+`table_dense()` em `make_figures.py`, φ = 0,15 e 0,30, com λ = 3 das varreduras
+em φ) e dois parágrafos no fim da §6.9 no lugar da nota vermelha. Resultado: em
+φ = 0,30 os tempos crescem muito menos com λ (τ_Q′ = 0,62 em λ = 5 contra ≥ 1,59),
+a ordem cresce com λ e todos os modos ficam mais rápidos; τ_M/τ_Q′ = 1,13 a 1,23;
+τ_Q′/τ_B ≤ 0,94. Interpretação (campo local mais forte) apenas sugerida no texto.
+Teste do contato iniciado em seguida (mole 18h17; duro depois), previsão de
+término ~18 h de 30/12. Falta na v4: só o teste do contato (§2.4, tabela de
+parâmetros, custo).
+
 Susceptibilidade complexa em campo oscilante concluída em 24/12
 (`validation/complex_susceptibility`, formulação §8.3 e §9.2): λ = 0 bate com
 Brown; λ = 1, φ = 0,05 bate com Berkov et al. (2009) até ωτ_B = 0,8 e fica

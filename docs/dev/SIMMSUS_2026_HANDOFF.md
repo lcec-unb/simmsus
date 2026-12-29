@@ -286,6 +286,17 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
   efeito da HI no diretor fora do plano em λ = 5 não se confirma na caixa maior;
   a HI acelera o diretor no plano. |⟨Q⟩| −0,08 e ângulo +4° com HI nos dois
   tamanhos.
+- **τ(α) e tempo da magnetização** (B17, λ = 3, φ = 0,15, α = 1 a 15, com e sem
+  HI, 29/12): τ_Q′/τ_Q,iso ≈ 1,9 a 2,6 em todos os α, máximo de τ_Q′ em α ≈ 2–3
+  herdado do dipolo isolado, n_c ≈ 1,42 independente de α. O tempo da
+  magnetização no referencial girante (`analyze_magnetization.py`) segue o da
+  estrutura em todas as varreduras: τ_M/τ_Q′ = 1,1 a 1,3 em α = 5 e acompanha a
+  razão do dipolo isolado com α (2,4 em α = 1, 1,07 em α = 15).
+- **τ(λ) em φ = 0,30 com HI** (B17, λ = 1 a 5, 29/12): igual a φ = 0,15 até
+  λ ≈ 2,3; em λ = 5, τ_Q′ = 0,62 ± 0,03 contra ≥ 1,59 em φ = 0,15 (todas as
+  autocorrelações chegam a zero), |⟨Q⟩| 0,78 contra 0,55, atraso de M 37° contra
+  52°; todos os modos mais rápidos (ordem ÷5, diretor no plano ÷3, fora do plano
+  ÷2). τ_M/τ_Q′ = 1,13 a 1,23; τ_Q′ ≤ 0,94 τ_B e ≤ 2,4 τ_M,iso. Caixa de 12,1a.
 - **Precisão do B17:** a força determinística sai de `FT − F_browniana` em
   precisão simples, com erro de cerca de 10⁻⁵. Não foi alterado, porque mudaria
   a dinâmica; a decisão é do autor.

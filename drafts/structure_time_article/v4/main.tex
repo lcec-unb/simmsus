@@ -910,7 +910,7 @@ interactions, Eq.~\eqref{eq:sqrtM}, and is equivalent to it without them.
 
 \paragraph{Computational cost.} The simulations were run on a single NVIDIA GeForce
 RTX~5070 graphics card, three at a time. One simulation of $50$ realizations takes
-$2$ to $3$~h without hydrodynamic interactions and $3.5$ to $6$~h with them; the
+$2$ to $3$~h without hydrodynamic interactions and $3$ to $7.5$~h with them; the
 $50$ simulations of the four sweeps take about three days of the card,
 and the two simulations with $N=500$ of Sec.~\ref{sec:res_box} about $8$~h each.
 
@@ -983,7 +983,8 @@ We first describe the mean structure, because the fluctuations are defined relat
 to it, and then its relaxation: the total time, its spectrum, the share of each
 mode, and the effects of the volume fraction, of the strength of the field, of the
 size of the box and of the hydrodynamic interactions. We finally compare the
-structure time with the relaxation time of the magnetization.
+structure time with the relaxation time of the magnetization, also in the most
+concentrated suspension.
 
 \subsection{Mean structure and microstructure}
 \label{sec:res_mean}
@@ -1561,9 +1562,41 @@ their magnetization by similar factors. The collective magnetization, in contras
 relaxes together with the structure, and its time is a good measure of the
 structural memory in all the conditions simulated here.
 
-\note{Table of $\tau_{Q'}$, $\tau_M$ and their ratios to the single-particle times
-against $\lambda$ at $\phi=0.30$ with hydrodynamic interactions: to be added when
-the sweep ends.}
+\input{../figures/tab_dense.tex}
+
+Table~\ref{tab:dense} collects these comparisons against $\lambda$ at $\phi=0.15$
+and in the most concentrated suspension, $\phi=0.30$, both with hydrodynamic
+interactions. Up to $\lambda\approx2.3$ the two concentrations give the same
+structure and magnetization times within $10\%$, but beyond that the times grow much
+less in the dense suspension: at $\lambda=5$ the structure time is $0.62$ against at
+least $1.59$ at $\phi=0.15$, and the autocorrelations reach zero at all $\lambda$.
+The mean structure differs as well. The order grows slightly with $\lambda$, from
+$0.73$ to $0.78$--$0.80$, instead of falling from $0.68$ to $0.55$, and the
+magnetization lags the field by $37^\circ$ at $\lambda=5$, against $52^\circ$ at
+$\phi=0.15$. Each particle has more neighbours in contact, $3.0$ against $2.2$ at
+$\lambda=5$, but mostly because of the packing: from $\lambda=1$ to $5$ the coupling
+adds $0.9$ contacts per particle against $1.4$ at $\phi=0.15$, and the contact peak
+of $g(r)$ at $\lambda=5$ is $4.1$ against $6.4$. All five modes are faster than at
+$\phi=0.15$, the degree of order by a factor of five at $\lambda=5$ ($0.37$ against
+$1.86$), the director in the plane by three ($0.57$ against $1.71$) and the director
+out of the plane by two ($0.84$ against $1.68$), which becomes the slowest mode.
+The structure time is also shorter than with $N=500$ at $\phi=0.15$, $1.05$
+(Sec.~\ref{sec:res_box}), so the difference is not an effect of the size of the box
+alone. As in the sweep in $\phi$ (Sec.~\ref{sec:res_phi}), a
+stronger local field, which aligns the dipoles and limits the growth of chains
+misaligned with the field, is a plausible reason, but we have not analysed the
+structure further. Two limitations apply to these values: the box is smaller,
+$12.1a$ or six diameters, and the mobility is at the edge of its range of validity
+(Sec.~\ref{sec:mobility}).
+
+In the dense suspension the ratio $\tau_M/\tau_{Q'}$ is $1.13$ to $1.23$, again close
+to that of the isolated dipole, and the separation from the single-particle times is
+much weaker. At $\lambda=5$ the structure time is $3.2$ times $\tau_{\mathrm{iso}}$
+and $2.4$ times $\tau_{M,\mathrm{iso}}$, against at least $8.1$ and $6.2$ at
+$\phi=0.15$, and it stays below the Brownian time, $0.94\,\tau_B$; only the
+magnetization time reaches it, $1.06\,\tau_B$. A higher concentration therefore does
+not lengthen the memory of the structure at a given coupling: at $\phi=0.30$ the
+single-particle references underestimate it by a factor of at most three.
 
 %======================================================================
 \section{Concluding remarks}
