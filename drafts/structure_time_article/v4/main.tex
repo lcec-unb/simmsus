@@ -302,10 +302,12 @@ radius. This gives $k_n=943$ for $\lambda=1$ and $k_n=1490$ for $\lambda=5$. A
 softer contact would allow larger overlaps, inside which the dipolar attraction
 acts for longer, which is equivalent to a stronger coupling. Ref.~\cite{simmsus}
 verified that, with this choice, the contact affects neither the magnetization nor
-the number of contacts beyond the statistical error for $\lambda\le2$. This has not
-been verified for the stronger couplings used here, up to $\lambda=5$, at which the
-particles spend more time in contact, and the results for $\lambda>2$ may depend
-to some extent on the contact model.
+the number of contacts beyond the statistical error for $\lambda\le2$. For the
+stronger couplings used here we repeated part of the simulations with contacts four
+times softer and four times stiffer (Sec.~\ref{sec:res_contact}): up to $\lambda\simeq3.2$
+the results do not depend on the contact within the statistical errors, but for
+$\lambda\ge4.1$ the relaxation times do, because the overlaps raise the dipolar
+energy of the pairs in contact.
 
 \subsection{Mobility of a concentrated suspension}
 \label{sec:mobility}
@@ -852,7 +854,8 @@ random dipoles. All $N_r$ realizations of a simulation start from different
 configurations and evolve simultaneously and independently on the graphics card.
 Each simulation lasts $60$ time units, about $9.5$ periods of the field. The first
 $20$ are discarded as a transient, which is $30$ times $\tau_B$ and more than ten
-times the longest structure and magnetization times measured, $1.7$ and $1.9$. The slow drift of the mean structure that remains
+times the longest structure and magnetization times of the four sweeps, $1.7$ and
+$1.9$ (seven times those of the softest contact of Sec.~\ref{sec:res_contact}). The slow drift of the mean structure that remains
 within the window at large $\lambda$ is quantified in Sec.~\ref{sec:res_spectrum}. The nematic tensor and the magnetization of every realization are recorded every
 $50$ steps, and the autocorrelations are computed for delays up to $t=6$, about
 one period of the field.
@@ -906,13 +909,21 @@ simulations of the first sweep in $\lambda$ without hydrodynamic interactions we
 run with \texttt{ablation-B16}, and all others with \texttt{ablation-B17}, which
 differs from it only in the Brownian displacements with hydrodynamic
 interactions, Eq.~\eqref{eq:sqrtM}, and is equivalent to it without them.
+The test of the contact of Sec.~\ref{sec:res_contact} repeats five simulations of
+the sweep in $\lambda$ without hydrodynamic interactions with the target overlap of
+the contact, a constant of the code, changed from $0.1$ to $0.2$ ($\lambda=1$,
+$1.8889$, $3.2222$, $4.1111$, $5$, with the time steps and seeds of the reference),
+and three with $0.05$ ($\lambda=3.2222$, $4.1111$, $5$, seeds $2$, $3$, $1$), with a
+time step four times smaller, as the stiffer contact requires, and records every
+$200$ steps, the same interval in time.
 \note{Add the DOI of an archived release, if one is created.}
 
 \paragraph{Computational cost.} The simulations were run on a single NVIDIA GeForce
 RTX~5070 graphics card, three at a time. One simulation of $50$ realizations takes
 $2$ to $3$~h without hydrodynamic interactions and $3$ to $7.5$~h with them; the
 $50$ simulations of the four sweeps take about three days of the card,
-and the two simulations with $N=500$ of Sec.~\ref{sec:res_box} about $8$~h each.
+the two simulations with $N=500$ of Sec.~\ref{sec:res_box} about $8$~h each, and
+those of the test of the contact $2$ to $4$~h (soft) and $10$ to $11.5$~h (stiff).
 
 %======================================================================
 \section{Validation}
@@ -982,7 +993,8 @@ $\phi=0.05$. Error bars are smaller than the symbols in (b) and (c).}
 We first describe the mean structure, because the fluctuations are defined relative
 to it, and then its relaxation: the total time, its spectrum, the share of each
 mode, and the effects of the volume fraction, of the strength of the field, of the
-size of the box and of the hydrodynamic interactions. We finally compare the
+size of the box, of the stiffness of the contact and of the hydrodynamic
+interactions. We finally compare the
 structure time with the relaxation time of the magnetization, also in the most
 concentrated suspension.
 
@@ -1444,6 +1456,69 @@ of the plane at $\lambda=5$, a ratio of $1.38\pm0.15$ with $N=128$, is not confi
 with $N=500$ ($1.07\pm0.19$), while the director in the plane relaxes almost twice
 as fast with them in the larger box ($0.73$ against $1.34$).
 
+\subsection{Stiffness of the contact}
+\label{sec:res_contact}
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{contact.pdf}
+\caption{Structure time at $\phi=0.15$ without hydrodynamic interactions for three
+stiffnesses of the contact, with target overlaps $\epsilon_t=0.2$ (soft), $0.1$
+(reference, the sweep in $\lambda$) and $0.05$ (stiff), (a) against $\lambda$ and
+(b) against the coupling of two dipoles in contact at the mean depth $\bar\epsilon$ of
+the overlaps, $\lambda(1+3\bar\epsilon/2)$. Dashed lines join the reference points.
+Arrows: the autocorrelation does not reach zero, and the value is a lower bound.
+$N=128$, $50$ realizations, $\alpha=5$, $\omega\tau_B=2/3$.}
+\label{fig:contact}
+\end{figure*}
+
+\input{../figures/tab_contact.tex}
+
+The stiffness of the contact, Eq.~\eqref{eq:hertz}, is chosen so that the overlaps
+are about a tenth of the radius (Sec.~\ref{sec:forces}). Two dipoles whose centres are
+at $r=2-\epsilon$ have the energy of a pair in contact multiplied by
+$(2/r)^3\simeq1+3\epsilon/2$, so the overlaps act as a slightly stronger coupling.
+We tested this by repeating five simulations of the sweep in $\lambda$ without
+hydrodynamic interactions with a target overlap of $0.2$ (soft contact, $k_n$ four
+times smaller) and three with $0.05$ (stiff contact, $k_n$ $4.4$ times larger) for
+$\lambda\ge3.2$ (Table~\ref{tab:contact}, Fig.~\ref{fig:contact}). The mean depth of
+the overlaps measured in the simulations is $0.10$, $0.05$ and $0.026$ radii, almost
+independent of $\lambda$, and $0.25$ to $1.3\%$ of the pairs overlap.
+
+Up to $\lambda=3.2$ the contact has no effect beyond the statistical error. The
+stiff contact gives the same structure time as the reference at $\lambda=3.2$, and
+the soft one the same at $\lambda\le1.9$ and a time $9\%$ longer, by $1.8$ standard
+errors, at $\lambda=3.2$. The mean structure is insensitive at all couplings: the
+norm of the mean tensor and the lag of the director change by at most $0.03$ and
+$3^\circ$. The number of neighbours in contact changes by $8$ to $22\%$, in part
+because the softer contacts bring more centres below the distance $2.2$ that defines
+a contact. For $\lambda\ge4.1$, however, the relaxation depends strongly on the
+contact: from the soft to the reference to the stiff contact, the structure time
+goes from $1.25$ to $0.78$ to $0.63$ at $\lambda=4.1$, and from $2.67$ to $1.74$ to
+$1.27$ at $\lambda=5$. The modes that change most are again the degree of order and
+the director in the plane, which change by factors of $2.0$ to $2.6$ from the soft to the
+stiff contact at $\lambda\ge4.1$, against at most $1.5$ for the other three. The magnetization time
+follows the structure time, with ratios $\tau_M/\tau_{Q'}$ between $1.05$ and
+$1.28$, so the conclusions of Sec.~\ref{sec:res_mag} do not depend on the contact.
+
+Against the coupling at the mean overlap, $\lambda(1+3\bar\epsilon/2)$, the times of
+the three contacts fall on a single curve within the errors
+(Fig.~\ref{fig:contact}b), except the soft contact at $\lambda=4.1$, $3.3$ standard
+errors above the curve. The contact therefore acts mainly through the energy of the
+pairs in contact, and its effect is large only where the structure time grows
+fastest with the coupling. For rigid spheres, $\bar\epsilon=0$, the reference curve
+read at $\lambda$ gives a structure time of about $0.6$ at $\lambda=4.1$ and $1.1$ at
+$\lambda=5$, against $0.78$ and $1.74$ with the reference contact. In other words,
+the results of the sweep in $\lambda$ are those of rigid spheres with a coupling
+about $8\%$ larger, $\lambda(1+3\bar\epsilon/2)\simeq1.08\lambda$. This does not change
+the trends with $\lambda$, and changes the exponents $b$ of
+Sec.~\ref{sec:res_tau} by the same $8\%$, but it shortens the times at $\lambda\ge4.1$.
+Together with the size of the box (Sec.~\ref{sec:res_box}), which acts on the same
+two modes, it means that the times at $\lambda\ge4.1$ are lower bounds for the model
+simulated, but probably overestimate those of rigid spheres in a large box. The stiff
+simulations use a time step four times smaller and other random seeds; at a fixed
+stiffness, a smaller step does not change the results (Sec.~\ref{sec:numerics}).
+
 \subsection{Role of the hydrodynamic interactions}
 \label{sec:res_hi}
 
@@ -1554,7 +1629,8 @@ The structure time is $0.9$ times the magnetization time of the isolated dipole 
 $\lambda=1$ and $6$ to $7$ times at $\lambda=5$, and exceeds the Brownian time for
 $\lambda\ge4.1$, by up to $2.4$--$2.6$ at $\lambda=5$; with $N=500$, which removes
 the part of the slowest relaxation due to the periodic images
-(Sec.~\ref{sec:res_box}), these factors are $4.1$--$4.8$ and $1.6$--$1.9$. Models of
+(Sec.~\ref{sec:res_box}), these factors are $4.1$--$4.8$ and $1.6$--$1.9$, and a
+stiffer contact reduces them further (Sec.~\ref{sec:res_contact}). Models of
 the relaxation of the magnetization based on non-interacting particles, which give
 $\tau_B$ in zero field and $\tau_\perp$ in a field, therefore underestimate the memory
 of the structure of strongly coupled suspensions by these factors, and the memory of

@@ -458,6 +458,102 @@ def table_alpha():
         g.write("% written by scripts/make_figures.py\n" + "\n".join(out) + "\n")
 
 
+# Test of the contact: target overlap 0.2 (soft), 0.1 (reference) and 0.05 (stiff),
+# without HI at phi = 0.15
+CONTACT = [("contact_soft_B17_nohi", r"soft, $\epsilon_t=0.2$", "#a3a3a3", "v"),
+           ("lambda_B16_nohi", r"reference, $\epsilon_t=0.1$", GRAY, "o"),
+           ("contact_stiff_B17_nohi", r"stiff, $\epsilon_t=0.05$", "black", "s")]
+
+
+def overlaps(sweep):
+    """k_n, fraction of overlapping pairs and mean overlap of each lambda of a sweep."""
+    out = {}
+    with open(os.path.join(DATA, "contact_overlaps.dat")) as f:
+        for line in f:
+            w = line.split()
+            if w and w[0] == "sweep_" + sweep:
+                out[float(w[1])] = (float(w[2]), float(w[3]), float(w[4]))
+    return out
+
+
+def contact():
+    """Structure time against lambda and against the coupling at the mean overlap."""
+    fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.6), sharey=True)
+    for sweep, label, color, m in CONTACT:
+        d, ov = load("relaxation_" + sweep), overlaps(sweep)
+        x, y, e, z = d[:, 0], d[:, 1], d[:, 2], d[:, 12] > 0
+        eff = np.array([l * (1 + 1.5 * ov[round(l, 4)][2]) for l in x])
+        for ax, xs in zip(axs, (x, eff)):
+            if sweep.startswith("lambda"):
+                ax.plot(xs, y, color=color, lw=0.6, ls=(0, (3, 2)), zorder=1)
+            mark(ax, xs, y, e, color, m, z, label, size=3.8)
+    for ax, letter in zip(axs, "ab"):
+        ax.set_yscale("log")
+        ax.set_ylim(0.17, 5.0)
+        ax.set_xlim(0.8, 6.0)
+        ax.text(0.03, 0.95, f"({letter})", transform=ax.transAxes, va="top")
+    log_ticks(axs[0], 0.17, 5.0)
+    axs[0].set_xlabel(r"Dipolar coupling, $\lambda$")
+    axs[1].set_xlabel(r"Coupling at the mean overlap, $\lambda(1+3\bar\epsilon/2)$")
+    axs[0].set_ylabel(r"Structure time, $\tau_{Q'}$ ($a^2/D$)")
+    axs[0].legend(loc="upper left", bbox_to_anchor=(0.06, 1.0), frameon=False,
+                  handletextpad=0.3)
+    fig.savefig(os.path.join(FIG, "contact.pdf"))
+    plt.close(fig)
+
+
+def table_contact():
+    """Contact, mean structure and relaxation times at lambda = 3.22, 4.11 and 5 for the
+    three stiffnesses of the contact."""
+    lams = [3.2222, 4.1111, 5.0]
+    cols = []
+    for lam in lams:
+        for sweep, *_ in CONTACT:
+            r, c, mg = (load(k + "_" + sweep) for k in ("relaxation", "components",
+                                                         "magnetization"))
+            i = int(np.argmin(abs(r[:, 0] - lam)))
+            g = pair("sweep_" + sweep, f"lambda_{lam:.4f}")
+            cols.append((r[i], c[i], mg[i], overlaps(sweep)[lam], neighbours(*g, 0.15)))
+
+    def val(v, e, low=False):
+        txt = (f"{v:.3f}({int(round(e * 1000))})" if e < 0.0995
+               else f"{v:.2f}({int(round(e * 100))})")
+        return "$" + txt + ("^*" if low else "") + "$"
+
+    rows = [(r"$k_n$", lambda r, c, m, o, n: f"${o[0]:.0f}$"),
+            (r"$\bar\epsilon$", lambda r, c, m, o, n: f"${o[2]:.3f}$"),
+            (r"$n_c$", lambda r, c, m, o, n: f"${n:.2f}$"),
+            (r"$|\bar\bQ|$", lambda r, c, m, o, n: f"${r[6]:.3f}$"),
+            (r"$\delta$ (deg.)", lambda r, c, m, o, n: f"${c[1]:.1f}$"),
+            (r"$\tau_{Q'}$", lambda r, c, m, o, n: val(r[1], r[2], r[12] == 0))]
+    for k, name in enumerate(["order", "biaxiality", "biax.\\ dir.", "in plane",
+                              "out of plane"]):
+        rows.append((rf"$\tau_{k + 1}$ {name}",
+                     lambda r, c, m, o, n, k=k: val(c[2 + 3 * k], c[3 + 3 * k])))
+    rows.append((r"$\tau_M$", lambda r, c, m, o, n: val(m[1], m[2], m[14] == 0)))
+
+    out = [r"\begin{table*}[t]\centering\small",
+           r"\caption{Effect of the stiffness of the contact at $\phi=0.15$ without "
+           r"hydrodynamic interactions: soft, reference and stiff contacts, with target "
+           r"overlaps $\epsilon_t=0.2$, $0.1$ and $0.05$. Stiffness $k_n$, mean depth "
+           r"$\bar\epsilon$ of the overlaps (in radii), neighbours in contact, norm of the mean "
+           r"nematic tensor, lag of the director, structure time, times of the five modes and "
+           r"magnetization time. $N=128$, $50$ realizations, $\alpha=5$, $\omega\tau_B=2/3$. "
+           r"Numbers in parentheses: standard error in the last digits. $^*$The "
+           r"autocorrelation does not reach zero, and the value is a lower bound.}"
+           r"\label{tab:contact}",
+           r"\setlength{\tabcolsep}{3pt}",
+           r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l|ccc|ccc|ccc@{}}\toprule",
+           " & " + " & ".join(rf"\multicolumn{{3}}{{c{'|' if j < 2 else ''}}}"
+                              rf"{{$\lambda={l:g}$}}" for j, l in enumerate(lams)) + r" \\",
+           " & " + " & ".join(["soft & ref. & stiff"] * 3) + r" \\\midrule"]
+    for name, f in rows:
+        out.append(name + " & " + " & ".join(f(*col) for col in cols) + r" \\")
+    out.append(r"\bottomrule\end{tabular*}\end{table*}")
+    with open(os.path.join(FIG, "tab_contact.tex"), "w") as g:
+        g.write("% written by scripts/make_figures.py\n" + "\n".join(out) + "\n")
+
+
 DENSE_FILES = {0.15: "lambda_B17_hi", 0.30: "lambda_B17_hi_phi030"}
 DENSE_LAMBDAS = [1.0, 1.8889, 2.3333, 3.0, 3.2222, 4.1111, 5.0]
 
@@ -1001,4 +1097,6 @@ if __name__ == "__main__":
     magnetization()
     table_alpha()
     table_dense()
+    contact()
+    table_contact()
     print("figures in", os.path.normpath(FIG))

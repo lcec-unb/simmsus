@@ -1,0 +1,19 @@
+# sweep  lambda  k_n  overlap_fraction  mean_overlap: k_n from simmsus.log; averages over t > 20 of contacts.plt (fraction of all pairs that overlap; mean depth of the overlaps, in particle radii)
+sweep_contact_soft_B17_nohi 1.0000 192 0.00307 0.09425
+sweep_contact_soft_B17_nohi 1.8889 236 0.00445 0.09509
+sweep_contact_soft_B17_nohi 3.2222 297 0.00788 0.09949
+sweep_contact_soft_B17_nohi 4.1111 337 0.01056 0.10187
+sweep_contact_soft_B17_nohi 5.0000 375 0.01326 0.10322
+sweep_lambda_B16_nohi 1.0000 943 0.00169 0.05040
+sweep_lambda_B16_nohi 1.4444 1010 0.00200 0.05027
+sweep_lambda_B16_nohi 1.8889 1070 0.00247 0.05014
+sweep_lambda_B16_nohi 2.3333 1130 0.00304 0.05042
+sweep_lambda_B16_nohi 2.7778 1200 0.00375 0.05076
+sweep_lambda_B16_nohi 3.2222 1260 0.00455 0.05107
+sweep_lambda_B16_nohi 3.6667 1320 0.00546 0.05122
+sweep_lambda_B16_nohi 4.1111 1380 0.00637 0.05154
+sweep_lambda_B16_nohi 4.5556 1440 0.00727 0.05182
+sweep_lambda_B16_nohi 5.0000 1490 0.00817 0.05206
+sweep_contact_stiff_B17_nohi 3.2222 5840 0.00254 0.02592
+sweep_contact_stiff_B17_nohi 4.1111 6200 0.00367 0.02595
+sweep_contact_stiff_B17_nohi 5.0000 6550 0.00488 0.02604

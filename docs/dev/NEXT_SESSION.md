@@ -164,6 +164,20 @@ Teste do contato iniciado em seguida (mole 18h17; duro depois), previsão de
 término ~18 h de 30/12. Falta na v4: só o teste do contato (§2.4, tabela de
 parâmetros, custo).
 
+Teste do contato concluído (30/12 10h41, fila vazia; `run_all.sh` e `run.sh`
+podem ser editados de novo) e analisado (relaxação + magnetização). Na v4: nova
+§6.8 "Stiffness of the contact" (fig. `contact`, tabela `tab:contact`, geradas
+por `contact()` e `table_contact()` em `make_figures.py`; sobreposições em
+`data/contact_overlaps.dat`), ressalva da §2.4 reescrita, descrição das rodadas
+na reprodutibilidade, custo, transiente e uma frase na §6.10. Resultado: sem efeito
+até λ = 3,2; em λ ≥ 4,1 os tempos caem com o contato mais duro (λ = 5: 2,67 /
+1,74 / 1,27); os pontos colapsam contra λ(1 + 3ε̄/2), ou seja, a referência
+equivale a esferas rígidas com λ ~8 % maior. As sementes do estágio duro não são
+as da referência (o `run_all.sh` numera pela posição na lista): comparação
+estatística, não pareada. A v4 está completa do nosso lado; faltam resumo,
+introdução e conclusões (autores), DOI e a frase do resumo sobre o tempo da
+magnetização (avisado: a separação só existe contra τ_B e τ_M,iso).
+
 Susceptibilidade complexa em campo oscilante concluída em 24/12
 (`validation/complex_susceptibility`, formulação §8.3 e §9.2): λ = 0 bate com
 Brown; λ = 1, φ = 0,05 bate com Berkov et al. (2009) até ωτ_B = 0,8 e fica

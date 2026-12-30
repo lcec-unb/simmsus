@@ -297,6 +297,17 @@ Também foram feitos, sem tag por não alterarem a dinâmica:
   autocorrelações chegam a zero), |⟨Q⟩| 0,78 contra 0,55, atraso de M 37° contra
   52°; todos os modos mais rápidos (ordem ÷5, diretor no plano ÷3, fora do plano
   ÷2). τ_M/τ_Q′ = 1,13 a 1,23; τ_Q′ ≤ 0,94 τ_B e ≤ 2,4 τ_M,iso. Caixa de 12,1a.
+- **Rigidez do contato** (sem HI, φ = 0,15, 30/12; executáveis B17 com
+  `target_overlap` 0,2 e 0,05 em `sweep_bin/`): sobreposição média 0,10 / 0,05 /
+  0,026 raio. Até λ = 3,2 sem efeito além do erro (mole +9 % em λ = 3,2, 1,8σ);
+  |⟨Q⟩| e atraso mudam ≤ 0,03 e 3° em todo λ. Em λ ≥ 4,1 os tempos dependem do
+  contato: τ_Q′ = 1,25 / 0,78 / 0,63 (λ = 4,1) e 2,67 / 1,74 / 1,27 (λ = 5), nos
+  modos ordem e diretor no plano. Contra λ(1 + 3ε̄/2) (energia do par a
+  r = 2 − ε̄) os três contatos caem numa curva só (exceto mole em λ = 4,1, 3,3σ):
+  a referência equivale a esferas rígidas com λ ~8 % maior; esferas rígidas:
+  τ_Q′ ≈ 0,6 (λ = 4,1) e 1,1 (λ = 5). τ_M/τ_Q′ = 1,05 a 1,28 nos três.
+  Atenção: o `run_all.sh` dá as sementes pela posição de λ na lista; o estágio
+  duro usou as sementes 2, 3, 1 (a referência, 3, 5, 2).
 - **Precisão do B17:** a força determinística sai de `FT − F_browniana` em
   precisão simples, com erro de cerca de 10⁻⁵. Não foi alterado, porque mudaria
   a dinâmica; a decisão é do autor.
