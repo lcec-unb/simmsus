@@ -1,0 +1,657 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,bm,booktabs,graphicx,xcolor}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[colorlinks,linkcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+\graphicspath{{../figures/}}
+\numberwithin{equation}{section}
+\setlength{\parskip}{3pt}
+
+\newcommand{\bd}{\bm d}
+\newcommand{\bQ}{\mathbf Q}
+\newcommand{\bI}{\mathbf I}
+\newcommand{\bL}{\mathbf L}
+\newcommand{\bOm}{\bm\Omega}
+\newcommand{\Rop}{\bm{\mathcal R}}
+\newcommand{\Lop}{\mathcal L}
+\newcommand{\ez}{\hat{\bm z}}
+\newcommand{\ex}{\hat{\bm x}}
+\newcommand{\iso}{\mathrm{iso}}
+\newcommand{\avg}[1]{\left\langle #1\right\rangle}
+\newcommand{\ii}{\mathrm i}
+
+\title{Relaxation of an isolated dipole in a rotating field:\\
+detailed derivation of Appendix~A}
+\author{Companion notes to the manuscript (version 4)}
+\date{}
+
+\makeatletter\setlength{\@fptop}{0pt}\setlength{\@fpbot}{0pt plus 1fil}\makeatother
+\begin{document}
+\maketitle
+
+\noindent
+Appendix~A of the manuscript gives, in one page, the time $\tau_\iso$ in which the
+orientation of a single dipole forgets a fluctuation while it follows a rotating
+field. These notes derive that result step by step. The path is:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+\item write the random rotation of the dipole in axes that turn with the field
+  (Sec.~\ref{sec:langevin});
+\item replace the random trajectories by an equation for the probability density of the
+  orientation, the Fokker--Planck equation (Sec.~\ref{sec:fp});
+\item expand the density in spherical harmonics, which turns the differential equation
+  into a system of linear ordinary equations (Sec.~\ref{sec:sh});
+\item find the stationary density (Sec.~\ref{sec:stat});
+\item obtain the correlation function from the eigenvalues and eigenvectors of the
+  system, and integrate it to get the time (Secs.~\ref{sec:corr} and \ref{sec:time}).
+\end{enumerate}
+Section~\ref{sec:limits} solves the limits that can be done by hand, and
+Sec.~\ref{sec:numbers} gives the numbers and their verification. The units are those of
+the manuscript: time in $a^2/D$, torque in $k_BT$. Then $D_r=3/4$ and
+$\tau_B=1/(2D_r)=2/3$. The formulas keep $D_r$ explicit.
+
+%----------------------------------------------------------------------
+\section{Rotation of the dipole in the axes that turn with the field}
+\label{sec:langevin}
+
+\paragraph{In the laboratory.}
+Without neighbours, the only torques on the particle are that of the field,
+$\alpha\,\bd\times\hat{\bm h}(t)$, the viscous one and the Brownian one. Inertia is
+negligible, so the angular velocity is the mobility times the torque plus a random part,
+\begin{equation}
+  \bm\omega_p=D_r\,\alpha\,\bd\times\hat{\bm h}(t)+\bm\omega^{\mathrm B},
+  \qquad \frac{d\bd}{dt}=\bm\omega_p\times\bd .
+  \label{eq:lab}
+\end{equation}
+The rotational mobility equals $D_r$ because of the Stokes--Einstein relation: with
+torques in units of $k_BT$, mobility and diffusion coefficient are the same number.
+During a short time $\Delta t$ the Brownian part turns the particle by a random angle
+vector $\Delta\bm\varphi$ with
+\begin{equation}
+  \avg{\Delta\bm\varphi}=\bm 0,\qquad
+  \avg{\Delta\bm\varphi\,\Delta\bm\varphi}=2D_r\,\Delta t\,\bI .
+  \label{eq:noise}
+\end{equation}
+
+\paragraph{Changing axes.}
+The field is $\hat{\bm h}=(0,\sin\omega t,\cos\omega t)$. At $t=0$ it points along $z$
+and moves towards $+y$. A rotation about $+x$ would take $z$ towards $-y$, because
+$\ex\times\ez=-\hat{\bm y}$; the field therefore turns with angular velocity
+$-\omega\ex$. An observer who turns with the field sees every other rotation with
+$-\omega\ex$ subtracted, that is, with $+\omega\ex$ added. In these axes the field is
+always $\ez$, and the systematic part of the angular velocity of the dipole is
+\begin{equation}
+  \boxed{\;\bOm(\bd)=D_r\,\alpha\,\bd\times\ez+\omega\,\ex\;}
+  \label{eq:Omega}
+\end{equation}
+The first term turns the dipole towards the field. The second carries it away from the
+field, always about the same axis. Their competition produces the lag. The noise is
+isotropic, so its statistics, Eq.~\eqref{eq:noise}, are the same in both sets of axes.
+The benefit of the change is that $\bOm$ does not depend on time: the problem has a
+stationary state.
+
+%----------------------------------------------------------------------
+\section{The Fokker--Planck equation}
+\label{sec:fp}
+
+\subsection{The rotational gradient}
+
+Let $f(\bd)$ be any smooth function of the orientation. If the dipole turns by a small
+angle vector $\Delta\bm\varphi$, then $\Delta\bd=\Delta\bm\varphi\times\bd$ and, to first
+order,
+\begin{equation}
+  \Delta f=(\Delta\bm\varphi\times\bd)\cdot\frac{\partial f}{\partial\bd}
+  =\Delta\bm\varphi\cdot\Big(\bd\times\frac{\partial f}{\partial\bd}\Big)
+  =\Delta\bm\varphi\cdot\Rop f,
+  \qquad \Rop=\bd\times\frac{\partial}{\partial\bd}.
+  \label{eq:Rdef}
+\end{equation}
+The operator $\Rop$, the rotational gradient, thus gives the change of a function per
+unit angle of rotation about each axis. For a finite rotation the Taylor series sums
+to an exponential, $f\to e^{\Delta\bm\varphi\cdot\Rop}f$. Two properties are needed:
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item integration by parts over the unit sphere has no boundary term,
+  $\int g\,\Rop f\,d\bd=-\int f\,\Rop g\,d\bd$;
+\item $\Rop^2=\Rop\cdot\Rop$ is the angular part of the Laplacian.
+\end{itemize}
+
+\subsection{From the trajectories to the density}
+
+During $\Delta t$ the total rotation is $\bOm\Delta t+\Delta\bm\varphi$. Expand
+the exponential to second order and average over the noise with Eq.~\eqref{eq:noise}. The
+terms of first order in the noise vanish, and the quadratic one gives
+$\tfrac12\,2D_r\Delta t\,\Rop^2f$:
+\begin{equation}
+  \frac{d}{dt}\avg{f}=\avg{\bOm\cdot\Rop f+D_r\Rop^2f}.
+  \label{eq:meanf}
+\end{equation}
+The mean is also $\avg f=\int f\,\psi(\bd,t)\,d\bd$, where $\psi\,d\bd$ is the
+probability of finding the dipole in the solid angle $d\bd$ around $\bd$. Substitute
+this in Eq.~\eqref{eq:meanf} and integrate by parts until no derivative acts on $f$:
+\begin{equation}
+  \int f\,\frac{\partial\psi}{\partial t}\,d\bd
+  =\int f\,\big[-\Rop\cdot(\bOm\psi)+D_r\Rop^2\psi\big]\,d\bd .
+\end{equation}
+This holds for every $f$, so the brackets must be equal point by point:
+\begin{equation}
+  \boxed{\;\frac{\partial\psi}{\partial t}=D_r\,\Rop^2\psi-\Rop\cdot\big(\bOm\,\psi\big)
+  \equiv\Lop\psi\;}
+  \label{eq:fp}
+\end{equation}
+which is the first equation of Appendix~A. It is a conservation law: diffusion spreads
+the density over the sphere, and $\bOm$ carries it.
+
+\subsection{Splitting the operator into three parts}
+\label{sec:split}
+
+Since $\Rop(\bd\cdot\ez)=\bd\times\ez$, the torque of the field is the rotational
+gradient of $u=\bd\cdot\ez=\cos\theta$. With Eq.~\eqref{eq:Omega},
+\begin{equation}
+  \Lop\psi=\underbrace{D_r\,\Rop^2\psi}_{\text{diffusion}}
+  \;\underbrace{-\,\alpha D_r\,\Rop\cdot(\psi\,\Rop u)}_{\text{field}}
+  \;\underbrace{-\,\omega\,\mathcal R_x\psi}_{\text{rotation of the axes}} .
+  \label{eq:split}
+\end{equation}
+In polar angles, $\bd=(\sin\theta\cos\varphi,\sin\theta\sin\varphi,\cos\theta)$, this
+reads
+\begin{align}
+  \frac{\partial\psi}{\partial t}={}&D_r\Big[\frac1{\sin\theta}\frac{\partial}{\partial\theta}
+  \Big(\sin\theta\frac{\partial\psi}{\partial\theta}\Big)
+  +\frac1{\sin^2\theta}\frac{\partial^2\psi}{\partial\varphi^2}\Big]
+  +\frac{\alpha D_r}{\sin\theta}\frac{\partial}{\partial\theta}\big(\sin^2\theta\,\psi\big)
+  \nonumber\\
+  &+\omega\Big(\sin\varphi\frac{\partial\psi}{\partial\theta}
+  +\cot\theta\cos\varphi\frac{\partial\psi}{\partial\varphi}\Big).
+\end{align}
+The angular form is given for reference only; the expansion below uses
+Eq.~\eqref{eq:split}.
+
+%----------------------------------------------------------------------
+\section{Expansion in spherical harmonics}
+\label{sec:sh}
+
+\subsection{The expansion}
+
+The spherical harmonics $Y_{lm}(\bd)$, $l=0,1,2,\dots$, $m=-l,\dots,l$, are for the
+sphere what sines and cosines are for a periodic interval: any density can be written as
+\begin{equation}
+  \psi(\bd,t)=\sum_{l=0}^{\infty}\sum_{m=-l}^{l}c_{lm}(t)\,Y_{lm}(\bd),
+  \qquad
+  c_{lm}(t)=\int Y_{lm}^*\,\psi\,d\bd=\avg{Y_{lm}^*},
+  \label{eq:expansion}
+\end{equation}
+because they are orthonormal, $\int Y_{lm}^*Y_{l'm'}d\bd=\delta_{ll'}\delta_{mm'}$.
+We use the usual convention with the factor $(-1)^m$ (Condon--Shortley). The lowest ones are
+\begin{gather}
+  Y_{00}=\tfrac1{\sqrt{4\pi}},\qquad
+  Y_{10}=\sqrt{\tfrac3{4\pi}}\,d_z,\qquad
+  Y_{1,\pm1}=\mp\sqrt{\tfrac3{8\pi}}\,(d_x\pm\ii d_y),\nonumber\\
+  Y_{20}=\sqrt{\tfrac5{16\pi}}\,(3d_z^2-1),\quad
+  Y_{2,\pm1}=\mp\sqrt{\tfrac{15}{8\pi}}\,d_z(d_x\pm\ii d_y),\quad
+  Y_{2,\pm2}=\sqrt{\tfrac{15}{32\pi}}\,(d_x\pm\ii d_y)^2 .
+  \label{eq:lowY}
+\end{gather}
+
+\paragraph{Meaning of the coefficients.}
+Equation~\eqref{eq:expansion} says that each coefficient is itself a mean value. Three
+degrees have a direct meaning:
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item $l=0$: the total probability. $\int\psi\,d\bd=1$ requires $c_{00}=1/\sqrt{4\pi}$ at
+  all times.
+\item $l=1$: the mean dipole, that is, the magnetization,
+  \begin{equation}
+    \avg{d_z}=\sqrt{\tfrac{4\pi}3}\,c_{10},\quad
+    \avg{d_x}=\sqrt{\tfrac{2\pi}3}\,(c_{1,-1}-c_{11}),\quad
+    \avg{d_y}=-\ii\sqrt{\tfrac{2\pi}3}\,(c_{11}+c_{1,-1}).
+    \label{eq:M}
+  \end{equation}
+\item $l=2$: the nematic tensor $\bQ=\tfrac32\bd\bd-\tfrac12\bI$. Its five independent
+  components are, with $\kappa=\sqrt{2\pi/15}$,
+  \begin{gather}
+    \avg{Q_{zz}}=\sqrt{\tfrac{4\pi}5}\,c_{20},\qquad
+    \avg{Q_{xx}-Q_{yy}}=3\kappa\,(c_{22}+c_{2,-2}),\qquad
+    \avg{Q_{xy}}=\tfrac32\ii\kappa\,(c_{22}-c_{2,-2}),\nonumber\\
+    \avg{Q_{xz}}=\tfrac32\kappa\,(c_{2,-1}-c_{21}),\qquad
+    \avg{Q_{yz}}=-\tfrac32\ii\kappa\,(c_{21}+c_{2,-1}).
+    \label{eq:Qc}
+  \end{gather}
+\end{itemize}
+The harmonics of degree $3$ and above do not appear in $\bm M$ or $\bQ$, but they
+cannot be ignored: the field couples them to the lower degrees, as shown next.
+
+\subsection{Action of each part of the operator}
+
+\paragraph{Diffusion.} The harmonics are the eigenfunctions of the angular Laplacian,
+\begin{equation}
+  \Rop^2Y_{lm}=-l(l+1)\,Y_{lm}.
+  \label{eq:lap}
+\end{equation}
+Diffusion alone therefore makes each coefficient decay independently, at the rate
+$l(l+1)D_r$: the finer the detail of the density, the faster it is erased.
+
+\paragraph{Field.} Two facts are combined. The first is an identity. Expanding
+$\Rop^2(u\psi)=u\Rop^2\psi+2\,\Rop u\cdot\Rop\psi+\psi\Rop^2u$ and eliminating
+$\Rop u\cdot\Rop\psi$ from $\Rop\cdot(\psi\Rop u)=\Rop u\cdot\Rop\psi+\psi\Rop^2u$,
+\begin{equation}
+  \Rop\cdot(\psi\,\Rop u)=\tfrac12\big[\Rop^2(u\psi)-u\,\Rop^2\psi+\psi\,\Rop^2u\big].
+  \label{eq:identity}
+\end{equation}
+Only the Laplacian is left, whose action is known; for $u=\cos\theta$, which has degree
+$1$, $\Rop^2u=-2u$. The second fact is that the product by $\cos\theta$ moves a
+harmonic one degree up and one down, without changing $m$:
+\begin{equation}
+  \cos\theta\,Y_{lm}=A_{l+1,m}\,Y_{l+1,m}+A_{lm}\,Y_{l-1,m},
+  \qquad A_{lm}=\sqrt{\frac{l^2-m^2}{4l^2-1}} .
+  \label{eq:cos}
+\end{equation}
+Put $\psi=Y_{lm}$ in Eq.~\eqref{eq:identity}. The part of degree $l+1$ is multiplied by
+$\tfrac12[-(l+1)(l+2)+l(l+1)-2]=-(l+2)$, and that of degree $l-1$ by
+$\tfrac12[-(l-1)l+l(l+1)-2]=l-1$. Hence
+\begin{equation}
+  -\alpha D_r\,\Rop\cdot(Y_{lm}\Rop u)=\alpha D_r\big[(l+2)A_{l+1,m}\,Y_{l+1,m}
+  -(l-1)A_{lm}\,Y_{l-1,m}\big].
+  \label{eq:fieldY}
+\end{equation}
+
+\paragraph{Rotation of the axes.} With $\bm L=-\ii\,\Rop$, the angular momentum operator
+of quantum mechanics without $\hbar$, we have
+$-\omega\mathcal R_x=-\ii\omega L_x$, and $L_x=\tfrac12(L_++L_-)$ raises and lowers $m$
+by one within the same degree:
+\begin{equation}
+  L_xY_{lm}=\tfrac12\Big[\sqrt{l(l+1)-m(m+1)}\;Y_{l,m+1}
+  +\sqrt{l(l+1)-m(m-1)}\;Y_{l,m-1}\Big].
+  \label{eq:Lx}
+\end{equation}
+The degree cannot change, because a rotation turns a function without making it finer or
+coarser.
+
+\subsection{The system for the coefficients}
+
+Insert the expansion in Eq.~\eqref{eq:split} and collect everything that multiplies the
+same $Y_{lm}$. In Eq.~\eqref{eq:fieldY} the harmonic $Y_{lm}$ is reached from $l-1$
+(first term, with $l\to l-1$) and from $l+1$ (second term, with $l\to l+1$). The result is
+\begin{equation}
+  \boxed{\;
+  \begin{aligned}
+  \frac{dc_{lm}}{dt}={}&-D_r\,l(l+1)\,c_{lm}
+  +\alpha D_r\big[(l+1)A_{lm}\,c_{l-1,m}-l\,A_{l+1,m}\,c_{l+1,m}\big]\\
+  &-\frac{\ii\omega}2\Big[\sqrt{l(l+1)-m(m-1)}\;c_{l,m-1}
+  +\sqrt{l(l+1)-m(m+1)}\;c_{l,m+1}\Big]
+  \end{aligned}\;}
+  \label{eq:system}
+\end{equation}
+or, with all the coefficients in one column, $\dot{\bm c}=\bL\,\bm c$. This matrix is
+the one described in words in Appendix~A: diffusion is on the diagonal, the field couples
+$l$ to $l\pm1$, and the rotation couples $m$ to $m\pm1$ (Fig.~\ref{fig:coupling}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{isolated_dipole_couplings.pdf}
+\caption{Couplings between the coefficients $c_{lm}$ (the number in each circle is $m$).
+Solid vertical arrows: field, which couples neighbouring degrees. Dashed horizontal
+arrows: rotation of the axes, which couples neighbouring orders of one degree. The
+arrow between $l=0$ and $l=1$ acts only downwards: $c_{00}$ drives $l=1$ but never changes.}
+\label{fig:coupling}
+\end{figure}
+
+\paragraph{Two checks.}
+For $l=0$ every term vanishes, so $\dot c_{00}=0$: probability is conserved. For $l=1$,
+Eqs.~\eqref{eq:M} and \eqref{eq:Qc} turn the system into
+\begin{equation}
+  \frac{d\avg{\bd}}{dt}=-2D_r\avg{\bd}+\alpha D_r\big(\ez-\avg{\bd\bd}\cdot\ez\big)
+  +\omega\,\ex\times\avg{\bd},
+  \label{eq:moment}
+\end{equation}
+which also follows from Eq.~\eqref{eq:meanf} with $f=\bd$. The equation for the
+first moment contains the second, $\avg{\bd\bd}$; that for the second contains the third,
+and so on. This is why there is no simple closed formula when $\alpha\neq0$.
+
+\paragraph{Truncation.}
+The hierarchy is cut at a largest degree $l_{\max}$, by setting $c_{lm}=0$ for
+$l>l_{\max}$. This is legitimate because diffusion damps degree $l$ at a rate that
+grows as $l^2$, while the coupling to the field grows only as $l$: high degrees are
+weakly excited. With $l_{\max}=16$ the matrix has $(l_{\max}+1)^2=289$ rows.
+
+%----------------------------------------------------------------------
+\section{The stationary density}
+\label{sec:stat}
+
+After a transient $\psi$ no longer changes, and the density $\psi_s$ satisfies
+$\Lop\psi_s=0$, that is,
+\begin{equation}
+  \bL\,\bm c^{\,s}=\bm 0,\qquad c^{\,s}_{00}=\frac1{\sqrt{4\pi}} .
+  \label{eq:null}
+\end{equation}
+Such a vector exists because the row $l=0$ of $\bL$ is zero, which makes the matrix
+singular. The second condition fixes its amplitude.
+
+\paragraph{Without rotation.} For $\omega=0$ the solution is the Boltzmann distribution,
+\begin{equation}
+  \psi_{\mathrm{eq}}=\frac{\alpha}{4\pi\sinh\alpha}\,e^{\alpha\cos\theta},\qquad
+  c_{l0}=\sqrt{\frac{2l+1}{4\pi}}\;\frac{I_{l+1/2}(\alpha)}{I_{1/2}(\alpha)},
+\end{equation}
+with $I_\nu$ the modified Bessel functions. It makes the flux
+$\alpha D_r\psi\Rop u-D_r\Rop\psi$ vanish at every point. For $l=1$ the ratio of
+Bessel functions is the Langevin function, $\avg{d_z}=L(\alpha)=\coth\alpha-1/\alpha$.
+
+\paragraph{With rotation.} For $\omega\ne0$ the flux is not zero, probability
+circulates around the $x$ axis, and $\psi_s$ is not a Boltzmann distribution; it must be
+found numerically from Eq.~\eqref{eq:null}. Figure~\ref{fig:results}(a) shows that the
+main effect is a displacement of the maximum behind the field. For $\alpha=5$ and
+$\omega=1$, Eqs.~\eqref{eq:M} and \eqref{eq:Qc} give
+\begin{equation}
+  \avg{\bd}_s=(0,\,-0.205,\,0.765),\qquad
+  \bar\bQ=\begin{pmatrix}-0.253&0&0\\0&-0.207&-0.183\\0&-0.183&0.459\end{pmatrix}.
+\end{equation}
+The mean dipole has magnitude $0.79$ and lags by $\arctan(0.205/0.765)=15^\circ$. The norm
+of the tensor is $|\bar\bQ|=0.62$, and its director lags by $14^\circ$. These are the
+values quoted in Sec.~3.6 of the manuscript.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{isolated_dipole_derivation.pdf}
+\caption{Isolated dipole for $\omega=1$. (a) Stationary density in the plane of the
+field against the angle behind the field; dotted: Boltzmann distribution, without
+rotation. (b), (c) Normalized autocorrelation of the nematic tensor and of the
+dipole in the axes that turn with the field. Lines: Fokker--Planck equation,
+$l_{\max}=16$. Circles: Brownian dynamics of $10^5$ independent dipoles.}
+\label{fig:results}
+\end{figure}
+
+%----------------------------------------------------------------------
+\section{The correlation function}
+\label{sec:corr}
+
+\subsection{What must be averaged}
+
+The fluctuation of the tensor is $\delta\bQ=\bQ-\bar\bQ$, and the function wanted is
+\begin{equation}
+  C_\iso(t)=\frac{\avg{\delta\bQ(t_0+t):\delta\bQ(t_0)}}{\avg{\delta\bQ:\delta\bQ}} .
+  \label{eq:Cdef}
+\end{equation}
+The mean in the numerator involves the orientation at two instants: $\bd_0$ at $t_0$ and
+$\bd$ at a time $t$ later. Two probabilities are needed. The first orientation has
+density $\psi_s(\bd_0)$. Given $\bd_0$, the second has the density $P(\bd,t\,|\,\bd_0)$,
+the solution of the Fokker--Planck equation that starts concentrated at $\bd_0$. Formally,
+\begin{equation}
+  P(\bd,t\,|\,\bd_0)=e^{\Lop t}\,\delta(\bd-\bd_0).
+\end{equation}
+Then, for each component $ij$ of the tensor,
+\begin{align}
+  \avg{\delta Q_{ij}(t)\,\delta Q_{ij}(0)}
+  &=\iint\delta Q_{ij}(\bd)\,P(\bd,t\,|\,\bd_0)\,\delta Q_{ij}(\bd_0)\,\psi_s(\bd_0)\,
+    d\bd\,d\bd_0\nonumber\\
+  &=\int\delta Q_{ij}(\bd)\;e^{\Lop t}\big[\delta Q_{ij}\,\psi_s\big](\bd)\;d\bd .
+  \label{eq:regression}
+\end{align}
+The second line, obtained by doing the integral in $\bd_0$, has a simple reading, from
+right to left:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+\item take the stationary density and multiply it by the fluctuation $\delta Q_{ij}$,
+  which gives more weight to the orientations that contribute to it;
+\item let the result evolve during $t$ with the Fokker--Planck equation;
+\item multiply by $\delta Q_{ij}$ again and integrate over the sphere.
+\end{enumerate}
+This is the expression of Appendix~A, where the angle brackets around operators stand for
+the integral over the sphere and $\alpha\beta$ are the indices called $ij$ here (they have
+no relation to the Langevin parameter $\alpha$).
+
+\subsection{The denominator}
+Since $|\bd|=1$, $\bQ:\bQ=\tfrac94-\tfrac32+\tfrac34=\tfrac32$ for any orientation, and
+\begin{equation}
+  \avg{\delta\bQ:\delta\bQ}=\tfrac32-\bar\bQ:\bar\bQ .
+  \label{eq:var}
+\end{equation}
+For $\alpha=5$ it is $1.5-0.620^2=1.115$. The stronger the field, the larger the mean
+tensor and the smaller the fluctuations.
+
+\subsection{The same formula with harmonics}
+
+The sum over the nine components can be replaced by one over the five harmonics of degree
+$2$. For two orientations, $\bQ(\bd):\bQ(\bd_0)=\tfrac94(\bd\cdot\bd_0)^2-\tfrac34
+=\tfrac32P_2(\bd\cdot\bd_0)$, with $P_2$ the Legendre polynomial, and the addition
+theorem gives
+\begin{equation}
+  \bQ(\bd):\bQ(\bd_0)=\frac{6\pi}5\sum_{m=-2}^{2}Y_{2m}^*(\bd)\,Y_{2m}(\bd_0).
+  \label{eq:addition}
+\end{equation}
+Let $\bm g^{(m)}$ be the column of the coefficients of $\delta Y_{2m}\,\psi_s$, where
+$\delta Y_{2m}=Y_{2m}-\avg{Y_{2m}}_s$. By Eq.~\eqref{eq:expansion}, multiplying a density by
+$Y_{2m}^*$ and integrating simply reads its coefficient $2m$. Therefore
+\begin{equation}
+  \boxed{\;C_\iso(t)=\frac{6\pi/5}{\tfrac32-\bar\bQ:\bar\bQ}\;
+  \sum_{m=-2}^{2}\Big[e^{\bL t}\,\bm g^{(m)}\Big]_{2m}\;}
+  \label{eq:Ctrace}
+\end{equation}
+To build $\bm g^{(m)}$, $\psi_s$ has to be multiplied by $Y_{2m}$, which by
+Eq.~\eqref{eq:lowY} is a product of components of $\bd$. Multiplication by $d_z$ is
+Eq.~\eqref{eq:cos}, and that by $d_x\pm\ii d_y$ follows from
+\begin{align}
+  (d_x+\ii d_y)\,Y_{lm}={}&-\sqrt{\tfrac{(l+m+1)(l+m+2)}{(2l+1)(2l+3)}}\;Y_{l+1,m+1}
+  +\sqrt{\tfrac{(l-m)(l-m-1)}{(2l-1)(2l+1)}}\;Y_{l-1,m+1},\nonumber\\
+  (d_x-\ii d_y)\,Y_{lm}={}&\sqrt{\tfrac{(l-m+1)(l-m+2)}{(2l+1)(2l+3)}}\;Y_{l+1,m-1}
+  -\sqrt{\tfrac{(l+m)(l+m-1)}{(2l-1)(2l+1)}}\;Y_{l-1,m-1}.
+\end{align}
+
+\subsection{Relaxation modes}
+\label{sec:modes}
+
+The exponential of the matrix is computed from its eigenvalues $\Lambda_n$ and right and
+left eigenvectors,
+\begin{equation}
+  \bL\,\bm r_n=\Lambda_n\bm r_n,\qquad \bm l_n^{\mathsf T}\bL=\Lambda_n\bm l_n^{\mathsf T},
+  \qquad \bm l_n^{\mathsf T}\bm r_{n'}=\delta_{nn'},\qquad
+  e^{\bL t}=\sum_n\bm r_n\,e^{\Lambda_nt}\,\bm l_n^{\mathsf T}.
+\end{equation}
+Two families of eigenvectors are needed because $\bL$ is not symmetric. In
+Eq.~\eqref{eq:Ctrace} this gives
+\begin{equation}
+  C_\iso(t)=\sum_nw_n\,e^{\Lambda_nt},\qquad
+  w_n=\frac{6\pi/5}{\tfrac32-\bar\bQ:\bar\bQ}\sum_{m=-2}^{2}
+  \big(\bm r_n\big)_{2m}\,\big(\bm l_n^{\mathsf T}\bm g^{(m)}\big),
+  \qquad\sum_nw_n=1 .
+  \label{eq:modes}
+\end{equation}
+Each weight is a product of two factors: how much the initial fluctuation excites mode
+$n$, and how much mode $n$ shows in $\bQ$. Some properties:
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item One eigenvalue is zero, $\Lambda_0=0$: its right eigenvector is $\psi_s$ and its left
+  one is the constant function. Its weight vanishes, because $\int\delta Y_{2m}\psi_s\,d\bd=0$.
+  This is why the mean must be subtracted; otherwise $C_\iso$ would tend to a constant.
+\item All the others have negative real part: every perturbation decays, at the rate
+  $-\operatorname{Re}\Lambda_n$.
+\item Without rotation all the eigenvalues are real, because the system is in thermal
+  equilibrium. With rotation some are complex, in conjugate pairs whose weights are also
+  conjugate, so that $C_\iso$ is real. An imaginary part means that the fluctuation
+  decays while it turns.
+\item Outside equilibrium the weights need not be positive, and they are not shares of the
+  fluctuations in the strict sense; only their sum is fixed.
+\end{itemize}
+
+\subsection{One dipole and many}
+In the manuscript the tensor of the suspension, $\bQ_j$, is the mean over $N$ dipoles. If
+they do not interact, their fluctuations are independent, the crossed terms
+$\avg{\delta\bQ_i(t):\delta\bQ_k(0)}$ with $i\neq k$ vanish, and numerator and
+denominator are both divided by $N$. The normalized function is thus the same for
+one dipole and for $N$ independent ones, and any difference between $C_{Q'}$ and
+$C_\iso$ is caused by the interactions.
+
+%----------------------------------------------------------------------
+\section{The correlation time}
+\label{sec:time}
+
+The time is the integral of the correlation function up to its first zero $t_z$. When
+$C_\iso$ has no zero, the integral extends to infinity and each mode contributes its
+weight times its own time:
+\begin{equation}
+  \boxed{\;\tau_\iso=\int_0^{t_z}C_\iso(t)\,dt\;\simeq\;\int_0^\infty C_\iso(t)\,dt
+  =\sum_{n\ne0}\frac{w_n}{-\Lambda_n}\;}
+  \label{eq:tau}
+\end{equation}
+When there is a zero, the two integrals differ by the small negative tail of the function.
+For $\omega=1$ the difference in $\tau_\iso$ is below $10^{-3}$ for all fields
+(Table~\ref{tab:times}).
+
+\paragraph{Magnetization.}
+The same steps with $\bd$ in place of $\bQ$ give the time $\tau_{M,\iso}$. Now
+$\bd\cdot\bd_0=\tfrac{4\pi}3\sum_mY^*_{1m}(\bd)Y_{1m}(\bd_0)$ and
+$\avg{\delta\bd\cdot\delta\bd}=1-|\avg{\bd}_s|^2$, so that
+\begin{equation}
+  C_{M,\iso}(t)=\frac{4\pi/3}{1-|\avg{\bd}_s|^2}\sum_{m=-1}^{1}
+  \Big[e^{\bL t}\,\bm h^{(m)}\Big]_{1m},
+\end{equation}
+with $\bm h^{(m)}$ the coefficients of $\delta Y_{1m}\,\psi_s$. The matrix $\bL$, and
+therefore the eigenvalues, are the same; only the weights change.
+
+%----------------------------------------------------------------------
+\section{Limits that can be solved by hand}
+\label{sec:limits}
+
+\subsection{No field: free diffusion seen from rotating axes}
+For $\alpha=0$ the degrees decouple and $\psi_s=1/4\pi$. Within degree $l$ the matrix is
+$-l(l+1)D_r\mathbf 1-\ii\omega\mathbf L_x$, and $\delta Y_{lm}\psi_s=Y_{lm}/4\pi$, so the
+sum over $m$ in Eq.~\eqref{eq:Ctrace} is a trace. The eigenvalues of $\mathbf L_x$ are
+the integers $\mu=-l,\dots,l$; then
+\begin{equation}
+  C_l(t)=\frac{e^{-l(l+1)D_rt}}{2l+1}\sum_{\mu=-l}^{l}e^{-\ii\mu\omega t}
+  =\frac{e^{-l(l+1)D_rt}}{2l+1}\big(1+2\cos\omega t+\dots+2\cos l\omega t\big).
+  \label{eq:free}
+\end{equation}
+With $l=2$ and $l=1$ these are the two expressions of Appendix~A,
+\begin{equation}
+  C_\iso=\tfrac15e^{-6D_rt}(1+2\cos\omega t+2\cos2\omega t),\qquad
+  C_{M,\iso}=\tfrac13e^{-2D_rt}(1+2\cos\omega t).
+\end{equation}
+The exponential is true diffusion. The cosines are only the rotation of the axes, which
+moves a free dipole relative to the observer. Integrating to infinity,
+\begin{align}
+  \int_0^\infty C_\iso\,dt&=\frac15\Big[\frac1{6D_r}+\frac{12D_r}{(6D_r)^2+\omega^2}
+  +\frac{12D_r}{(6D_r)^2+4\omega^2}\Big]=0.203,\\
+  \int_0^\infty C_{M,\iso}\,dt&=\frac13\Big[\frac1{2D_r}+\frac{4D_r}{(2D_r)^2+\omega^2}\Big]=0.530 .
+\end{align}
+The first zeros are at $\omega t=2\pi/5$ and $2\pi/3$. Up to them the integrals are $0.2035$
+and $0.5346$. In the laboratory ($\omega=0$) the times would be $1/(6D_r)=0.222$ and
+$1/(2D_r)=\tau_B=0.667$, in the ratio $1:3$.
+
+\subsection{Weak field: the lag of the Debye theory}
+To first order in $\alpha$, $\avg{\bd\bd}\simeq\bI/3$ in Eq.~\eqref{eq:moment}. Setting the
+time derivative to zero,
+\begin{equation}
+  2D_r\avg{\bd}-\omega\,\ex\times\avg{\bd}=\tfrac23\alpha D_r\ez
+  \;\Rightarrow\;
+  \frac{-\avg{d_y}}{\avg{d_z}}=\omega\tau_B,\qquad
+  |\avg{\bd}|=\frac{\alpha/3}{\sqrt{1+(\omega\tau_B)^2}} .
+\end{equation}
+The lag is $\arctan(2/3)=33.7^\circ$; the complete solution gives $33.6^\circ$ at
+$\alpha=0.25$.
+
+\subsection{Strong field: small oscillations around the field}
+For $\alpha\gg1$ the dipole stays close to the field. The two small transverse
+components $d_x$ and $d_y$ are pulled back linearly by the torque, and each obeys
+\begin{equation}
+  \frac{d\,\delta d_{x,y}}{dt}\simeq-\alpha D_r\,\delta d_{x,y}+\text{noise}
+  \quad\Rightarrow\quad\avg{\delta d(t)\,\delta d(0)}\propto e^{-\alpha D_rt}.
+\end{equation}
+The tensor fluctuates mainly through $\delta Q_{xz}\simeq\tfrac32\,\delta d_x$ and
+$\delta Q_{yz}\simeq\tfrac32\,\delta d_y$, which are linear in the same components. Hence both
+times tend to the same limit,
+\begin{equation}
+  \tau_\iso\simeq\tau_{M,\iso}\simeq\frac1{\alpha D_r}\qquad(\alpha\to\infty).
+\end{equation}
+This is the origin of the decay as $1/\alpha$ and of the ratio
+$\tau_{M,\iso}/\tau_\iso\to1$ mentioned in the manuscript. At $\alpha=15$,
+$1/(\alpha D_r)=0.089$, against $0.081$ and $0.088$. Between the two limits
+$\tau_\iso$ passes through a maximum, $0.242$ near $\alpha=2.5$.
+
+%----------------------------------------------------------------------
+\section{Numbers and verification}
+\label{sec:numbers}
+
+\paragraph{Modes for the reference field.} Table~\ref{tab:modes} lists the modes for
+$\alpha=5$, $\omega=1$. The strong-field estimate explains the slowest ones: the two
+transverse oscillations would relax at the rate $\alpha D_r=3.75$, and the exact rates
+are $3.66$ and $3.91$. Together they carry $54\%$ of $C_\iso$. The third mode has a rate
+close to them, $4.44$, but a very small weight in $\bQ$, $-0.015$. The five modes with
+rates between $7.4$ and $7.6$, about twice $\alpha D_r$, carry another $40\%$ and
+correspond to fluctuations quadratic in the transverse components. These two groups are
+the reason why $C_\iso$ needs two exponentials, with times $0.255$ and $0.111$ in the
+fit of the manuscript.
+
+\begin{table}[ht]
+\centering\small
+\caption{Relaxation modes for $\alpha=5$, $\omega=1$: eigenvalues, times
+$-1/\operatorname{Re}\Lambda_n$ and weights in the correlation functions of $\bQ$ and of
+$\bd$. Each conjugate pair is one row, with the sum of its two weights (which is real).
+Faster modes carry the rest.}
+\label{tab:modes}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+$\Lambda_n$ & time & weight in $C_\iso$ & weight in $C_{M,\iso}$\\
+\midrule
+$-3.662$ & $0.273$ & $0.224$ & $0.431$\\
+$-3.913$ & $0.256$ & $0.319$ & $0.605$\\
+$-4.444$ & $0.225$ & $-0.015$ & $-0.088$\\
+$-7.433\pm1.626\,\ii$ & $0.135$ & $0.167$ & $0.034$\\
+$-7.574$ & $0.132$ & $0.086$ & $0.005$\\
+$-7.647\pm0.772\,\ii$ & $0.131$ & $0.150$ & $0.010$\\
+$-11.80\pm2.83\,\ii$ & $0.085$ & $0.028$ & $0.001$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering\small
+\caption{Times of the isolated dipole for $\omega=1$ and $l_{\max}=16$: integral up to
+the first zero and integral to infinity.}
+\label{tab:times}
+\begin{tabular}{@{}rcccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{$\tau_\iso$} & \multicolumn{2}{c}{$\tau_{M,\iso}$} & & \\
+$\alpha$ & first zero & infinity & first zero & infinity & $|\bar\bQ|$ & $|\avg{\bd}_s|$\\
+\midrule
+0 & 0.2035 & 0.2034 & 0.5346 & 0.5299 & 0 & 0\\
+1 & 0.2183 & 0.2182 & 0.5169 & 0.5144 & 0.058 & 0.269\\
+2 & 0.2392 & 0.2391 & 0.4642 & 0.4640 & 0.202 & 0.490\\
+3 & 0.2383 & 0.2383 & 0.3890 & 0.3890 & 0.367 & 0.641\\
+5 & 0.1959 & 0.1959 & 0.2582 & 0.2582 & 0.620 & 0.791\\
+7 & 0.1555 & 0.1555 & 0.1861 & 0.1861 & 0.767 & 0.854\\
+10 & 0.1165 & 0.1165 & 0.1309 & 0.1309 & 0.891 & 0.899\\
+15 & 0.0814 & 0.0814 & 0.0877 & 0.0877 & 0.995 & 0.933\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Convergence with the number of harmonics.} Table~\ref{tab:conv} shows that
+$l_{\max}=16$ is more than enough. Cutting at $l=2$, the degree of $\bQ$ itself, is wrong by
+$30\%$ at $\alpha=5$: the higher harmonics matter. The fastest eigenvalues of
+the truncated matrix are affected by the cut and have no physical meaning, but their
+weights are negligible.
+
+\begin{table}[ht]
+\centering\small
+\caption{Convergence of $\tau_\iso$ with the largest degree $l_{\max}$ ($\omega=1$).}
+\label{tab:conv}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+$l_{\max}$ & 2 & 4 & 6 & 8 & 12 & 16 & 24\\
+\midrule
+$\alpha=5$ & 0.25549 & 0.19888 & 0.19593 & 0.19591 & 0.19591 & 0.19591 & 0.19591\\
+$\alpha=15$ & 0.22744 & 0.10065 & 0.08519 & 0.08193 & 0.08145 & 0.08145 & 0.08145\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Independent simulation.} The circles in Fig.~\ref{fig:results}(b,c) come from a
+direct simulation of $10^5$ independent dipoles that turn by
+$\bOm\Delta t+\Delta\bm\varphi$ at each step, Eqs.~\eqref{eq:noise} and \eqref{eq:Omega},
+with $\Delta t=0.002$. No Fokker--Planck equation is involved. For the three fields the
+largest difference from the theory is $0.005$, of the order of the statistical error.
+
+\paragraph{Reproducing the numbers.} The script
+\texttt{scripts/isolated\_dipole\_derivation.py} builds the matrix from
+Eq.~\eqref{eq:system} and prints the values of the tables; with \texttt{-{}-figure} it also
+runs the simulation and makes Figs.~\ref{fig:coupling} and \ref{fig:results}.
+
+\end{document}

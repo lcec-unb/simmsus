@@ -178,6 +178,14 @@ estatística, não pareada. A v4 está completa do nosso lado; faltam resumo,
 introdução e conclusões (autores), DOI e a frase do resumo sobre o tempo da
 magnetização (avisado: a separação só existe contra τ_B e τ_M,iso).
 
+Dedução detalhada do apêndice A (31/12), a pedido do autor, em
+`v4/appendix_A_derivation.pdf` (números e figuras:
+`scripts/isolated_dipole_derivation.py`). Recorrência independente e simulação de
+Langevin confirmam os números do apêndice. Dois detalhes do apêndice à espera da
+decisão do autor: em campo nulo, τ_M,iso = 0,530 é a integral até o infinito (até o
+primeiro zero, a definição usada nos outros valores, é 0,535); e o autovalor −4,44 é
+citado como de peso apreciável, mas pesa só −0,015 em C_iso.
+
 Susceptibilidade complexa em campo oscilante concluída em 24/12
 (`validation/complex_susceptibility`, formulação §8.3 e §9.2): λ = 0 bate com
 Brown; λ = 1, φ = 0,05 bate com Berkov et al. (2009) até ωτ_B = 0,8 e fica

@@ -10,6 +10,10 @@ Temporary folder for the draft of the article on the relaxation of the structure
   time in the three sweeps), the sweep in alpha, the table of the times at
   phi = 0.15 and 0.30 against lambda with HI, and the test of the stiffness of the
   contact (section 6.8).
+- `v4/appendix_A_derivation.tex`, `.pdf`: detailed derivation of Appendix A (isolated
+  dipole: Fokker-Planck equation, expansion in spherical harmonics, correlation
+  function and time). Its numbers and figures come from
+  `scripts/isolated_dipole_derivation.py` (`--figure` for the figures).
 - `v3/main.tex`, `v3/main.pdf`: third version: the second with the
   authors, the abstract, the periodic images in the schematic of the system, and
   filled symbols in all data figures (arrows mark the times that are lower
