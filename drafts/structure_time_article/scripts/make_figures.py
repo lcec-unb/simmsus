@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Figures and fit tables of the article draft on the structure time.
 
-Reads the tables of the campaign copied to ../data and writes ../figures/*.pdf
-and ../figures/fit_tables.tex. Run from any folder:
+Reads the tables of the campaign copied to ../data and writes the figures and tables
+of the current version, ../v5/figures (those of the previous versions stay in
+../figures, as they were). Run from any folder:
 
     python3 scripts/make_figures.py
+    python3 scripts/make_figures.py --contact    # also the test of the contact stiffness
 """
 import os
+import sys
 
 import numpy as np
 import matplotlib
@@ -17,7 +20,7 @@ from scipy.optimize import curve_fit, least_squares
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "..", "data")
-FIG = os.path.join(HERE, "..", "figures")
+FIG = os.path.join(HERE, "..", "v5", "figures")
 os.makedirs(FIG, exist_ok=True)
 
 plt.rcParams.update({
@@ -40,7 +43,7 @@ TAU_ISO = 0.19592          # isolated dipole, alpha = 5, omega = 1 (Fokker-Planc
 LAMS_SHOWN = ["1.0000", "3.2222", "5.0000"]
 LAM_COLORS = ["#f59a3a", "#d1490a", "#7a2a05"]
 
-tables = []                # LaTeX rows written to fit_tables.tex
+tables = []                # fits written to tab_fits.tex and fit_numbers.txt
 
 
 def load(name):
@@ -156,19 +159,16 @@ def modes_lambda():
         ax.set_title(f"({letters[k]}) {MODES[k]}")
         if k % 3 == 0:
             ax.set_ylabel(r"$\tau_k$ ($a^2/D$)")
-    # lag angle of the director behind the field
+    # weights of the two director modes and of the degree of order
     ax = axs.flat[5]
     for key, label, color, m in SCEN:
         d = load("components_" + LAMBDA_FILES[key])
-        z = load("relaxation_" + LAMBDA_FILES[key])[:, 12] > 0
-        x, y = d[:, 0], d[:, 1]
-        p, pe, chi = fit(model, x, y, None, (10, 3, 0.4))
-        ax.plot(xx, model(xx, *p), color=color, lw=1.1)
-        mark(ax, x, y, None, color, m, np.ones_like(z), size=3.5)
-        tables.append(("angle_lambda", label, p, pe, chi))
-    ax.set_ylim(14, 51.5)
-    ax.set_ylabel(r"$\delta$ (degrees)")
-    ax.set_title("(f) lag angle of the director")
+        one = np.ones(len(d), bool)
+        mark(ax, d[:, 0], d[:, 13] + d[:, 16], None, color, m, one, size=3.5)
+        mark(ax, d[:, 0], d[:, 4], None, color, "^", one, size=3.5)
+    ax.set_ylim(0, 1)
+    ax.set_ylabel(r"Weights $w_4+w_5$, $w_1$")
+    ax.set_title("(f) weights of the modes")
     for ax in axs[1]:
         ax.set_xlabel(r"Dipolar coupling, $\lambda$")
     ax.set_xlim(0.8, 5.2)
@@ -181,10 +181,22 @@ def modes_lambda():
 # --------------------------------------------------------------------------
 # 3. Relaxation time of each mode against the volume fraction (lambda = 3)
 # --------------------------------------------------------------------------
+def rise_and_fall(f, a, b, c):
+    """Fit against the volume fraction: tau = a f^b exp(-c f), a power-law rise
+    followed by an exponential decay, with its maximum at f = b/c."""
+    return a * f ** b * np.exp(-c * f)
+
+
+def fit_phi(x, y, e):
+    """Weighted fit, started from the linear fit of the logarithm."""
+    m = np.column_stack([np.ones_like(x), np.log(x), -x])
+    q = np.linalg.lstsq(m, np.log(y), rcond=None)[0]
+    return fit(rise_and_fall, x, y, e, (np.exp(q[0]), q[1], q[2]))
+
+
 def modes_phi():
-    model = lambda f, A, b: A * np.exp(b * f)
     fig, axs = plt.subplots(2, 3, figsize=(7.0, 4.1), sharex=True)
-    xx = np.linspace(0.04, 0.31, 200)
+    xx = np.linspace(0.05, 0.30, 200)
     letters = "abcdef"
     for k in range(5):
         ax = axs.flat[k]
@@ -193,8 +205,8 @@ def modes_phi():
             d = load("components_" + PHI_FILES[key])
             z = load("relaxation_" + PHI_FILES[key])[:, 12] > 0
             x, y, e = d[:, 0], d[:, 2 + 3 * k], d[:, 3 + 3 * k]
-            p, pe, chi = fit(model, x, y, e, (y[0], -1.0))
-            ax.plot(xx, model(xx, *p), color=color, lw=1.1)
+            p, pe, chi = fit_phi(x, y, e)
+            ax.plot(xx, rise_and_fall(xx, *p), color=color, lw=1.1)
             mark(ax, x, y, e, color, m, z, label, size=3.5)
             lo, hi = min(lo, (y - e).min()), max(hi, (y + e).max())
             tables.append(("mode_phi", f"{MODES[k]}, {label}", p, pe, chi))
@@ -208,10 +220,10 @@ def modes_phi():
     for key, label, color, m in SCEN:
         d = load("components_" + PHI_FILES[key])
         x, y = d[:, 0], d[:, 13] + d[:, 16]
-        p, pe, chi = fit(lambda f, a, b: a + b * f, x, y, None, (0.6, 0.5))
-        ax.plot(xx, p[0] + p[1] * xx, color=color, lw=1.1)
+        q = np.polyfit(x, y, 2)
+        ax.plot(xx, np.polyval(q, xx), color=color, lw=1.1)
         mark(ax, x, y, None, color, m, np.ones_like(x, bool), size=3.5)
-        tables.append(("weight_phi", label, p, pe, chi))
+        tables.append(("weight_phi", label, q[::-1], q, 0))
     ax.set_ylim(0.65, 0.815)
     ax.set_ylabel(r"$w_4+w_5$")
     ax.set_title("(f) weight of the director modes")
@@ -225,23 +237,18 @@ def modes_phi():
 
 
 def tau_phi():
-    """Total time against phi, and the sum of the modes rebuilt from the fits."""
-    fig, ax = plt.subplots(figsize=(3.4, 2.5))
-    xx = np.linspace(0.04, 0.31, 200)
+    """Structure time against phi, with the same form of fit as the modes."""
+    fig, ax = plt.subplots(figsize=(3.4, 2.4))
+    xx = np.linspace(0.05, 0.30, 200)
     for key, label, color, m in SCEN:
         d = load("relaxation_" + PHI_FILES[key])
-        c = load("components_" + PHI_FILES[key])
         x, y, e, z = d[:, 0], d[:, 1], d[:, 2], d[:, 12] > 0
-        total = np.zeros_like(xx)
-        for k in range(5):
-            pt, _, _ = fit(lambda f, A, b: A * np.exp(b * f), c[:, 0], c[:, 2 + 3 * k],
-                           c[:, 3 + 3 * k], (0.3, -1.0))
-            pw, _, _ = fit(lambda f, a, b: a + b * f, c[:, 0], c[:, 4 + 3 * k], None, (0.2, 0))
-            total += pt[0] * np.exp(pt[1] * xx) * (pw[0] + pw[1] * xx)
-        ax.plot(xx, total, color=color, lw=1.1)
+        p, pe, chi = fit_phi(x, y, e)
+        ax.plot(xx, rise_and_fall(xx, *p), color=color, lw=1.2)
         mark(ax, x, y, e, color, m, z, label)
+        tables.append(("tau_phi", label, p, pe, chi))
     ax.set_xlim(0.035, 0.315)
-    ax.set_ylim(0.3, 0.47)
+    ax.set_ylim(0.28, 0.50)
     ax.set_xlabel(r"Volume fraction, $\phi$")
     ax.set_ylabel(r"Structure time, $\tau_{Q'}$ ($a^2/D$)")
     ax.legend(loc="lower left", frameon=False, handletextpad=0.3)
@@ -429,7 +436,7 @@ def table_alpha():
     out = [r"\begin{table*}[t]\centering\small",
            r"\caption{Effect of the strength of the field at $\lambda=3$, $\phi=0.15$: structure "
            r"time, magnetization time, norm of the mean nematic tensor, lag of the director and "
-           r"neighbours in contact, without and with hydrodynamic interactions (HI), and the same "
+           r"average number of close neighbours, without and with hydrodynamic interactions (HI), and the same "
            r"quantities for an isolated dipole in the same field (iso). $N=128$, $50$ "
            r"realizations, $\omega\tau_B=2/3$. Numbers in parentheses: standard error in the "
            r"last digits. $^*$The autocorrelation does not reach zero, and the value is a lower "
@@ -576,7 +583,7 @@ def table_dense():
            r"$\phi=0.15$ and $0.30$ with hydrodynamic interactions, their ratio, their ratios "
            r"to the times of an isolated dipole in the same field, $\tau_{\mathrm{iso}}=0.196$ "
            r"and $\tau_{M,\mathrm{iso}}=0.258$, and to the Brownian time $\tau_B=2/3$, with the "
-           r"norm of the mean nematic tensor and the neighbours in contact. $N=128$, $50$ "
+           r"norm of the mean nematic tensor and the average number of close neighbours. $N=128$, $50$ "
            r"realizations, $\alpha=5$, $\omega\tau_B=2/3$. Numbers in parentheses: standard "
            r"error in the last digits. $^*$The autocorrelation does not reach zero, and the "
            r"value is a lower bound. $^\dagger$The cases $\phi=0.15$ and $0.30$ of the sweep "
@@ -887,7 +894,7 @@ def structure():
     axs[1].set_xlim(0.8, 5.2)
     axs[1].set_ylim(0.6, 2.4)
     axs[1].set_xlabel(r"Dipolar coupling, $\lambda$")
-    axs[1].set_ylabel(r"Neighbours in contact, $n_c$")
+    axs[1].set_ylabel(r"Close neighbours, $n_c$")
     panel_label(axs[1], "(b)", "upper left")
     axs[1].legend(loc="lower right", frameon=False, handletextpad=0.3)
     axs[2].set_xlim(0.03, 0.32)
@@ -904,6 +911,36 @@ def structure():
                     + " ".join(f"{v:.2f}" for v in z) + "\n")
             f.write(f"{label}: n_c(phi) = {q2[1]:.3f} + {q2[0]:.3f} phi; values "
                     + " ".join(f"{v:.2f}" for v in zf) + "\n")
+
+
+def order():
+    """Norm of the mean nematic tensor and lag of the director against lambda and phi."""
+    iso = isolated_alpha()
+    iso = iso[np.argmin(abs(iso[:, 0] - 5.0))]
+    fig, axs = plt.subplots(1, 4, figsize=(7.0, 2.1))
+    for j, files in enumerate((LAMBDA_FILES, PHI_FILES)):
+        for key, label, color, m in SCEN:
+            r, c = load("relaxation_" + files[key]), load("components_" + files[key])
+            one = np.ones(len(r), bool)
+            mark(axs[2 * j], r[:, 0], r[:, 6], None, color, m, one, label, size=3.5)
+            mark(axs[2 * j + 1], c[:, 0], c[:, 1], None, color, m, one, None, size=3.5)
+        for ax, v in ((axs[2 * j], iso[2]), (axs[2 * j + 1], iso[3])):
+            ax.axhline(v, color="black", lw=1.0, ls=(0, (4, 2)), zorder=1,
+                       label="isolated dipole")
+            ax.set_xlabel((r"$\lambda$", r"$\phi$")[j])
+            ax.set_xlim(((0.8, 5.2), (0.035, 0.315))[j])
+    for ax in axs[::2]:
+        ax.set_ylim(0.50, 0.85)
+        ax.set_ylabel(r"Order, $|\bar{\mathbf{Q}}|$")
+    for ax in axs[1::2]:
+        ax.set_ylim(10, 54)
+        ax.set_ylabel(r"Lag, $\delta$ (degrees)")
+    for ax, letter in zip(axs, "abcd"):
+        panel_label(ax, f"({letter})", "upper left")
+    fig.tight_layout(w_pad=0.6)
+    top_legend(fig, axs, ncol=3, y=0.98)
+    fig.savefig(os.path.join(FIG, "order.pdf"))
+    plt.close(fig)
 
 
 # --------------------------------------------------------------------------
@@ -995,101 +1032,94 @@ def validation():
 
 
 # --------------------------------------------------------------------------
-PARAMS = (r"$N=128$, $50$ realizations, $\alpha=5$, $\omega=1$ ($\omega\tau_B=2/3$), "
-          r"$\mathrm{Pe}^*=1$")
-
-
 def write_tables(rows, ti, wi):
-    files = {}
-    t = [r for r in tables if r[0] == "tau"]
+    """Compact tables: the spectrum and the parameters of the fits of the modes,
+    without errors, which are in fit_numbers.txt."""
+    by = {(label, f"{lam:.2f}"): v for label, lam, *v in rows}
+    lams = sorted({f"{r[1]:.2f}" for r in rows}, key=float)
     out = [r"\begin{table*}[t]\centering\small",
-           r"\caption{Fits of the structure time against $\lambda$ at $\phi=0.15$ (" + PARAMS +
-           r"), $\tau_{Q'}=\tau_0+A\,(e^{b\lambda}-1)$ with $\tau_0=\tau_{\mathrm{iso}}=0.196$ "
-           r"fixed (left) and with $\tau_0$ free (right). Weighted by the errors of the points; "
-           r"$\chi^2/\nu$ is the reduced chi-square.}\label{tab:fit_tau}",
-           r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccc|ccc@{}}\toprule",
-           r" & $A$ & $b$ & $\chi^2/\nu$ & $\tau_0$ (free) & $A$ & $b$ \\\midrule"]
-    for _, label, p, pe, chi, q, qe in t:
-        out.append(f"{label} & ${fmt(p[0], pe[0])}$ & ${fmt(p[1], pe[1])}$ & {chi:.2f} & "
-                   f"${fmt(q[0], qe[0])}$ & $({fmt(q[1] * 100, qe[1] * 100)})\\times10^{{-2}}$ & "
-                   f"${fmt(q[2], qe[2])}$ \\\\")
-    out.append(r"\bottomrule\end{tabular*}\end{table*}")
-    files["tab_fit_tau"] = out
-
-    out = [r"\begin{table*}[t]\centering\small",
-           r"\caption{Fits of the relaxation time of each mode against $\lambda$ at $\phi=0.15$ (" +
-           PARAMS + r"), $\tau_k=y_0+A\,e^{b\lambda}$, weighted by the errors of the points, and "
-           r"of the lag angle $\delta$ (degrees, unweighted).}\label{tab:fit_modes_lambda}",
-           r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccc@{}}\toprule",
-           r" & $y_0$ & $A$ & $b$ & $\chi^2/\nu$ \\\midrule"]
-    for kind, label, p, pe, chi in [r for r in tables if r[0] in ("mode_lambda", "angle_lambda")]:
-        name = label if kind == "mode_lambda" else f"lag angle, {label}"
-        chis = f"{chi:.2f}" if kind == "mode_lambda" else "--"
-        out.append(f"{name} & ${fmt(p[0], pe[0])}$ & ${fmt(p[1], pe[1])}$ & "
-                   f"${fmt(p[2], pe[2])}$ & {chis} \\\\")
-    out.append(r"\bottomrule\end{tabular*}\end{table*}")
-    files["tab_fit_modes_lambda"] = out
-
-    out = [r"\begin{table*}[t]\centering\small",
-           r"\caption{Fits of the relaxation time of each mode against $\phi$ at $\lambda=3$ (" +
-           PARAMS + r"), $\tau_k=A\,e^{b\phi}$, weighted by the errors of the points, and of the "
-           r"weight of the two director modes, $w_4+w_5=a+b\phi$ (unweighted).}"
-           r"\label{tab:fit_modes_phi}",
-           r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccc@{}}\toprule",
-           r" & $A$ (or $a$) & $b$ & $\chi^2/\nu$ \\\midrule"]
-    for kind, label, p, pe, chi in [r for r in tables if r[0] in ("mode_phi", "weight_phi")]:
-        name = label if kind == "mode_phi" else f"$w_4+w_5$, {label}"
-        chis = f"{chi:.2f}" if kind == "mode_phi" else "--"
-        out.append(f"{name} & ${fmt(p[0], pe[0])}$ & ${fmt(p[1], pe[1])}$ & {chis} \\\\")
-    out.append(r"\bottomrule\end{tabular*}\end{table*}")
-    files["tab_fit_modes_phi"] = out
-
-    out = [r"\begin{table*}[t]\centering\footnotesize",
-           r"\caption{Relaxation spectrum of the structure at $\phi=0.15$ (" + PARAMS + r"). "
-           r"Parameters of the fit of $C_{Q'}$ with two exponentials and a constant, "
-           r"Eq.~\eqref{eq:plateau}, $c_{\mathrm{slow}}e^{-t/\tau_{\mathrm{slow}}}"
-           r"+c_{\mathrm{fast}}e^{-t/\tau_{\mathrm{fast}}}+c_\infty$ with "
-           r"$c_{\mathrm{slow}}+c_{\mathrm{fast}}+c_\infty=1$, and reduced chi-square of the fits "
-           r"with one, two and three exponentials of unit total amplitude, Eq.~\eqref{eq:multi} "
-           r"($\chi^2_1$, $\chi^2_2$, $\chi^2_3$), and with two exponentials and a constant "
-           r"($\chi^2_c$). Errors from the curvature of $\chi^2$; $c_{\mathrm{fast}}$ and "
-           r"$c_\infty$ are given without error when the fit sets them at a bound. "
-           f"Isolated dipole (two exponentials): $\\tau_{{\\mathrm{{slow}}}}={ti[0]:.3f}$, "
-           f"$\\tau_{{\\mathrm{{fast}}}}={ti[1]:.3f}$, $c_{{\\mathrm{{slow}}}}={wi[0]:.2f}$, "
-           f"$c_{{\\mathrm{{fast}}}}={wi[1]:.2f}$."
+           r"\caption{Relaxation spectrum of the structure at $\phi=0.15$: times and shares of "
+           r"the slow process, time of the fast one and constant, from the fit of $C_{Q'}$ with two "
+           r"exponentials and a constant, Eq.~\eqref{eq:plateau} (the share of the fast process "
+           r"is $c_{\mathrm{fast}}=1-c_{\mathrm{slow}}-c_\infty$), and reduced chi-square, "
+           r"Eq.~\eqref{eq:chi2}, of this fit, $\chi^2_c$, and of those with one and two "
+           r"exponentials, $\chi^2_1$ and $\chi^2_2$. $N=128$, $50$ realizations, $\alpha=5$, "
+           r"$\omega\tau_B=2/3$. "
+           f"Isolated dipole, two exponentials: $\\tau_{{\\mathrm{{slow}}}}={ti[0]:.3f}$, "
+           f"$\\tau_{{\\mathrm{{fast}}}}={ti[1]:.3f}$, $c_{{\\mathrm{{slow}}}}={wi[0]:.2f}$."
            r"}\label{tab:spectrum}",
-           r"\setlength{\tabcolsep}{2.5pt}",
-           r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llcccccccccc@{}}\toprule",
-           r" & $\lambda$ & $\tau_{\mathrm{slow}}$ & $\tau_{\mathrm{fast}}$ & "
-           r"$c_{\mathrm{slow}}$ & $c_{\mathrm{fast}}$ & $c_\infty$ & "
-           r"$\chi^2_1/\nu$ & $\chi^2_2/\nu$ & $\chi^2_3/\nu$ & $\chi^2_c/\nu$ \\\midrule"]
-    for label, lam, ts, es, tf, ef, cs, ecs, cf, ecf, ci, eci, c1, c2, c3, cc in rows:
-        def v(x, e, d):
-            return f"${x:.{d}f}$" if (e < 10 ** -(d + 1) or x < 5e-3) else f"${fmt(x, e)}$"
-        out.append(f"{label} & {lam:.2f} & ${fmt(ts, es)}$ & ${fmt(tf, ef)}$ & "
-                   f"{v(cs, ecs, 2)} & {v(cf, ecf, 2)} & {v(ci, eci, 2)} & "
-                   f"{c1:.1f} & {c2:.2f} & {c3:.2f} & {cc:.2f} \\\\")
+           r"\setlength{\tabcolsep}{3pt}",
+           r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}c|cccc|ccc|cccc|ccc@{}}\toprule",
+           r" & \multicolumn{7}{c|}{without hydrodynamic interactions} & "
+           r"\multicolumn{7}{c}{with hydrodynamic interactions} \\",
+           r"$\lambda$" + 2 * (r" & $\tau_{\mathrm{slow}}$ & $\tau_{\mathrm{fast}}$ & "
+           r"$c_{\mathrm{slow}}$ & $c_\infty$ & $\chi^2_1$ & $\chi^2_2$ & $\chi^2_c$")
+           + r" \\\midrule"]
+    for lam in lams:
+        cells = [lam]
+        for _, label, *_ in SCEN:
+            ts, es, tf, ef, cs, ecs, cf, ecf, ci, eci, c1, c2, c3, cc = by[(label, lam)]
+            cells += [f"{ts:.2f}", f"{tf:.2f}", f"{cs:.2f}", f"{ci:.2f}",
+                      f"{c1:.0f}", f"{c2:.1f}", f"{cc:.1f}"]
+        out.append(" & ".join(cells) + r" \\")
     out.append(r"\bottomrule\end{tabular*}\end{table*}")
-    files["tab_spectrum"] = out
+    files = {"tab_spectrum": out}
 
+    def pick(kind, name):
+        return [next(t for t in tables if t[0] == kind and t[1] == f"{name}{label}")
+                for _, label, *_ in SCEN]
+
+    def cells(fits):
+        return " & ".join(" & ".join(["$0$" if abs(v) < 1e-4 else f"${v:.2g}$" if abs(v) < 0.095
+                                      else f"${v:.2f}$"
+                                      for v in p] + [f"{chi:.1f}"])
+                          for _, _, p, _, chi in fits)
+
+    out = [r"\begin{table*}[t]\centering\small",
+           r"\caption{Parameters of the fits of Figs.~\ref{fig:modes_lambda}, \ref{fig:tau_phi} "
+           r"and \ref{fig:modes_phi}, weighted by the errors of the points, and their reduced "
+           r"chi-square, Eq.~\eqref{eq:chi2}.}\label{tab:fits}",
+           r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l|cccc|cccc@{}}\toprule",
+           r" & \multicolumn{4}{c|}{without hydrodynamic interactions} & "
+           r"\multicolumn{4}{c}{with hydrodynamic interactions} \\\midrule",
+           r"$\tau_k=y_0+A\,e^{b\lambda}$" + 2 * r" & $y_0$ & $A$ & $b$ & $\chi^2$"
+           + r" \\\midrule"]
+    out += [f"{name} & {cells(pick('mode_lambda', name + ', '))} \\\\" for name in MODES]
+    out += [r"\midrule", r"$\tau=A\,\phi^{b}e^{-c\phi}$" + 2 * r" & $A$ & $b$ & $c$ & $\chi^2$"
+            + r" \\\midrule", f"structure time, $\\tau_{{Q'}}$ & {cells(pick('tau_phi', ''))} \\\\"]
+    out += [f"{name} & {cells(pick('mode_phi', name + ', '))} \\\\" for name in MODES]
+    out.append(r"\bottomrule\end{tabular*}\end{table*}")
+    files["tab_fits"] = out
     for name, lines in files.items():
         with open(os.path.join(FIG, name + ".tex"), "w") as g:
             g.write("% written by scripts/make_figures.py\n" + "\n".join(lines) + "\n")
-    with open(os.path.join(FIG, "fit_tables.tex"), "w") as g:
-        g.write("% written by scripts/make_figures.py\n")
-        for name in files:
-            g.write("\\input{figures/" + name + ".tex}\n")
+    with open(os.path.join(FIG, "fit_numbers.txt"), "w") as g:
+        g.write("# all the fits, with the errors of the parameters and chi2 per degree of freedom\n")
+        for kind, label, p, pe, chi, *free in tables:
+            if kind in ("weight_phi", "spec_trend"):
+                g.write(f"{kind} | {label} | {np.round(p, 3)}\n")
+                continue
+            g.write(f"{kind} | {label} | " + ", ".join(f"{a:.4g} +- {b:.2g}" for a, b in zip(p, pe))
+                    + f" | chi2/nu {chi:.2f}")
+            if free:
+                g.write(" | free value at 0: " + ", ".join(f"{a:.4g} +- {b:.2g}"
+                                                             for a, b in zip(*free)))
+            g.write("\n")
+        for r in rows:
+            g.write("spectrum | " + r[0] + " | " + " ".join(f"{v:.4g}" for v in r[1:]) + "\n")
 
 
 if __name__ == "__main__":
     tau_lambda()
     modes_lambda()
+    tau_phi()
     modes_phi()
     spectrum()
     rows, ti, wi = spectrum_times()
     mode_correlations()
     write_tables(rows, ti, wi)
     structure()
+    order()
     pair_diffusion()
     validation()
     tau_alpha()
@@ -1097,6 +1127,7 @@ if __name__ == "__main__":
     magnetization()
     table_alpha()
     table_dense()
-    contact()
-    table_contact()
+    if "--contact" in sys.argv:
+        contact()
+        table_contact()
     print("figures in", os.path.normpath(FIG))

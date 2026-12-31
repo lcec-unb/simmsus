@@ -92,6 +92,32 @@ def modes(alpha, omega, kind, lmax=16):
     return val[k], w[k] / var, mean, var
 
 
+def nematic_modes(alpha, omega, lmax=16):
+    """Time (up to the first zero) and weight of each of the five modes of the
+    nematic tensor of the isolated dipole, in the order of the article."""
+    op = operator(alpha, omega, lmax)
+    cs = stationary(op)
+    d = multiplication(lmax)
+    row = np.zeros(len(cs)); row[0] = np.sqrt(4 * np.pi)
+    q = [[1.5 * d[i] @ d[j] - (0.5 if i == j else 0) * np.eye(len(cs)) for j in range(3)]
+         for i in range(3)]
+    n = np.linalg.eigh([[(row @ q[i][j] @ cs).real for j in range(3)] for i in range(3)])[1][:, -1]
+    e1 = np.array([1.0, 0, 0]); e2 = np.cross(n, e1)
+    sym = lambda a, b: (np.outer(a, b) + np.outer(b, a)) / np.sqrt(2)
+    basis = [(3 * np.outer(n, n) - np.eye(3)) / np.sqrt(6),
+             (np.outer(e1, e1) - np.outer(e2, e2)) / np.sqrt(2),
+             sym(e1, e2), sym(e2, n), sym(e1, n)]
+    val, right = np.linalg.eig(op)
+    left = np.linalg.inv(right)
+    out = []
+    for tk in basis:
+        a = sum(tk[i, j] * q[i][j] for i in range(3) for j in range(3))
+        w = (row @ a @ right) * (left @ (a @ cs - (row @ a @ cs) * cs))
+        out.append((times(val, w / w.sum())[1], w.sum().real))
+    out = np.array(out)
+    return out[:, 0], out[:, 1] / out[:, 1].sum()
+
+
 def correlation(val, w, t):
     keep = np.abs(w) > 1e-13
     return (np.exp(np.outer(t, val[keep])) @ w[keep]).real
@@ -235,6 +261,8 @@ def main():
         for a, b in zip(v, w):
             if abs(b) > 1e-3:
                 print("  %.4f %+.4fi   weight %.4f %+.4fi" % (a.real, a.imag, b.real, b.imag))
+    print("alpha = 5, times and weights of the five modes:",
+          *(np.round(v, 3) for v in nematic_modes(5, 1.0)))
     print("lowest eigenvalues at alpha = 5:", np.round(modes(5, 1.0, "Q")[0][:14], 3))
     print("convergence with l_max (alpha = 5 and 15): tau_iso")
     for lmax in (2, 3, 4, 6, 8, 12, 16, 24):

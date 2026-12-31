@@ -181,10 +181,20 @@ magnetização (avisado: a separação só existe contra τ_B e τ_M,iso).
 Dedução detalhada do apêndice A (31/12), a pedido do autor, em
 `v4/appendix_A_derivation.pdf` (números e figuras:
 `scripts/isolated_dipole_derivation.py`). Recorrência independente e simulação de
-Langevin confirmam os números do apêndice. Dois detalhes do apêndice à espera da
-decisão do autor: em campo nulo, τ_M,iso = 0,530 é a integral até o infinito (até o
-primeiro zero, a definição usada nos outros valores, é 0,535); e o autovalor −4,44 é
-citado como de peso apreciável, mas pesa só −0,015 em C_iso.
+Langevin confirmam os números do apêndice.
+
+Quinta versão (31/12) em `drafts/structure_time_article/v5/`, com a revisão do autor na
+v4 (`v4/v4_revised.pdf`, só no servidor): saíram as §3.8 e §6.8 e as tabelas de parâmetros
+e do ajuste de τ(λ); §4 em texto corrido, com a rigidez do contato num parágrafo; χ²
+definido (Eq. 35); n_c = número médio de vizinhos próximos; resultados na ordem das
+figuras, com a nova Fig. 6 (|Q̄| e atraso contra λ e φ); tabela do espectro sem erros; a
+tabela de τ(φ) virou a Fig. 12. Ajuste contra φ: A φ^b e^(−cφ) (χ² reduzido conjunto 1,1; a
+exponencial, 1,7, é rejeitada, p = 0,003). Tempos exatos dos cinco modos do dipolo isolado
+(α = 5): 0,160, 0,123, 0,123, 0,227, 0,230. Corrigidos no apêndice A: 0,535 em campo nulo e o
+peso do autovalor −4,44. Figuras da v5 em `v5/figures/`; as da v4 ficam em `figures/`.
+À espera do autor: revisão da v5, introdução, conclusões e a frase do resumo sobre o tempo
+da magnetização (os dados mostram τ_M ≥ τ_Q′). O estudo da rigidez do contato pode virar
+outro artigo (`make_figures.py --contact`).
 
 Susceptibilidade complexa em campo oscilante concluída em 24/12
 (`validation/complex_susceptibility`, formulação §8.3 e §9.2): λ = 0 bate com
