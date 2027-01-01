@@ -192,8 +192,10 @@ tabela de τ(φ) virou a Fig. 12. Ajuste contra φ: A φ^b e^(−cφ) (χ² redu
 exponencial, 1,7, é rejeitada, p = 0,003). Tempos exatos dos cinco modos do dipolo isolado
 (α = 5): 0,160, 0,123, 0,123, 0,227, 0,230. Corrigidos no apêndice A: 0,535 em campo nulo e o
 peso do autovalor −4,44. Figuras da v5 em `v5/figures/`; as da v4 ficam em `figures/`.
-À espera do autor: revisão da v5, introdução, conclusões e a frase do resumo sobre o tempo
-da magnetização (os dados mostram τ_M ≥ τ_Q′). O estudo da rigidez do contato pode virar
+Em 01/01/2027, a pedido do autor, saiu a tabela da varredura em α (repetia as Figs. 14 e
+16) e o resumo foi ajustado aos dados: a estrutura é várias vezes mais lenta que a
+magnetização do dipolo isolado, não que a da suspensão, que relaxa junto com a estrutura.
+À espera do autor: revisão da v5, introdução e conclusões. O estudo da rigidez do contato pode virar
 outro artigo (`make_figures.py --contact`).
 
 Susceptibilidade complexa em campo oscilante concluída em 24/12

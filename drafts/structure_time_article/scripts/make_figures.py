@@ -413,58 +413,6 @@ def magnetization():
     plt.close(fig)
 
 
-def neighbours_alpha(key):
-    sweep = "sweep_" + ALPHA_FILES[key]
-    out = {}
-    for f in sorted(os.listdir(os.path.join(PAIR, sweep))):
-        out[float(f[6:-4])] = neighbours(*pair(sweep, f[:-4]), 0.15)
-    out[5.0] = neighbours(*pair("sweep_" + PHI_FILES[key], "phi_0.1500"), 0.15)
-    return np.array([out[a] for a in sorted(out)])
-
-
-def table_alpha():
-    """Times, order, lag and contacts against alpha, with the isolated dipole."""
-    iso = isolated_alpha()
-    r = {k: alpha_table("relaxation", k) for k in ("nohi", "hi")}
-    c = {k: alpha_table("components", k) for k in ("nohi", "hi")}
-    mg = {k: alpha_table("magnetization", k) for k in ("nohi", "hi")}
-    nc = {k: neighbours_alpha(k) for k in ("nohi", "hi")}
-
-    def val(v, e, low):
-        return f"${v:.3f}({int(round(e * 1000))})" + ("^*" if low else "") + "$"
-
-    out = [r"\begin{table*}[t]\centering\small",
-           r"\caption{Effect of the strength of the field at $\lambda=3$, $\phi=0.15$: structure "
-           r"time, magnetization time, norm of the mean nematic tensor, lag of the director and "
-           r"average number of close neighbours, without and with hydrodynamic interactions (HI), and the same "
-           r"quantities for an isolated dipole in the same field (iso). $N=128$, $50$ "
-           r"realizations, $\omega\tau_B=2/3$. Numbers in parentheses: standard error in the "
-           r"last digits. $^*$The autocorrelation does not reach zero, and the value is a lower "
-           r"bound.}\label{tab:alpha}",
-           r"\setlength{\tabcolsep}{3pt}",
-           r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}c|ccc|ccc|ccc|ccc|cc@{}}"
-           r"\toprule",
-           r" & \multicolumn{3}{c|}{$\tau_{Q'}$} & \multicolumn{3}{c|}{$\tau_M$} & "
-           r"\multicolumn{3}{c|}{$|\bar\bQ|$} & \multicolumn{3}{c|}{$\delta$ (degrees)} & "
-           r"\multicolumn{2}{c}{$n_c$} \\",
-           r"$\alpha$ & no HI & HI & iso & no HI & HI & iso & no HI & HI & iso & "
-           r"no HI & HI & iso & no HI & HI \\\midrule"]
-    for i, a in enumerate(r["hi"][:, 0]):
-        j = np.argmin(abs(iso[:, 0] - a))
-        cells = [f"{a:g}"]
-        cells += [val(r[k][i, 1], r[k][i, 2], r[k][i, 12] == 0) for k in ("nohi", "hi")]
-        cells.append(f"${iso[j, 1]:.3f}$")
-        cells += [val(mg[k][i, 1], mg[k][i, 2], mg[k][i, 14] == 0) for k in ("nohi", "hi")]
-        cells.append(f"${iso[j, 4]:.3f}$")
-        cells += [f"${r[k][i, 6]:.2f}$" for k in ("nohi", "hi")] + [f"${iso[j, 2]:.2f}$"]
-        cells += [f"${c[k][i, 1]:.1f}$" for k in ("nohi", "hi")] + [f"${iso[j, 3]:.1f}$"]
-        cells += [f"${nc[k][i]:.2f}$" for k in ("nohi", "hi")]
-        out.append(" & ".join(cells) + r" \\")
-    out.append(r"\bottomrule\end{tabular*}\end{table*}")
-    with open(os.path.join(FIG, "tab_alpha.tex"), "w") as g:
-        g.write("% written by scripts/make_figures.py\n" + "\n".join(out) + "\n")
-
-
 # Test of the contact: target overlap 0.2 (soft), 0.1 (reference) and 0.05 (stiff),
 # without HI at phi = 0.15
 CONTACT = [("contact_soft_B17_nohi", r"soft, $\epsilon_t=0.2$", "#a3a3a3", "v"),
@@ -1125,7 +1073,6 @@ if __name__ == "__main__":
     tau_alpha()
     modes_alpha()
     magnetization()
-    table_alpha()
     table_dense()
     if "--contact" in sys.argv:
         contact()
