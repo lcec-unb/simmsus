@@ -862,7 +862,8 @@ def order():
     """Norm of the mean nematic tensor and lag of the director against lambda and phi."""
     iso = isolated_alpha()
     iso = iso[np.argmin(abs(iso[:, 0] - 5.0))]
-    fig, axs = plt.subplots(1, 4, figsize=(7.0, 2.1))
+    fig, grid = plt.subplots(2, 2, figsize=(5.4, 4.2))
+    axs = grid.ravel()          # top: against lambda; bottom: against phi
     for j, files in enumerate((LAMBDA_FILES, PHI_FILES)):
         for key, label, color, m in SCEN:
             r, c = load("relaxation_" + files[key]), load("components_" + files[key])
@@ -873,7 +874,7 @@ def order():
             if (ax is not axs[3]):       # far below the data of (d): given in the caption
                 ax.axhline(v, color="black", lw=1.0, ls=(0, (4, 2)), zorder=1,
                            label="isolated dipole")
-            ax.set_xlabel((r"$\lambda$", r"$\phi$")[j])
+            ax.set_xlabel((r"Dipolar coupling, $\lambda$", r"Volume fraction, $\phi$")[j])
             ax.set_xlim(((0.8, 5.2), (0.035, 0.315))[j])
     for ax, lo, hi in zip(axs, (0.552, 14.4, 0.62, 21.2), (0.735, 50, 0.825, 29)):
         span(ax, lo, hi)
@@ -885,7 +886,7 @@ def order():
         panel_label(ax, f"({letter})", "upper right" if letter == "d" else "upper left")
     for ax in axs[:2]:
         ax.set_xticks([1, 2, 3, 4, 5])
-    fig.tight_layout(w_pad=0.6)
+    fig.tight_layout(w_pad=1.0, h_pad=0.8)
     top_legend(fig, axs, ncol=3, y=0.98)
     fig.savefig(os.path.join(FIG, "order.pdf"))
     plt.close(fig)
