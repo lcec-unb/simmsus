@@ -3,6 +3,12 @@
 Temporary folder for the draft of the article on the relaxation of the structure
 (sweeps in lambda and phi, with and without hydrodynamic interactions).
 
+- `v6/main.tex`, `v6/main.pdf`: sixth version, from the authors' review of the fifth:
+  physical meaning of the constant of the spectrum (`scripts/long_delays.py`), the
+  structure time against lambda in Table 2 instead of a figure, reading of the
+  chi-square in the text, and ranges of all the data figures adjusted to the data.
+  Its data figures and tables are in `v6/figures/`. Build with
+  `cd v6 && latexmk -pdf main.tex`.
 - `v5/main.tex`, `v5/main.pdf`: fifth version, from the authors' review of the fourth:
   results in the order of the figures, new figure of the order and lag, new fits
   against phi, chi-square defined, compact tables without errors of the fits, and
@@ -34,9 +40,12 @@ Temporary folder for the draft of the article on the relaxation of the structure
   text falls back to Latin Modern.
 - `main.tex`, `main.pdf`: first version (article class).
 - `scripts/make_figures.py`: makes the data figures and tables of the current version,
-  in `v5/figures/`, from `data/` (`--contact` adds those of the test of the contact).
-  The files of the previous versions stay in `figures/` (needs Python 3 with NumPy,
+  in `v6/figures/`, from `data/` (`--contact` adds those of the test of the contact).
+  The files of the previous versions stay in `v5/figures/` and `figures/` (needs Python 3 with NumPy,
   SciPy and Matplotlib).
+- `scripts/long_delays.py`: autocorrelation at delays up to 25 for lambda >= 4.56,
+  written to `data/long_delays.dat` (reads the outputs of the campaign, which are only
+  on the machine where it ran).
 - `scripts/schematics.py`: makes the schematic figures `figures/schematic_*.pdf`.
 - `scripts/isolated_dipole_table.py`: writes `data/isolated_dipole_alpha.dat`, the
   times, order and lags of an isolated dipole against alpha (uses the analysis
@@ -52,4 +61,4 @@ Temporary folder for the draft of the article on the relaxation of the structure
   cases of the magnetization and of the complex susceptibility (`data/validation/`).
 
 To rebuild everything:
-`python3 scripts/isolated_dipole_table.py && python3 scripts/make_figures.py && python3 scripts/schematics.py && (cd v5 && latexmk -pdf main.tex)`.
+`python3 scripts/isolated_dipole_table.py && python3 scripts/make_figures.py && python3 scripts/schematics.py && (cd v6 && latexmk -pdf main.tex)`.

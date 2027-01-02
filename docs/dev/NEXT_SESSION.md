@@ -195,8 +195,16 @@ peso do autovalor −4,44. Figuras da v5 em `v5/figures/`; as da v4 ficam em `fi
 Em 01/01/2027, a pedido do autor, saiu a tabela da varredura em α (repetia as Figs. 14 e
 16) e o resumo foi ajustado aos dados: a estrutura é várias vezes mais lenta que a
 magnetização do dipolo isolado, não que a da suspensão, que relaxa junto com a estrutura.
-À espera do autor: revisão da v5, introdução e conclusões. O estudo da rigidez do contato pode virar
+O estudo da rigidez do contato pode virar
 outro artigo (`make_figures.py --contact`).
+
+Sexta versão (01/2027) em `drafts/structure_time_article/v6/`, com a revisão do autor na v5
+(`v5/v5_revised.pdf`, só no servidor). A figura de τ(λ) saiu e τ_Q′ entrou na Tabela 2; faixas
+das figuras ajustadas aos dados; leitura do χ² no texto. Sentido da constante c_∞: com
+atrasos até 25 (`scripts/long_delays.py`, `data/long_delays.dat`) ela decai, em λ = 5, com um
+tempo de 10 a 16, nos modos grau de ordem e diretor no plano; não é deriva comum às
+realizações. HI: τ_Q′ 3 a 13% maior em 8 de 10 λ (média 5 ± 2% para λ ≤ 3,7) e maior nos seis φ.
+À espera do autor: revisão da v6, introdução e conclusões.
 
 Susceptibilidade complexa em campo oscilante concluída em 24/12
 (`validation/complex_susceptibility`, formulação §8.3 e §9.2): λ = 0 bate com

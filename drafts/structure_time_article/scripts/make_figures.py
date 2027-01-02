@@ -2,8 +2,8 @@
 """Figures and fit tables of the article draft on the structure time.
 
 Reads the tables of the campaign copied to ../data and writes the figures and tables
-of the current version, ../v5/figures (those of the previous versions stay in
-../figures, as they were). Run from any folder:
+of the current version, ../v6/figures (those of the previous versions stay in
+../v5/figures and ../figures, as they were). Run from any folder:
 
     python3 scripts/make_figures.py
     python3 scripts/make_figures.py --contact    # also the test of the contact stiffness
@@ -20,7 +20,7 @@ from scipy.optimize import curve_fit, least_squares
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "..", "data")
-FIG = os.path.join(HERE, "..", "v5", "figures")
+FIG = os.path.join(HERE, "..", "v6", "figures")
 os.makedirs(FIG, exist_ok=True)
 
 plt.rcParams.update({
@@ -92,6 +92,16 @@ def log_ticks(ax, lo, hi):
     ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
 
 
+def span(ax, lo, hi, pad=0.06, log=False):
+    """Vertical range that just holds the data, from lo to hi, with a small margin."""
+    if log:
+        f = (hi / lo) ** pad
+        ax.set_ylim(lo / f, hi * f)
+        log_ticks(ax, lo / f, hi * f)
+    else:
+        ax.set_ylim(lo - pad * (hi - lo), hi + pad * (hi - lo))
+
+
 def top_legend(fig, axs, ncol=2, y=1.0):
     h, l = axs.flat[0].get_legend_handles_labels()
     fig.legend(h, l, loc="lower center", bbox_to_anchor=(0.5, y), ncol=ncol, frameon=False,
@@ -108,29 +118,15 @@ def panel_label(ax, s, loc="upper left"):
 # 1. Structure time against lambda
 # --------------------------------------------------------------------------
 def tau_lambda():
+    """Fits of the structure time (given in the text; the times are in tab_spectrum)."""
     model = lambda l, A, b: TAU_ISO + A * (np.exp(b * l) - 1)
     free = lambda l, t0, A, b: t0 + A * np.exp(b * l)
-    fig, ax = plt.subplots(figsize=(3.4, 2.6))
-    xx = np.linspace(0, 5.2, 300)
-    ax.plot(0, TAU_ISO, "*", ms=8, color="black", zorder=4)
     for key, label, color, m in SCEN:
         d = load("relaxation_" + LAMBDA_FILES[key])
-        x, y, e, z = d[:, 0], d[:, 1], d[:, 2], d[:, 12] > 0
+        x, y, e = d[:, 0], d[:, 1], d[:, 2]
         p, pe, chi = fit(model, x, y, e, (0.02, 0.8))
         q, qe, _ = fit(free, x, y, e, (0.2, 0.01, 1.0))
-        ax.plot(xx, model(xx, *p), color=color, lw=1.2)
-        mark(ax, x, y, e, color, m, z, label)
         tables.append(("tau", label, p, pe, chi, q, qe))
-    ax.set_yscale("log")
-    ax.set_xlim(-0.15, 5.2)
-    ax.set_ylim(0.17, 2.1)
-    ax.set_yticks([0.2, 0.3, 0.5, 1, 2])
-    ax.set_yticklabels(["0.2", "0.3", "0.5", "1", "2"])
-    ax.set_xlabel(r"Dipolar coupling, $\lambda$")
-    ax.set_ylabel(r"Structure time, $\tau_{Q'}$ ($a^2/D$)")
-    ax.legend(loc="upper left", frameon=False, handletextpad=0.3)
-    fig.savefig(os.path.join(FIG, "tau_lambda.pdf"))
-    plt.close(fig)
 
 
 # --------------------------------------------------------------------------
@@ -154,8 +150,8 @@ def modes_lambda():
             lo, hi = min(lo, (y - e).min()), max(hi, (y + e).max())
             tables.append(("mode_lambda", f"{MODES[k]}, {label}", p, pe, chi))
         ax.set_yscale("log")
-        ax.set_ylim(lo / 1.08, hi * 1.08)
-        log_ticks(ax, lo / 1.08, hi * 1.08)
+        ax.set_ylim(lo / 1.08, hi * 1.3)
+        log_ticks(ax, lo / 1.08, hi * 1.3)
         ax.set_title(f"({letters[k]}) {MODES[k]}")
         if k % 3 == 0:
             ax.set_ylabel(r"$\tau_k$ ($a^2/D$)")
@@ -164,10 +160,13 @@ def modes_lambda():
     for key, label, color, m in SCEN:
         d = load("components_" + LAMBDA_FILES[key])
         one = np.ones(len(d), bool)
-        mark(ax, d[:, 0], d[:, 13] + d[:, 16], None, color, m, one, size=3.5)
-        mark(ax, d[:, 0], d[:, 4], None, color, "^", one, size=3.5)
-    ax.set_ylim(0, 1)
-    ax.set_ylabel(r"Weights $w_4+w_5$, $w_1$")
+        for j, sym in ((4, "^"), (13, "D"), (16, "v")):
+            mark(ax, d[:, 0], d[:, j], None, color, sym, one, size=3.5)
+    ax.text(1.0, 0.395, "in the plane, $w_4$", va="bottom", fontsize=7.5)
+    ax.text(1.0, 0.285, "out of the plane, $w_5$", va="bottom", fontsize=7.5)
+    ax.text(1.0, 0.195, "degree of order, $w_1$", va="bottom", fontsize=7.5)
+    ax.set_ylim(0.13, 0.47)
+    ax.set_ylabel(r"Weights $w_k$")
     ax.set_title("(f) weights of the modes")
     for ax in axs[1]:
         ax.set_xlabel(r"Dipolar coupling, $\lambda$")
@@ -248,7 +247,7 @@ def tau_phi():
         mark(ax, x, y, e, color, m, z, label)
         tables.append(("tau_phi", label, p, pe, chi))
     ax.set_xlim(0.035, 0.315)
-    ax.set_ylim(0.28, 0.50)
+    ax.set_ylim(0.285, 0.475)
     ax.set_xlabel(r"Volume fraction, $\phi$")
     ax.set_ylabel(r"Structure time, $\tau_{Q'}$ ($a^2/D$)")
     ax.legend(loc="lower left", frameon=False, handletextpad=0.3)
@@ -306,12 +305,11 @@ def tau_alpha():
                 label="isolated dipole", zorder=2)
         alpha_axis(ax)
     axs[0].set_yscale("log")
-    axs[0].set_ylim(0.07, 0.9)
-    log_ticks(axs[0], 0.07, 0.9)
+    span(axs[0], 0.081, 0.68, 0.05, log=True)
     axs[0].set_ylabel(r"Structure time, $\tau_{Q'}$ ($a^2/D$)")
-    axs[1].set_ylim(0, 1.25)
+    span(axs[1], 0.05, 1.02)
     axs[1].set_ylabel(r"Order, $|\bar{\mathbf{Q}}|$")
-    axs[2].set_ylim(0, 70)
+    span(axs[2], 5.1, 61.4)
     axs[2].set_ylabel(r"Lag of the director, $\delta$ (degrees)")
     for ax, s_, loc in zip(axs, ("(a)", "(b)", "(c)"),
                            ("lower left", "upper left", "upper right")):
@@ -336,8 +334,8 @@ def modes_alpha():
             mark(ax, x, y, e, color, m, z, label, size=3.5)
             lo, hi = min(lo, (y - e).min()), max(hi, (y + e).max())
         ax.set_yscale("log")
-        ax.set_ylim(lo / 1.15, hi * 1.15)
-        log_ticks(ax, lo / 1.15, hi * 1.15)
+        ax.set_ylim(lo / 1.1, hi * 1.3)
+        log_ticks(ax, lo / 1.1, hi * 1.3)
         ax.set_title(f"({letters[k]}) {MODES[k]}")
         if k % 3 == 0:
             ax.set_ylabel(r"$\tau_k$ ($a^2/D$)")
@@ -347,7 +345,7 @@ def modes_alpha():
         mark(ax, d[:, 0], d[:, 13] + d[:, 16], None, color, m, np.ones(len(d), bool),
              size=3.5)
         mark(ax, d[:, 0], d[:, 4], None, color, "^", np.ones(len(d), bool), size=3.5)
-    ax.set_ylim(0, 1)
+    span(ax, 0.07, 0.89)
     ax.set_ylabel(r"Weights $w_4+w_5$, $w_1$")
     ax.set_title("(f) weights of the modes")
     for ax in axs.flat:
@@ -395,11 +393,13 @@ def magnetization():
         top.axhline(TAU_B, color="#c03d00", lw=0.9, ls=(0, (1, 1.2)),
                     label=r"Brownian time $\tau_B$")
         top.set_yscale("log")
-        top.set_ylim(0.07, 2.6)
-        log_ticks(top, 0.07, 2.6)
-        bot.set_ylim(0.8, 2.6)
+        span(top, *((0.258, 2.5), (0.258, 0.667), (0.088, 1.4))[col], 0.06, log=True)
+        span(bot, *((1.0, 1.42), (1.0, 1.42), (1.0, 2.45))[col])
         bot.axhline(1, color="black", lw=0.5, ls=":")
-        panel_label(top, f"({'abc'[col]})", "upper left")
+        if col == 1:             # below the line of the Brownian time
+            top.text(0.04, 0.86, "(b)", transform=top.transAxes, va="top")
+        else:
+            panel_label(top, f"({'abc'[col]})", "upper left" if col == 0 else "upper right")
         panel_label(bot, f"({'def'[col]})", "upper left" if col < 2 else "upper right")
     axs[0, 0].set_ylabel(r"Magnetization time, $\tau_M$ ($a^2/D$)")
     axs[1, 0].set_ylabel(r"$\tau_M/\tau_{Q'}$")
@@ -651,7 +651,7 @@ def fit_plateau(t, c, e):
 
 
 def spectrum():
-    fig, axs = plt.subplots(2, 3, figsize=(7.0, 4.2), sharey=True)
+    fig, axs = plt.subplots(2, 3, figsize=(7.0, 4.2), sharey="col")
     for row, (key, label, color, m) in enumerate(SCEN):
         for col, lam in enumerate(LAMS_SHOWN):
             ax = axs[row, col]
@@ -673,7 +673,9 @@ def spectrum():
             ax.plot(tt, f(tt), ls=(0, (1, 1.2)), color="#c03d00", lw=1.4,
                     label="2 exponentials and a constant")
             ax.set_yscale("log")
-            ax.set_ylim(0.015, 1.05)
+            lo = 0.1 if lam == "5.0000" else 0.015
+            ax.set_ylim(lo, 1.05)
+            log_ticks(ax, lo, 1.05)
             ax.set_xlim(0, tmax)
             ax.set_title(f"{label}, $\\lambda = {float(lam):.3g}$")
             if col == 0:
@@ -687,14 +689,13 @@ def spectrum():
 
 
 def spectrum_times():
-    """Times and weights of the fit with two exponentials and a constant."""
+    """Times of the fit with two exponentials and a constant (its weights: tab_spectrum)."""
     lams = np.array([1.0, 1.4444, 1.8889, 2.3333, 2.7778, 3.2222, 3.6667, 4.1111, 4.5556, 5.0])
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(7.0, 2.6))
+    fig, a1 = plt.subplots(figsize=(3.4, 2.7))
     iso = np.loadtxt(os.path.join(DATA, "sweep_lambda_B17_hi", "isolated_dipole.dat"))
     sel = (iso[:, 0] > 0) & (iso[:, 1] > 0.02)
     _, ti, _, wi, _, _ = fit_multi(iso[sel, 0], iso[sel, 1], np.full(sel.sum(), 5e-3), 2)
     a1.plot([0, 0], ti, "*", ms=8, color="black", label="isolated dipole")
-    a2.plot(0, wi[0], "*", ms=8, color="black")
     rows = []
     xx = np.linspace(0, 5.1, 200)
     for key, label, color, m in SCEN:
@@ -711,8 +712,6 @@ def spectrum_times():
         out = np.array(out)
         mark(a1, lams, out[:, 0], out[:, 1], color, m, np.ones_like(z), label, size=3.5)
         mark(a1, lams, out[:, 2], out[:, 3], color, m, np.ones_like(z), None, size=3.5)
-        mark(a2, lams, out[:, 4], None, color, m, np.ones_like(z), None, size=3.5)
-        mark(a2, lams, out[:, 5], None, color, "^", np.ones_like(z), None, size=3.5)
         # exponential trends of the two times, as for the structure time
         for j, p0 in ((0, (0.2, 1.0)), (2, (0.2, -0.3))):
             p, _, _ = fit(lambda l, A, b: A * np.exp(b * l), lams, out[:, j],
@@ -720,19 +719,15 @@ def spectrum_times():
             a1.plot(xx, p[0] * np.exp(p[1] * xx), color=color, lw=1.0)
             tables.append(("spec_trend", f"{('slow', '', 'fast')[j]}, {label}", p, _, 0))
     a1.set_yscale("log")
-    a1.set_ylim(0.03, 1.6)
-    log_ticks(a1, 0.03, 1.6)
-    a1.set_ylabel(r"$\tau_{\mathrm{slow}}$, $\tau_{\mathrm{fast}}$ ($a^2/D$)")
-    a2.set_ylabel(r"Weights $c_{\mathrm{slow}}$, $c_\infty$")
-    a2.set_ylim(-0.02, 1.0)
-    for ax, s_ in ((a1, "(a)"), (a2, "(b)")):
-        ax.set_xlabel(r"Dipolar coupling, $\lambda$")
-        ax.set_xlim(-0.2, 5.2)
-        panel_label(ax, s_, "upper left")
-    fig.tight_layout(w_pad=1.5)
-    h, l = a1.get_legend_handles_labels()
-    fig.legend(h, l, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3, frameon=False,
-               handletextpad=0.3, columnspacing=1.5)
+    span(a1, 0.0135, 0.92, 0.04, log=True)
+    a1.set_ylabel(r"Relaxation time ($a^2/D$)")
+    a1.set_xlabel(r"Dipolar coupling, $\lambda$")
+    a1.set_xlim(-0.2, 5.2)
+    for txt, xy, xt in ((r"$\tau_{\mathrm{slow}}$", (3.0, 0.47), (3.5, 0.24)),
+                        (r"$\tau_{\mathrm{fast}}$", (3.0, 0.073), (3.5, 0.14))):
+        a1.annotate(txt, xy=xy, xytext=xt, fontsize=11, ha="left", va="center",
+                    arrowprops=dict(arrowstyle="-|>", color="black", lw=0.9, shrinkB=4))
+    a1.legend(loc="lower left", frameon=False, handletextpad=0.3)
     fig.savefig(os.path.join(FIG, "spectrum_times.pdf"))
     plt.close(fig)
     return rows, ti, wi
@@ -742,10 +737,11 @@ def spectrum_times():
 # 5. Autocorrelation of each mode
 # --------------------------------------------------------------------------
 def mode_correlations():
-    fig, axs = plt.subplots(2, 3, figsize=(7.0, 4.3), sharex=True, sharey=True)
+    fig, axs = plt.subplots(2, 3, figsize=(7.0, 4.3), sharey=True)
     titles = [r"(a) whole tensor, $C_{Q'}$"] + [f"({'bcdef'[k]}) {MODES[k]}" for k in range(5)]
     iso = np.loadtxt(os.path.join(DATA, "sweep_lambda_B17_hi", "isolated_dipole.dat"))
     for j, ax in enumerate(axs.flat):
+        last = 0
         for lam, lc in zip(LAMS_SHOWN, LAM_COLORS):
             for key, label, color, m in SCEN:
                 ls = "-" if key == "hi" else (0, (3, 1.5))
@@ -758,6 +754,7 @@ def mode_correlations():
                 ok = c > 2 * err
                 stop = np.nonzero(~ok[1:])[0]
                 n = stop[0] + 1 if len(stop) else len(c)
+                last = max(last, t[n - 1])
                 ax.plot(t[:n], c[:n], ls=ls, color=lc, lw=1.1,
                         label=(f"$\\lambda = {float(lam):.3g}$" if key == "hi" else None))
                 if key == "hi":
@@ -767,7 +764,7 @@ def mode_correlations():
             ax.plot(iso[:, 0], iso[:, 1], color="black", lw=0.8, ls=":")
         ax.set_yscale("log")
         ax.set_ylim(0.02, 1.05)
-        ax.set_xlim(0, 4)
+        ax.set_xlim(0, min(1.03 * last, 4))
         ax.set_title(titles[j])
     for ax in axs[1]:
         ax.set_xlabel(r"Delay, $t$ ($a^2/D$)")
@@ -819,7 +816,7 @@ def structure():
             ax.plot(r, g, color=lc, lw=1.0, ls="-" if key == "hi" else (0, (3, 1.5)),
                     label=f"$\\lambda = {float(lam):.3g}$" if key == "hi" else None)
     ax.axhline(1, color="black", lw=0.5, ls=":")
-    ax.set_xlim(1.6, 6.0)
+    ax.set_xlim(1.8, 6.0)
     ax.set_ylim(0, 6.8)
     ax.set_xlabel(r"Distance between centres, $r/a$")
     ax.set_ylabel(r"$g(r)$")
@@ -840,13 +837,13 @@ def structure():
         axs[2].plot([0.03, 0.32], np.polyval(q2, [0.03, 0.32]), color=color, lw=1.0)
         rows.append((label, q, q2, z, zf))
     axs[1].set_xlim(0.8, 5.2)
-    axs[1].set_ylim(0.6, 2.4)
+    axs[1].set_ylim(0.7, 2.35)
     axs[1].set_xlabel(r"Dipolar coupling, $\lambda$")
     axs[1].set_ylabel(r"Close neighbours, $n_c$")
     panel_label(axs[1], "(b)", "upper left")
     axs[1].legend(loc="lower right", frameon=False, handletextpad=0.3)
     axs[2].set_xlim(0.03, 0.32)
-    axs[2].set_ylim(0.5, 2.7)
+    axs[2].set_ylim(0.6, 2.6)
     axs[2].set_xlabel(r"Volume fraction, $\phi$")
     axs[2].set_ylabel(r"$n_c$")
     panel_label(axs[2], "(c)", "upper left")
@@ -873,18 +870,21 @@ def order():
             mark(axs[2 * j], r[:, 0], r[:, 6], None, color, m, one, label, size=3.5)
             mark(axs[2 * j + 1], c[:, 0], c[:, 1], None, color, m, one, None, size=3.5)
         for ax, v in ((axs[2 * j], iso[2]), (axs[2 * j + 1], iso[3])):
-            ax.axhline(v, color="black", lw=1.0, ls=(0, (4, 2)), zorder=1,
-                       label="isolated dipole")
+            if (ax is not axs[3]):       # far below the data of (d): given in the caption
+                ax.axhline(v, color="black", lw=1.0, ls=(0, (4, 2)), zorder=1,
+                           label="isolated dipole")
             ax.set_xlabel((r"$\lambda$", r"$\phi$")[j])
             ax.set_xlim(((0.8, 5.2), (0.035, 0.315))[j])
+    for ax, lo, hi in zip(axs, (0.552, 14.4, 0.62, 21.2), (0.735, 50, 0.825, 29)):
+        span(ax, lo, hi)
     for ax in axs[::2]:
-        ax.set_ylim(0.50, 0.85)
         ax.set_ylabel(r"Order, $|\bar{\mathbf{Q}}|$")
     for ax in axs[1::2]:
-        ax.set_ylim(10, 54)
         ax.set_ylabel(r"Lag, $\delta$ (degrees)")
     for ax, letter in zip(axs, "abcd"):
-        panel_label(ax, f"({letter})", "upper left")
+        panel_label(ax, f"({letter})", "upper right" if letter == "d" else "upper left")
+    for ax in axs[:2]:
+        ax.set_xticks([1, 2, 3, 4, 5])
     fig.tight_layout(w_pad=0.6)
     top_legend(fig, axs, ncol=3, y=0.98)
     fig.savefig(os.path.join(FIG, "order.pdf"))
@@ -986,7 +986,8 @@ def write_tables(rows, ti, wi):
     by = {(label, f"{lam:.2f}"): v for label, lam, *v in rows}
     lams = sorted({f"{r[1]:.2f}" for r in rows}, key=float)
     out = [r"\begin{table*}[t]\centering\small",
-           r"\caption{Relaxation spectrum of the structure at $\phi=0.15$: times and shares of "
+           r"\caption{Relaxation spectrum of the structure at $\phi=0.15$: structure "
+           r"time $\tau_{Q'}$, Eq.~\eqref{eq:tau}, and times and shares of "
            r"the slow process, time of the fast one and constant, from the fit of $C_{Q'}$ with two "
            r"exponentials and a constant, Eq.~\eqref{eq:plateau} (the share of the fast process "
            r"is $c_{\mathrm{fast}}=1-c_{\mathrm{slow}}-c_\infty$), and reduced chi-square, "
@@ -995,17 +996,22 @@ def write_tables(rows, ti, wi):
            r"$\omega\tau_B=2/3$. "
            f"Isolated dipole, two exponentials: $\\tau_{{\\mathrm{{slow}}}}={ti[0]:.3f}$, "
            f"$\\tau_{{\\mathrm{{fast}}}}={ti[1]:.3f}$, $c_{{\\mathrm{{slow}}}}={wi[0]:.2f}$."
+           r" The standard errors of $\tau_{Q'}$ are $3$ to $9\%$. $^*$The autocorrelation "
+           r"does not reach zero, and the value is a lower bound."
            r"}\label{tab:spectrum}",
            r"\setlength{\tabcolsep}{3pt}",
-           r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}c|cccc|ccc|cccc|ccc@{}}\toprule",
-           r" & \multicolumn{7}{c|}{without hydrodynamic interactions} & "
-           r"\multicolumn{7}{c}{with hydrodynamic interactions} \\",
-           r"$\lambda$" + 2 * (r" & $\tau_{\mathrm{slow}}$ & $\tau_{\mathrm{fast}}$ & "
+           r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}c|c|cccc|ccc|c|cccc|ccc@{}}\toprule",
+           r" & \multicolumn{8}{c|}{without hydrodynamic interactions} & "
+           r"\multicolumn{8}{c}{with hydrodynamic interactions} \\",
+           r"$\lambda$" + 2 * (r" & $\tau_{Q'}$ & $\tau_{\mathrm{slow}}$ & $\tau_{\mathrm{fast}}$ & "
            r"$c_{\mathrm{slow}}$ & $c_\infty$ & $\chi^2_1$ & $\chi^2_2$ & $\chi^2_c$")
            + r" \\\midrule"]
-    for lam in lams:
+    total = {key: load("relaxation_" + LAMBDA_FILES[key]) for key, *_ in SCEN}
+    for i, lam in enumerate(lams):
         cells = [lam]
-        for _, label, *_ in SCEN:
+        for key, label, *_ in SCEN:
+            v = total[key][i]
+            cells.append(f"${v[1]:.{3 if v[1] < 1 else 2}f}" + ("" if v[12] > 0 else "^*") + "$")
             ts, es, tf, ef, cs, ecs, cf, ecf, ci, eci, c1, c2, c3, cc = by[(label, lam)]
             cells += [f"{ts:.2f}", f"{tf:.2f}", f"{cs:.2f}", f"{ci:.2f}",
                       f"{c1:.0f}", f"{c2:.1f}", f"{cc:.1f}"]
